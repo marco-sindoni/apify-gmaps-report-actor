@@ -27,9 +27,9 @@ Priorità: **MVP** = necessario al primo lancio · **Dopo** = successivo al lanc
 | D2 | Modalità autonoma: input = ricerca + località + raggio; l'actor lancia lo scraper con lingua inglese | Proposto | MVP |
 | D3 | Modalità "ID di dataset" per chi ha già i dati | Proposto | Dopo |
 | D4 | Limite `maxPlaces` con default basso e massimo rigido nello schema di input | Proposto | MVP |
-| D5 | Controllo del formato all'avvio: campione, schema minimo, copertura dei campi, rifiuto senza addebito | Deciso | MVP |
-| D6 | Parser degli orari: formati multipli, fasce doppie, mezzanotte, "Chiuso", 24 ore, giorni localizzati (it/en) | Deciso | MVP |
-| D7 | Normalizzazione in modello `Place`; esclusione attività chiuse | Proposto | MVP |
+| D5 | Controllo del formato all'avvio: campione, schema minimo, copertura dei campi, rifiuto senza addebito | Fatto | MVP |
+| D6 | Parser degli orari: formati multipli, fasce doppie, mezzanotte, "Chiuso", 24 ore, giorni localizzati (it/en) | Fatto | MVP |
+| D7 | Normalizzazione in modello `Place`; esclusione attività chiuse | Fatto | MVP |
 | D8 | Mappa delle traduzioni di `additionalInfo` (it/en) | Proposto | Dopo |
 | D9 | Popolazione per zona da fonte esterna (ISTAT) per la densità per abitante | Da decidere | Dopo |
 
@@ -82,11 +82,11 @@ Priorità: **MVP** = necessario al primo lancio · **Dopo** = successivo al lanc
 | ID | Requisito | Stato | Priorità |
 |---|---|---|---|
 | T1 | Fixture JSON della run di prova (`test/fixtures/milano-ristoranti-farmacie.json`) | Fatto | MVP |
-| T2 | Test unitari: parser orari, schema di validazione, moduli di analisi | Proposto | MVP |
+| T2 | Test unitari: parser orari, schema di validazione, moduli di analisi (questi ultimi con la spec 003) | Fatto | MVP |
 | T3 | Test end-to-end locali con LLM simulato e confronto dell'output | Proposto | MVP |
 | T4 | Run reali sul credito Creator con verifica della fatturazione (chi paga cosa) | Proposto | MVP |
 | T5 | Verifica del report nell'iframe della console e del link pubblico | Proposto | MVP |
-| T6 | Seconda fixture in inglese e una con dataset non compatibile | Proposto | MVP |
+| T6 | Seconda fixture in inglese e una con dataset non compatibile (fixture inglese sintetica: da sostituire con una run reale prima della spec 002) | Fatto | MVP |
 
 ## 7. Lancio e dopo
 

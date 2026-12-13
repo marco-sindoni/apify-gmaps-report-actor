@@ -48,10 +48,17 @@ function needCoverage(profile: DatasetProfile, field: CoverageField, label: stri
     );
 }
 
-function needCount(profile: DatasetProfile, field: CoverageField, label: string, min: number): string | null {
+/** Checks a minimum number of places with a field; `what` completes "N of M places ...". */
+function needCount(
+    profile: DatasetProfile,
+    field: CoverageField,
+    label: string,
+    what: string,
+    min: number,
+): string | null {
     const n = count(profile, field);
     if (n >= min) return null;
-    return `${label}: ${n} of ${profile.placeCount} places; at least ${min} is required.`;
+    return `${label}: ${n} of ${profile.placeCount} places ${what}; at least ${min} is required.`;
 }
 
 function status(...reasons: Array<string | null>): ModuleStatus {
@@ -69,7 +76,8 @@ export function computeModules(profile: DatasetProfile): ModuleAvailability {
             needCount(
                 profile,
                 'website',
-                'No website data was collected: places with a website',
+                'The dataset has no websites (the scraper probably did not collect them)',
+                'have a website',
                 t.leads.minPlacesWithWebsite,
             ),
         ),
@@ -86,7 +94,8 @@ export function computeModules(profile: DatasetProfile): ModuleAvailability {
             needCount(
                 profile,
                 'reviewTexts',
-                'No review texts were collected: places with review texts',
+                'The dataset has no review texts (the scraper probably ran without reviews)',
+                'have review texts',
                 t.reviewThemes.minPlacesWithReviewTexts,
             ),
         ),

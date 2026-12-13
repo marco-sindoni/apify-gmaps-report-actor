@@ -6,6 +6,8 @@ import { checkSample } from './sample-check.js';
 import { THRESHOLDS } from './thresholds.js';
 import type { ValidationResult } from './types.js';
 
+const plural = (n: number, word: string) => `${n} ${word}${n === 1 ? '' : 's'}`;
+
 export interface ValidateOptions {
     /** Max places to keep after exclusions (input `maxPlaces`). Default: no limit. */
     maxPlaces?: number;
@@ -39,8 +41,8 @@ export function validateAndNormalize(rows: readonly unknown[], options: Validate
             reason: 'too-few-places',
             message:
                 `Only ${remaining} open places remain after excluding ${excluded.permanentlyClosed} permanently closed, ` +
-                `${excluded.temporarilyClosed} temporarily closed, ${excluded.duplicates} duplicates and ` +
-                `${rowsInvalid} invalid rows; at least ${THRESHOLDS.minPlaces} are required for a report.`,
+                `${excluded.temporarilyClosed} temporarily closed, ${plural(excluded.duplicates, 'duplicate')} and ` +
+                `${plural(rowsInvalid, 'invalid row')}; at least ${THRESHOLDS.minPlaces} are required for a report.`,
             details: { places: remaining, minPlaces: THRESHOLDS.minPlaces, ...excluded, invalid: rowsInvalid },
         };
     }
@@ -48,7 +50,8 @@ export function validateAndNormalize(rows: readonly unknown[], options: Validate
     return { status: 'accepted', places: normalized.places, quality: buildQualityReport(normalized, language) };
 }
 
-export { THRESHOLDS } from './thresholds.js';
-export type * from './types.js';
+// Public API (contracts/validate-and-normalize.md).
+export { THRESHOLDS, type Thresholds } from './thresholds.js';
 export { parseDayHours } from './hours/parse-day.js';
-export { parseWeekHours, parseWeekHoursDetailed } from './hours/parse-week.js';
+export { parseWeekHours, parseWeekHoursDetailed, type HoursEntry, type ParsedWeek } from './hours/parse-week.js';
+export * from './types.js';

@@ -133,11 +133,11 @@ description: "Task list for 001 – Validazione e normalizzazione dei dati"
 
 ## Phase 7: Polish & Cross-Cutting
 
-- [ ] T031 [P] Write the performance test: 1,000 places (Milano rows replicated with new `placeId`) validated and normalized in under 5 s (SC-004) in `test/data/performance.test.ts`
-- [ ] T032 [P] Implement the manual check script that reads a JSON export and prints the result and quality report (SC-005) in `scripts/validate-file.ts`
-- [ ] T033 [P] Export the public API per `contracts/validate-and-normalize.md` (validateAndNormalize, parseWeekHours, parseDayHours, THRESHOLDS, types) from `src/data/index.ts`
-- [ ] T034 Re-read every rejection message and module reason produced by the tests for clarity (SC-005) and fix wording in `src/data/sample-check.ts` and `src/data/profile.ts`
-- [ ] T035 Update `docs/requisiti.md` (D5, D6, D7, T2, T6 → Fatto) and run `npm run check` plus the quickstart scenarios in `specs/001-data-validation/quickstart.md`
+- [x] T031 [P] Write the performance test: 1,000 places (Milano rows replicated with new `placeId`) validated and normalized in under 5 s (SC-004) in `test/data/performance.test.ts`
+- [x] T032 [P] Implement the manual check script that reads a JSON export and prints the result and quality report (SC-005) in `scripts/validate-file.ts`
+- [x] T033 [P] Export the public API per `contracts/validate-and-normalize.md` (validateAndNormalize, parseWeekHours, parseDayHours, THRESHOLDS, types) from `src/data/index.ts`
+- [x] T034 Re-read every rejection message and module reason produced by the tests for clarity (SC-005) and fix wording in `src/data/sample-check.ts` and `src/data/profile.ts`
+- [x] T035 Update `docs/requisiti.md` (D5, D6, D7, T2, T6 → Fatto) and run `npm run check` plus the quickstart scenarios in `specs/001-data-validation/quickstart.md`
 
 ---
 
@@ -166,3 +166,18 @@ description: "Task list for 001 – Validazione e normalizzazione dei dati"
 4. **Incremento 4**: US4 + Polish → riepilogo di qualità, prestazioni, script di prova.
 
 Ogni task si chiude con `npm run check` verde e un commit sul branch `001-data-validation`.
+
+## Deviazioni
+
+Scelte fatte durante l'implementazione dove i documenti approvati non bastavano o andavano completati. Nessuna cambia i requisiti; tutte sono da confermare in revisione.
+
+1. **Avviso per giorno ripetuto negli orari**: lo spec (Edge Cases) chiede di registrare un avviso, ma `QualityReport.hoursWarnings` in data-model.md non ha un campo per questo. Aggiunto `hoursWarnings.placesWithRepeatedDays` (numero di attività con almeno un giorno ripetuto) e la funzione esportata `parseWeekHoursDetailed`, che restituisce anche i giorni ripetuti.
+2. **Telefono vuoto**: data-model.md dice "stringa vuota ⇒ null" solo per `website`. Applicata la stessa regola a `phone` (nella fixture di Milano una riga ha `phone: ""`), coerente con FR-005 "presente e non vuoto". Copertura telefono su Milano: 99%.
+3. **`OvernightDayHours`**: il contratto lo cita senza definirlo. Forma scelta: `{ status: 'overnight', intervals, nextDay }`; `parseWeekHours` lo risolve sempre, quindi non compare mai nei `Place`.
+4. **Parole chiave per lingua**: "Chiuso"/"Aperto 24 ore su 24" valgono per l'italiano, "Closed"/"Open 24 hours" per l'inglese; con lingua `unsupported` valgono entrambe. Ogni riga usa la propria lingua (`language`), altrimenti quella del dataset. I nomi dei giorni sono sempre accettati in entrambe le lingue.
+5. **Campi facoltativi con tipo sbagliato**: diventano `null` invece di rendere la riga non valida (R5, "tipi permissivi").
+6. **`too-few-places` e `maxPlaces`**: il minimo di 5 attività è verificato dopo le esclusioni ma prima del limite `maxPlaces`, perché il limite è una scelta dell'utente e non un problema dei dati (con lo schema di input il limite è comunque ≥ 10).
+7. **SC-002, 106 formati**: i testi distinti di `openingHours` sono 106; contando anche `additionalOpeningHours` (orari per servizio) sono 113. Il test verifica tutti i 113 senza `unknown`.
+8. **Giorni mancanti**: diventano `{ status: 'unknown', raw: '' }`; contano per `placesWithUnknownDays` e per `hoursParsed`, ma il testo vuoto non entra in `unknownSamples`.
+9. **docs/requisiti.md**: T2 segnato Fatto con la nota che i test dei moduli di analisi arrivano con la spec 003; T6 segnato Fatto con la nota che la fixture inglese è sintetica e va sostituita con una run reale prima della spec 002.
+10. **Fuori specifica**: aggiunto `spike/openui/out` a `.prettierignore` (file generati dallo spike, già non conformi su `main`), per far passare `npx prettier --check .`.

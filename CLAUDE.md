@@ -10,6 +10,8 @@ Apify actor that turns Google Maps Scraper (compass) data into an interactive ge
 
 Features follow spec-kit skills: `/speckit-specify` → `/speckit-clarify` (optional) → `/speckit-plan` → `/speckit-tasks` → `/speckit-implement`. Do not write feature code before its spec and plan exist. One branch per feature; `main` only with green CI.
 
+Approval gates: Marco reviews and explicitly approves each artifact before the next phase starts — spec, then plan, then tasks. Implementation starts only after the tasks are approved. When implementation is done, open a pull request for review; merge to `main` only after his approval. Never move past a gate on silence or on approval of a different artifact.
+
 ## Commands
 
 - `npm ci` — install from the lockfile (use npm ≥ 11 for `npm install`: npm 10 crashes resolving this dependency set)

@@ -4,7 +4,7 @@
 
 **Created**: 2026-12-13
 
-**Status**: Draft
+**Status**: Approved (2026-12-13)
 
 **Input**: User description: "Validazione e normalizzazione dei dati del Google Maps Scraper (compass). Prima fase della pipeline dopo l'acquisizione: controllo del formato su un campione con rifiuto senza addebito, copertura dei campi e moduli eseguibili, parser degli orari, normalizzazione in un modello Place con esclusione delle attività chiuse, riepilogo di qualità dei dati. Requisiti D5, D6, D7, T2, T6."
 

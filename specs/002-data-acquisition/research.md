@@ -12,7 +12,7 @@ Fonti lette il 2026-12-13: schema di input e pagina dello Store di `compass/craw
   | `locationQuery` | località come scritta dall'utente | FR-005 |
   | `language` | `"en"` | costituzione, vincoli tecnici |
   | `maxCrawledPlacesPerSearch` | `ceil(maxPlaces / numero di termini)` | FR-006 (il limite dello scraper è per termine) |
-  | `skipClosedPlaces` | `true` | FR-007: le chiuse non si pagano |
+  | `skipClosedPlaces` | `false` | FR-007: è un filtro a pagamento (`filter-applied`, 0,001 $ a posto, il 20% del costo nella prova reale) e le chiuse erano 1 su 302; le esclude la 001 |
   | `scrapePlaceDetailPage` | `false` | FR-007 (vedi R2) |
   | `maxReviews`, `maxImages`, `maxQuestions` | `0` | FR-007 |
   | `scrapeContacts`, `scrapeDirectories`, `includeWebResults`, `scrapeTableReservationProvider`, `scrapeOrderOnline`, `scrapeImageAuthors`, `enableCompetitorAnalysis`, `scrapeReviewsPersonalData` | `false` | FR-007, niente dati personali |

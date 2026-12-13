@@ -25,7 +25,7 @@ export type ScraperInput = {
     locationQuery: string;
     language: string;
     maxCrawledPlacesPerSearch: number;
-    skipClosedPlaces: true;
+    skipClosedPlaces: false;
     scrapePlaceDetailPage: false;
     maxReviews: 0;
     maxImages: 0;

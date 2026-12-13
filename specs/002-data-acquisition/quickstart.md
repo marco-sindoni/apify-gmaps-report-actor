@@ -46,4 +46,4 @@ Input `{"searchTerms":["gym"],"location":"Bergamo, Italy","maxPlaces":100}`, `ap
 - **Validazione 001**: accettato, 100 attività, lingua `en`; moduli `density`, `leads`, `hours`, `quality` eseguibili, `reviewThemes` no (nessun testo delle recensioni, come previsto).
 - **Chi paga**: la run dello scraper appartiene all'account del token (`userId` dell'utente che ha lanciato l'actor), come dedotto in research R3. Il caso di un altro utente che lancia l'actor pubblicato resta per il requisito T4.
 - **Costo dello scraper**: 0,50 $ = 100 `place-scraped` × 0,004 $ + 100 `filter-applied` × 0,001 $ + 4 `apify-actor-start` × 0,00005 $. Nessun add-on (dettagli, contatti, recensioni, immagini) addebitato.
-- **Scoperta**: `skipClosedPlaces` è un filtro a pagamento (`filter-applied`, 0,001 $ a posto): pesa il 20% del costo, mentre le attività chiuse incontrate erano 1 su 302 viste. La 001 le esclude comunque.
+- **Scoperta**: `skipClosedPlaces` è un filtro a pagamento (`filter-applied`, 0,001 $ a posto): pesa il 20% del costo, mentre le attività chiuse incontrate erano 1 su 302 viste. La 001 le esclude comunque. Con l'ok di Marco il filtro è stato tolto (FR-007 modificato).

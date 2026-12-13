@@ -19,7 +19,7 @@ Actor Apify "Google Maps Market Report": dai dati del Google Maps Scraper (compa
 ## Decisioni prese
 
 - TypeScript, Node 22, SDK Apify 4, Zod 4, Vitest. LLM tramite il proxy OpenRouter di Apify.
-- Fonte dati: Google Maps Scraper (compass); in modalità autonoma lanciato in inglese come run figlia, senza pagina di dettaglio né add-on, chiuse saltate (spec 002). Modalità da ID di dataset nell'MVP.
+- Fonte dati: Google Maps Scraper (compass); in modalità autonoma lanciato in inglese come run figlia, senza pagina di dettaglio, add-on né filtri a pagamento (spec 002; il filtro sulle chiuse costa il 20% e la 001 le esclude comunque). Modalità da ID di dataset nell'MVP.
 - Output: report HTML autosufficiente nel key-value store, riepilogo JSON per gli agenti, output schema per la console.
 - OpenUI adottato (spike in `docs/spikes/001-openui.md`): dati per riferimento con `Query("get_report_data", {key})`, libreria ridotta, bundle esbuild nostro.
 - Moduli MVP: `leads`, `density`, `hours`, più il modulo generico. L'analisi della concorrenza sulle recensioni non è prioritaria: la offre già lo scraper di compass.

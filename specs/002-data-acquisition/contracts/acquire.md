@@ -39,7 +39,7 @@ Garanzie:
   "locationQuery": "<località>",
   "language": "en",
   "maxCrawledPlacesPerSearch": "<ceil(maxPlaces / termini)>",
-  "skipClosedPlaces": true,
+  "skipClosedPlaces": false,
   "scrapePlaceDetailPage": false,
   "maxReviews": 0,
   "maxImages": 0,

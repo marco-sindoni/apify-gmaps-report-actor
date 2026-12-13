@@ -16,7 +16,7 @@ describe('buildScraperInput', () => {
             locationQuery: 'New York, USA',
             language: 'en',
             maxCrawledPlacesPerSearch: 50,
-            skipClosedPlaces: true,
+            skipClosedPlaces: false,
             scrapePlaceDetailPage: false,
             maxReviews: 0,
             maxImages: 0,

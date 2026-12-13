@@ -6,7 +6,7 @@
 
 ## Summary
 
-Un modulo `src/acquire/` trasforma l'input dell'actor in una richiesta di acquisizione e la esegue in una delle due modalità. In modalità ricerca lancia il Google Maps Scraper come run figlia (inglese, limite ripartito tra i termini, niente pagina di dettaglio né add-on, chiuse saltate, interrotto insieme alla nostra run) e ne legge al massimo `maxPlaces` righe. In modalità dataset legge un dataset esistente fino a `min(2 × maxPlaces, 2000)` righe. Restituisce le righe intatte più l'origine dei dati, oppure un errore motivato, senza mai addebitare. Tutta la parte che parla con Apify sta dietro un'interfaccia `ApifyGateway`, così i test girano con le fixture reali e senza rete. `main.ts` viene collegato fino alla validazione della 001, per poter fare la prova reale.
+Un modulo `src/acquire/` trasforma l'input dell'actor in una richiesta di acquisizione e la esegue in una delle due modalità. In modalità ricerca lancia il Google Maps Scraper come run figlia (inglese, limite ripartito tra i termini, niente pagina di dettaglio, add-on né filtri a pagamento, interrotto insieme alla nostra run) e ne legge al massimo `maxPlaces` righe. In modalità dataset legge un dataset esistente fino a `min(2 × maxPlaces, 2000)` righe. Restituisce le righe intatte più l'origine dei dati, oppure un errore motivato, senza mai addebitare. Tutta la parte che parla con Apify sta dietro un'interfaccia `ApifyGateway`, così i test girano con le fixture reali e senza rete. `main.ts` viene collegato fino alla validazione della 001, per poter fare la prova reale.
 
 ## Technical Context
 
@@ -39,7 +39,7 @@ Un modulo `src/acquire/` trasforma l'input dell'actor in una richiesta di acquis
 | III. Dati estratti non fidati | Termini, località e righe trattati come dati, passati senza interpretazione; l'origine dei dati va mostrata con escape (spec 005) | ✅ |
 | IV. Test sui dati reali | Scraper e dataset simulati con le due fixture reali; nessuna rete nei test | ✅ |
 | V. Moduli piccoli | Un modulo per fase (`src/acquire/`), funzioni pure per input, input dello scraper e origine; un solo punto con effetti (il gateway) | ✅ |
-| VI. Costi prevedibili | Limite ripartito tra i termini e righe troncate al limite; niente add-on a pagamento né pagina di dettaglio; chiuse saltate; scraper interrotto con la run | ✅ |
+| VI. Costi prevedibili | Limite ripartito tra i termini e righe troncate al limite; niente add-on né filtri a pagamento né pagina di dettaglio; scraper interrotto con la run | ✅ |
 
 Nessuna violazione: la sezione Complexity Tracking non serve.
 

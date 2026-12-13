@@ -86,7 +86,7 @@ Chi legge il report, o l'agente che riceve il riepilogo, vuole sapere da dove ve
 - Lo scraper restituisce più righe del limite (succede quando il limite per termine viene arrotondato): l'actor ne passa alla validazione al massimo quante il limite.
 - Lo scraper restituisce meno righe del limite: va bene, si procede con quelle; se sono troppo poche le respinge la validazione (minimo 5 attività).
 - Righe pubblicitarie (annunci sponsorizzati nei risultati): vengono passate così come sono; se escluderle o no è una scelta della normalizzazione, non dell'acquisizione.
-- Lo scraper restituisce anche attività chiuse: in modalità ricerca l'actor chiede allo scraper di saltarle quando possibile, così l'utente non paga righe che verrebbero escluse; in ogni caso la 001 le esclude.
+- Lo scraper restituisce anche attività chiuse: l'actor non usa il filtro dello scraper che le salta, perché è a pagamento su ogni posto e costa più delle poche chiuse che eviterebbe (prova reale del 2026-12-13); le esclude la 001.
 - Il tempo rimasto alla run dell'actor è minore del tempo massimo previsto per lo scraper: l'actor dà allo scraper al massimo il tempo rimasto, meno un margine per le fasi successive.
 - Dataset in italiano o di un'altra lingua in modalità dataset: viene acquisito così com'è; la lingua la decide la 001.
 - Località ambigua (per esempio "Springfield"): lo scraper sceglie la sua interpretazione; l'origine dei dati riporta la località come scritta dall'utente, così il report non finge una precisione che non c'è.
@@ -108,7 +108,7 @@ Chi legge il report, o l'agente che riceve il riepilogo, vuole sapere da dove ve
 
 - **FR-005**: Il sistema DEVE lanciare il Google Maps Scraper di compass una sola volta per run, con tutti i termini di ricerca, la località indicata e la lingua inglese.
 - **FR-006**: Il sistema DEVE configurare lo scraper in modo che il numero totale di attività raccolte non superi il limite, ripartendo il limite tra i termini, e DEVE comunque passare alla validazione al massimo un numero di righe pari al limite.
-- **FR-007**: Il sistema DEVE chiedere allo scraper solo i dati che servono ai moduli dell'MVP: niente testi delle recensioni, niente immagini, niente arricchimenti a pagamento (contatti, social, add-on); e DEVE chiedergli di saltare le attività chiuse quando l'opzione è disponibile.
+- **FR-007**: Il sistema DEVE chiedere allo scraper solo i dati che servono ai moduli dell'MVP: niente testi delle recensioni, niente immagini, niente arricchimenti a pagamento (contatti, social, add-on) e nessun filtro a pagamento, compreso quello che salta le attività chiuse (modificato il 2026-12-13 dopo la prova reale, con l'ok di Marco).
 - **FR-008**: Il sistema DEVE attendere la fine della raccolta entro un tempo massimo, non superiore al tempo rimasto alla run meno un margine per le fasi successive; se la raccolta non termina con successo (fallita, scaduta, interrotta) DEVE terminare con esito negativo, riportando stato e identificativo della raccolta, senza eventi a pagamento.
 - **FR-009**: Se la run dell'actor viene interrotta mentre lo scraper è in corso, il sistema DEVE interrompere anche la raccolta dello scraper.
 

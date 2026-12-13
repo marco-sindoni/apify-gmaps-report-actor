@@ -4,7 +4,7 @@ import type { ScraperInput, SearchRequest } from './types.js';
 /**
  * Input of the Google Maps Scraper for a search request (research R1).
  * The scraper limit is per search term, so the total limit is split with ceil; the caller truncates the extra rows.
- * Detail pages, reviews, images, contacts and every paid add-on are off: the MVP modules do not need them (FR-007).
+ * Detail pages, reviews, images, contacts, paid filters and every paid add-on are off: the MVP modules do not need them (FR-007).
  */
 export function buildScraperInput(request: SearchRequest): ScraperInput {
     return {
@@ -12,7 +12,8 @@ export function buildScraperInput(request: SearchRequest): ScraperInput {
         locationQuery: request.location,
         language: ACQUIRE.scraperLanguage,
         maxCrawledPlacesPerSearch: Math.ceil(request.maxPlaces / request.searchTerms.length),
-        skipClosedPlaces: true,
+        // Paid filter (0.001 USD per place, 20% of the real-run cost) that saves almost nothing: 001 drops closed places.
+        skipClosedPlaces: false,
         scrapePlaceDetailPage: false,
         maxReviews: 0,
         maxImages: 0,

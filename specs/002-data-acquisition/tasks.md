@@ -8,7 +8,7 @@ description: "Task list for 002 – Acquisizione dei dati"
 
 **Prerequisites**: plan.md, spec.md, research.md, data-model.md, contracts/acquire.md, quickstart.md
 
-**Status**: Da approvare
+**Status**: Approvati (2026-12-13)
 
 **Tests**: richiesti (costituzione, principio IV: test-first). In ogni fase i test si scrivono per primi e devono fallire prima dell'implementazione. Nessun test usa la rete: Apify è sostituito dal finto gateway.
 
@@ -25,8 +25,8 @@ description: "Task list for 002 – Acquisizione dei dati"
 
 **Purpose**: cartelle e finto gateway
 
-- [ ] T001 Create folders `src/acquire/` and `test/acquire/` per plan.md
-- [ ] T002 [P] Define constants per `contracts/acquire.md` (SCRAPER_ACTOR_ID, SCRAPER_MAX_SECS 900, SAFETY_MARGIN_SECS 120, MIN_SCRAPER_SECS 60, DATASET_READ_FACTOR 2, MAX_DATASET_ROWS 2000) in `src/acquire/constants.ts`
+- [x] T001 Create folders `src/acquire/` and `test/acquire/` per plan.md
+- [x] T002 [P] Define constants per `contracts/acquire.md` (SCRAPER_ACTOR_ID, SCRAPER_MAX_SECS 900, SAFETY_MARGIN_SECS 120, MIN_SCRAPER_SECS 60, DATASET_READ_FACTOR 2, MAX_DATASET_ROWS 2000) in `src/acquire/constants.ts`
 
 ---
 
@@ -34,11 +34,11 @@ description: "Task list for 002 – Acquisizione dei dati"
 
 **Purpose**: tipi, interfaccia del gateway, finto gateway, richiesta di acquisizione
 
-- [ ] T003 Define types per `data-model.md` (AcquisitionRequest with `data-model.md` AcquisitionRequest.mode / AcquisitionRequest.ignoredSearch, ScraperInput, DataProvenance with all fields of `data-model.md` DataProvenance, AcquisitionResult with the six `reason` values of `data-model.md` AcquisitionResult.reason) in `src/acquire/types.ts`
-- [ ] T004 Define the `ApifyGateway` interface (runScraper, getDataset, listItems, secondsLeft) per `contracts/acquire.md` in `src/acquire/gateway.ts` (interface only; real implementation in T022)
-- [ ] T005 [P] Build a fake gateway for tests: serves named fixtures as datasets, configurable scraper outcome (status, rows, start error), configurable seconds left, records every call, in `test/acquire/fake-gateway.ts`
-- [ ] T006 Write tests for `toAcquisitionRequest` (dataset only → dataset mode; terms + location → search mode; both → dataset mode with `ignoredSearch: true`) in `test/acquire/request.test.ts`
-- [ ] T007 Implement `toAcquisitionRequest` (FR-001) in `src/acquire/request.ts`
+- [x] T003 Define types per `data-model.md` (AcquisitionRequest with `data-model.md` AcquisitionRequest.mode / AcquisitionRequest.ignoredSearch, ScraperInput, DataProvenance with all fields of `data-model.md` DataProvenance, AcquisitionResult with the six `reason` values of `data-model.md` AcquisitionResult.reason) in `src/acquire/types.ts`
+- [x] T004 Define the `ApifyGateway` interface (runScraper, getDataset, listItems, secondsLeft) per `contracts/acquire.md` in `src/acquire/gateway.ts` (interface only; real implementation in T022)
+- [x] T005 [P] Build a fake gateway for tests: serves named fixtures as datasets, configurable scraper outcome (status, rows, start error), configurable seconds left, records every call, in `test/acquire/fake-gateway.ts`
+- [x] T006 Write tests for `toAcquisitionRequest` (dataset only → dataset mode; terms + location → search mode; both → dataset mode with `ignoredSearch: true`) in `test/acquire/request.test.ts`
+- [x] T007 Implement `toAcquisitionRequest` (FR-001) in `src/acquire/request.ts`
 
 **Checkpoint**: tipi, richiesta e finto gateway pronti
 

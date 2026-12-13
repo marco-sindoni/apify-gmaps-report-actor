@@ -132,7 +132,7 @@ description: "Task list for 003 – Catalogo dei moduli e modulo leads"
 - [x] T027 Implement `runDefaultModules` (FR-023, research R10) in `src/modules/defaults.ts` and call it from `src/main.ts` after the dataset is accepted, logging `Modules run` with the summary (update the pipeline comment: stage 5 → spec 003)
 - [x] T028 [P] Update `docs/requisiti.md` (A2 `leads` done with spec 003; T2 modules tests) and `docs/stato-progetto.md` (003 implemented, PR pending)
 - [x] T029 Run `npm run check` and the quickstart scenarios, then mark the tasks done and record any deviation at the end of this file
-- [ ] T030 Open the PR to `main` with `gh` (attribution lines, assignee and reviewer `marco-sindoni`); never merge without Marco's approval
+- [x] T030 Open the PR to `main` with `gh` (attribution lines, assignee and reviewer `marco-sindoni`); never merge without Marco's approval
 
 ---
 
@@ -162,7 +162,7 @@ Commit a fine fase, con `npm run check` verde a ogni commit.
 
 ## Esito dell'implementazione (2026-12-13)
 
-`npm run check` verde: 60 test nuovi in `test/modules/`, 189 in totale. La descrizione del catalogo sulla fixture di Milano stima 705 token (tetto 1.500). Lead: 40 a Milano e 24 a New York, uguali al calcolo indipendente; le tre sedi di Dunkin' sono marcate come possibili catene.
+`npm run check` verde: 60 test nuovi in `test/modules/`, 219 in totale. La descrizione del catalogo sulla fixture di Milano stima 705 token (tetto 1.500). Lead: 40 a Milano e 24 a New York, uguali al calcolo indipendente; le tre sedi di Dunkin' sono marcate come possibili catene.
 
 Deviazioni dal piano e dal modello dei dati:
 

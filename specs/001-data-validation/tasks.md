@@ -37,10 +37,10 @@ description: "Task list for 001 – Validazione e normalizzazione dei dati"
 
 **Purpose**: schemi, tipi e soglie usati da tutte le storie
 
-- [ ] T006 [P] Define all thresholds (sample size 50, min valid ratio 0.8, min places 5, module coverage thresholds from spec FR-006) as a single frozen object in `src/data/thresholds.ts`
-- [ ] T007 [P] Define the Zod raw row schema with required fields `data-model.md` RawPlace.placeId, RawPlace.title, RawPlace.categoryName, RawPlace.location.lat, RawPlace.location.lng, RawPlace.permanentlyClosed, RawPlace.temporarilyClosed and the optional fields listed in `data-model.md` RawPlace (permissive types, unknown keys ignored) in `src/data/raw-schema.ts`
-- [ ] T008 Define output types per `data-model.md` (Place, WeekHours, DayHours, Interval, DatasetProfile, ModuleAvailability, QualityReport, ValidationResult, RejectReason, Language) in `src/data/types.ts`, with Interval bounds per `data-model.md` Interval.start / Interval.end
-- [ ] T009 Add a unit test for the raw schema (Milano rows all valid; integer `totalScore` accepted; missing `website` key accepted; out-of-range `location.lat` rejected) in `test/data/raw-schema.test.ts`
+- [x] T006 [P] Define all thresholds (sample size 50, min valid ratio 0.8, min places 5, module coverage thresholds from spec FR-006) as a single frozen object in `src/data/thresholds.ts`
+- [x] T007 [P] Define the Zod raw row schema with required fields `data-model.md` RawPlace.placeId, RawPlace.title, RawPlace.categoryName, RawPlace.location.lat, RawPlace.location.lng, RawPlace.permanentlyClosed, RawPlace.temporarilyClosed and the optional fields listed in `data-model.md` RawPlace (permissive types, unknown keys ignored) in `src/data/raw-schema.ts`
+- [x] T008 Define output types per `data-model.md` (Place, WeekHours, DayHours, Interval, DatasetProfile, ModuleAvailability, QualityReport, ValidationResult, RejectReason, Language) in `src/data/types.ts`, with Interval bounds per `data-model.md` Interval.start / Interval.end
+- [x] T009 Add a unit test for the raw schema (Milano rows all valid; integer `totalScore` accepted; missing `website` key accepted; out-of-range `location.lat` rejected) in `test/data/raw-schema.test.ts`
 
 **Checkpoint**: tipi e schema pronti
 

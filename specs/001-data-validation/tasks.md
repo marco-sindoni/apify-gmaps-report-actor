@@ -8,6 +8,8 @@ description: "Task list for 001 – Validazione e normalizzazione dei dati"
 
 **Prerequisites**: plan.md, spec.md, research.md, data-model.md, contracts/validate-and-normalize.md, quickstart.md
 
+**Status**: Approvati (2026-12-13)
+
 **Tests**: richiesti (costituzione, principio IV: test-first). In ogni fase i test si scrivono per primi e devono fallire prima dell'implementazione.
 
 **Organization**: per user story. Ordine delle fasi: US1 → US3 → US2 → US4. US3 (orari, P2) viene prima di US2 (P1) perché la normalizzazione di US2 riempie `Place.hours` con il parser di US3 (vedi Dependencies).

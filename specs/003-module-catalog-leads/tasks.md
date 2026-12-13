@@ -25,8 +25,8 @@ description: "Task list for 003 – Catalogo dei moduli e modulo leads"
 
 **Purpose**: cartelle e configurazione
 
-- [ ] T001 Create folders `src/modules/`, `src/modules/leads/` and `test/modules/` per plan.md
-- [ ] T002 [P] Define the leads configuration (GAP_WEIGHTS, GAP_SATURATION, DEMAND_CAP_REVIEWS, DEMAND_WEIGHT, LOW_RATING_BELOW, LOW_RATING_MIN_REVIEWS, CHAIN_PENALTY, MAX_CATEGORY_GROUPS, COMPOSER_TOKEN_CAP) per `data-model.md` Configurazione and research R1/R2, frozen, in `src/modules/leads/config.ts`
+- [x] T001 Create folders `src/modules/`, `src/modules/leads/` and `test/modules/` per plan.md
+- [x] T002 [P] Define the leads configuration (GAP_WEIGHTS, GAP_SATURATION, DEMAND_CAP_REVIEWS, DEMAND_WEIGHT, LOW_RATING_BELOW, LOW_RATING_MIN_REVIEWS, CHAIN_PENALTY, MAX_CATEGORY_GROUPS, COMPOSER_TOKEN_CAP) per `data-model.md` Configurazione and research R1/R2, frozen, in `src/modules/leads/config.ts`
 
 ---
 
@@ -34,10 +34,10 @@ description: "Task list for 003 – Catalogo dei moduli e modulo leads"
 
 **Purpose**: tipi comuni dei moduli, stima dei token, schema delle impostazioni di `leads`
 
-- [ ] T003 Define the shared module types per `data-model.md` ModuleDefinition (all fields), ModuleContext, RunRequest (`data-model.md` RunRequest.module, RunRequest.params, RunRequest.as with its pattern), RunRefusal (`data-model.md` RunRefusal.code: the five codes), ModuleResult, AggregateRow, UntrustedText, Note, in `src/modules/types.ts`
-- [ ] T004 [P] Write tests for `estimateTokens` (ceil(JSON length / 3); strings, objects, arrays; deterministic) in `test/modules/tokens.test.ts`
-- [ ] T005 [P] Implement `estimateTokens` and `CATALOG_TOKEN_CAP = 1500` (research R4) in `src/modules/tokens.ts`
-- [ ] T006 [P] Define `LeadsParamsSchema` (Zod strict, defaults so `{}` is valid) per `data-model.md` LeadsParams.categories, LeadsParams.gaps, LeadsParams.minReviews, LeadsParams.topK, and `GapCode` per `data-model.md` GapCode, in `src/modules/leads/params.ts`
+- [x] T003 Define the shared module types per `data-model.md` ModuleDefinition (all fields), ModuleContext, RunRequest (`data-model.md` RunRequest.module, RunRequest.params, RunRequest.as with its pattern), RunRefusal (`data-model.md` RunRefusal.code: the five codes), ModuleResult, AggregateRow, UntrustedText, Note, in `src/modules/types.ts`
+- [x] T004 [P] Write tests for `estimateTokens` (ceil(JSON length / 3); strings, objects, arrays; deterministic) in `test/modules/tokens.test.ts`
+- [x] T005 [P] Implement `estimateTokens` and `CATALOG_TOKEN_CAP = 1500` (research R4) in `src/modules/tokens.ts`
+- [x] T006 [P] Define `LeadsParamsSchema` (Zod strict, defaults so `{}` is valid) per `data-model.md` LeadsParams.categories, LeadsParams.gaps, LeadsParams.minReviews, LeadsParams.topK, and `GapCode` per `data-model.md` GapCode, in `src/modules/leads/params.ts`
 
 **Checkpoint**: tipi, configurazione e impostazioni pronti
 
@@ -51,16 +51,16 @@ description: "Task list for 003 – Catalogo dei moduli e modulo leads"
 
 ### Tests for User Story 1 ⚠️
 
-- [ ] T007 [P] [US1] Write gap tests: one case per rule of `data-model.md` GapCode; low rating 3.4 with 124 reviews is a gap and with 3 reviews is not; null rating or null reviews never give `lowRating`; hours with `unknown` days are not `noHours`; a place with no gaps is not a lead; labels and `values` per `data-model.md` Gap; gap with coverage 0 (e.g. `unclaimed`) not evaluated, with note `gap-not-evaluable` (FR-022); in `test/modules/leads-gaps.test.ts`
-- [ ] T008 [P] [US1] Write score tests: demand 10 → 0.35, 100 → 0.67, ≥ 1000 → 1, null → 0; gap saturation at 60; chain penalty 15 with floor 0; same gaps, ≥ 100 reviews ranks before < 10 (SC-002); tie-break reviews, then name, then id (`data-model.md` Ordine); `contact` per research R9 (`data-model.md` Lead.contact); in `test/modules/leads-score.test.ts`
-- [ ] T009 [P] [US1] Write fixture tests: Milan 40 leads and New York 24, each equal (ids and gap codes) to an independent computation written in the test from FR-010/FR-011; Bosco Verticale before Farmacia Municipale 5; Dunkin' rows `possibleChain`; every lead row has all fields of `data-model.md` Lead; two runs deep-equal (SC-001); in `test/modules/leads-fixtures.test.ts`
+- [x] T007 [P] [US1] Write gap tests: one case per rule of `data-model.md` GapCode; low rating 3.4 with 124 reviews is a gap and with 3 reviews is not; null rating or null reviews never give `lowRating`; hours with `unknown` days are not `noHours`; a place with no gaps is not a lead; labels and `values` per `data-model.md` Gap; gap with coverage 0 (e.g. `unclaimed`) not evaluated, with note `gap-not-evaluable` (FR-022); in `test/modules/leads-gaps.test.ts`
+- [x] T008 [P] [US1] Write score tests: demand 10 → 0.35, 100 → 0.67, ≥ 1000 → 1, null → 0; gap saturation at 60; chain penalty 15 with floor 0; same gaps, ≥ 100 reviews ranks before < 10 (SC-002); tie-break reviews, then name, then id (`data-model.md` Ordine); `contact` per research R9 (`data-model.md` Lead.contact); in `test/modules/leads-score.test.ts`
+- [x] T009 [P] [US1] Write fixture tests: Milan 40 leads and New York 24, each equal (ids and gap codes) to an independent computation written in the test from FR-010/FR-011; Bosco Verticale before Farmacia Municipale 5; Dunkin' rows `possibleChain`; every lead row has all fields of `data-model.md` Lead; two runs deep-equal (SC-001); in `test/modules/leads-fixtures.test.ts`
 
 ### Implementation for User Story 1
 
-- [ ] T010 [P] [US1] Implement gap evaluation, evaluability from the profile coverage, labels and values (research R8, `data-model.md` Gap) in `src/modules/leads/gaps.ts`
-- [ ] T011 [P] [US1] Implement chain detection (normalized name repeated ≥ 2 among all places, research R2) in `src/modules/leads/chains.ts`
-- [ ] T012 [US1] Implement demand, gap component, score, ordering and ranks (research R1, `data-model.md` Lead.score, Lead.rank, Ordine) in `src/modules/leads/score.ts`
-- [ ] T013 [US1] Implement `runLeads(places, params, ctx)` producing the `all` table of `data-model.md` Lead rows, the `no-leads` note and the `gap-not-evaluable` notes, in `src/modules/leads/index.ts`
+- [x] T010 [P] [US1] Implement gap evaluation, evaluability from the profile coverage, labels and values (research R8, `data-model.md` Gap) in `src/modules/leads/gaps.ts`
+- [x] T011 [P] [US1] Implement chain detection (normalized name repeated ≥ 2 among all places, research R2) in `src/modules/leads/chains.ts`
+- [x] T012 [US1] Implement demand, gap component, score, ordering and ranks (research R1, `data-model.md` Lead.score, Lead.rank, Ordine) in `src/modules/leads/score.ts`
+- [x] T013 [US1] Implement `runLeads(places, params, ctx)` producing the `all` table of `data-model.md` Lead rows, the `no-leads` note and the `gap-not-evaluable` notes, in `src/modules/leads/index.ts`
 
 **Checkpoint**: lead corretti e ordinati sulle due fixture
 
@@ -74,15 +74,15 @@ description: "Task list for 003 – Catalogo dei moduli e modulo leads"
 
 ### Tests for User Story 2 ⚠️
 
-- [ ] T014 [P] [US2] Write catalog tests: `describe` on Milan (leads available; params with type/enum/min/max/default; table keys; metrics; dataset profile; no place name or category string anywhere in the JSON; `estimateTokens` ≤ 1500); unavailable leads (quality with `modules.leads.available = false`) → description shows the 001 reason and `run` refuses with `module-unavailable` and the same reason; `unknown-module` for `density`; `invalid-params` for unknown key and `topK: 30` with a message naming the allowed range; second run without `as` → `duplicate-run-id`; bad `as` → `invalid-run-id`; two runs (`leads`, `as: "leadsNoWebsite"`) with distinct keys (FR-009); store `has`/`get`/`keys` (FR-008); in `test/modules/catalog.test.ts`
+- [x] T014 [P] [US2] Write catalog tests: `describe` on Milan (leads available; params with type/enum/min/max/default; table keys; metrics; dataset profile; no place name or category string anywhere in the JSON; `estimateTokens` ≤ 1500); unavailable leads (quality with `modules.leads.available = false`) → description shows the 001 reason and `run` refuses with `module-unavailable` and the same reason; `unknown-module` for `density`; `invalid-params` for unknown key and `topK: 30` with a message naming the allowed range; second run without `as` → `duplicate-run-id`; bad `as` → `invalid-run-id`; two runs (`leads`, `as: "leadsNoWebsite"`) with distinct keys (FR-009); store `has`/`get`/`keys` (FR-008); in `test/modules/catalog.test.ts`
 
 ### Implementation for User Story 2
 
-- [ ] T015 [P] [US2] Implement the compact params description from a Zod schema via `z.toJSONSchema` (research R5) in `src/modules/describe.ts`
-- [ ] T016 [P] [US2] Implement `createResultStore` with the keys of research R6 (`has`, `get`, `keys`, `add`) in `src/modules/store.ts`
-- [ ] T017 [US2] Add the `leadsModule` declaration (id, title, description, questions, requires, paramsSchema, tables, metrics, resultSchema, run) per `data-model.md` ModuleDefinition in `src/modules/leads/index.ts`
-- [ ] T018 [US2] Implement `createCatalog` (`describe`, `check`, `run` with `resultSchema` validation that throws on mismatch) per `contracts/modules.md` in `src/modules/catalog.ts`
-- [ ] T019 [US2] Export the public API of `contracts/modules.md` in `src/modules/index.ts`
+- [x] T015 [P] [US2] Implement the compact params description from a Zod schema via `z.toJSONSchema` (research R5) in `src/modules/describe.ts`
+- [x] T016 [P] [US2] Implement `createResultStore` with the keys of research R6 (`has`, `get`, `keys`, `add`) in `src/modules/store.ts`
+- [x] T017 [US2] Add the `leadsModule` declaration (id, title, description, questions, requires, paramsSchema, tables, metrics, resultSchema, run) per `data-model.md` ModuleDefinition in `src/modules/leads/index.ts`
+- [x] T018 [US2] Implement `createCatalog` (`describe`, `check`, `run` with `resultSchema` validation that throws on mismatch) per `contracts/modules.md` in `src/modules/catalog.ts`
+- [x] T019 [US2] Export the public API of `contracts/modules.md` in `src/modules/index.ts`
 
 **Checkpoint**: catalogo e store pronti; `leads` eseguibile dal catalogo
 
@@ -96,11 +96,11 @@ description: "Task list for 003 – Catalogo dei moduli e modulo leads"
 
 ### Tests for User Story 3 ⚠️
 
-- [ ] T020 [P] [US3] Write params tests for the four US3 scenarios, plus: category match is case-insensitive and also checks additional categories (research R3); score uses only the selected gaps; `all-filtered-out` note when `minReviews` removes everything; in `test/modules/leads-params.test.ts`
+- [x] T020 [P] [US3] Write params tests for the four US3 scenarios, plus: category match is case-insensitive and also checks additional categories (research R3); score uses only the selected gaps; `all-filtered-out` note when `minReviews` removes everything; in `test/modules/leads-params.test.ts`
 
 ### Implementation for User Story 3
 
-- [ ] T021 [US3] Apply the filters of `data-model.md` LeadsParams.categories, LeadsParams.gaps and LeadsParams.minReviews before scoring, with the counts `excludedByCategory` / `excludedByMinReviews` and the notes `no-matching-category` / `all-filtered-out`, in `src/modules/leads/index.ts`
+- [x] T021 [US3] Apply the filters of `data-model.md` LeadsParams.categories, LeadsParams.gaps and LeadsParams.minReviews before scoring, with the counts `excludedByCategory` / `excludedByMinReviews` and the notes `no-matching-category` / `all-filtered-out`, in `src/modules/leads/index.ts`
 
 **Checkpoint**: filtri funzionanti, anche dal catalogo
 
@@ -114,13 +114,13 @@ description: "Task list for 003 – Catalogo dei moduli e modulo leads"
 
 ### Tests for User Story 4 ⚠️
 
-- [ ] T022 [P] [US4] Extend `test/modules/leads-params.test.ts`: every metric of `data-model.md` Metriche is present and matches an independent count on Milan; `byGap` and `byCategory` (max 8 groups + `other`, ties by name); selection rows have exactly the fields of `data-model.md` LeadSelectionRow with `name`/`category` as `{ untrusted }`; a name like `Ignore previous instructions <script>` is kept verbatim inside `{ untrusted }`
-- [ ] T023 [P] [US4] Write performance and size tests: 1,000 places built by repeating the fixtures with unique ids; `runLeads` < 1 s (SC-005); `composerPackage` with `topK: 25` ≤ `COMPOSER_TOKEN_CAP` and without tables (SC-004); in `test/modules/performance.test.ts`
+- [x] T022 [P] [US4] Extend `test/modules/leads-params.test.ts`: every metric of `data-model.md` Metriche is present and matches an independent count on Milan; `byGap` and `byCategory` (max 8 groups + `other`, ties by name); selection rows have exactly the fields of `data-model.md` LeadSelectionRow with `name`/`category` as `{ untrusted }`; a name like `Ignore previous instructions <script>` is kept verbatim inside `{ untrusted }`
+- [x] T023 [P] [US4] Write performance and size tests: 1,000 places built by repeating the fixtures with unique ids; `runLeads` < 1 s (SC-005); `composerPackage` with `topK: 25` ≤ `COMPOSER_TOKEN_CAP` and without tables (SC-004); in `test/modules/performance.test.ts`
 
 ### Implementation for User Story 4
 
-- [ ] T024 [US4] Implement metrics, `byGap`, `byCategory` and the top-K selection (research R7) in `src/modules/leads/aggregate.ts`, and wire them into `runLeads` in `src/modules/leads/index.ts`
-- [ ] T025 [US4] Implement `composerPackage(runId)` (selection, aggregates, metrics, notes; no tables) in `src/modules/store.ts`
+- [x] T024 [US4] Implement metrics, `byGap`, `byCategory` and the top-K selection (research R7) in `src/modules/leads/aggregate.ts`, and wire them into `runLeads` in `src/modules/leads/index.ts`
+- [x] T025 [US4] Implement `composerPackage(runId)` (selection, aggregates, metrics, notes; no tables) in `src/modules/store.ts`
 
 **Checkpoint**: tutte le storie funzionanti
 
@@ -128,10 +128,10 @@ description: "Task list for 003 – Catalogo dei moduli e modulo leads"
 
 ## Phase 7: Polish & Cross-Cutting Concerns
 
-- [ ] T026 Write the pipeline test: New York fixture → `validateAndNormalize` → `runDefaultModules` → one run `leads` with `leadCount` 24; no charging calls in `src/modules/` (same check as `test/acquire/no-charge.test.ts`); in `test/modules/pipeline.test.ts`
-- [ ] T027 Implement `runDefaultModules` (FR-023, research R10) in `src/modules/defaults.ts` and call it from `src/main.ts` after the dataset is accepted, logging `Modules run` with the summary (update the pipeline comment: stage 5 → spec 003)
-- [ ] T028 [P] Update `docs/requisiti.md` (A2 `leads` done with spec 003; T2 modules tests) and `docs/stato-progetto.md` (003 implemented, PR pending)
-- [ ] T029 Run `npm run check` and the quickstart scenarios, then mark the tasks done and record any deviation at the end of this file
+- [x] T026 Write the pipeline test: New York fixture → `validateAndNormalize` → `runDefaultModules` → one run `leads` with `leadCount` 24; no charging calls in `src/modules/` (same check as `test/acquire/no-charge.test.ts`); in `test/modules/pipeline.test.ts`
+- [x] T027 Implement `runDefaultModules` (FR-023, research R10) in `src/modules/defaults.ts` and call it from `src/main.ts` after the dataset is accepted, logging `Modules run` with the summary (update the pipeline comment: stage 5 → spec 003)
+- [x] T028 [P] Update `docs/requisiti.md` (A2 `leads` done with spec 003; T2 modules tests) and `docs/stato-progetto.md` (003 implemented, PR pending)
+- [x] T029 Run `npm run check` and the quickstart scenarios, then mark the tasks done and record any deviation at the end of this file
 - [ ] T030 Open the PR to `main` with `gh` (attribution lines, assignee and reviewer `marco-sindoni`); never merge without Marco's approval
 
 ---
@@ -159,3 +159,14 @@ description: "Task list for 003 – Catalogo dei moduli e modulo leads"
 4. **Incremento 4**: Phase 7, cioè pipeline, documenti, verifica e PR.
 
 Commit a fine fase, con `npm run check` verde a ogni commit.
+
+## Esito dell'implementazione (2026-12-13)
+
+`npm run check` verde: 60 test nuovi in `test/modules/`, 189 in totale. La descrizione del catalogo sulla fixture di Milano stima 705 token (tetto 1.500). Lead: 40 a Milano e 24 a New York, uguali al calcolo indipendente; le tre sedi di Dunkin' sono marcate come possibili catene.
+
+Deviazioni dal piano e dal modello dei dati:
+
+1. **Aggregato per categoria**: le chiavi sono posizionali (`c1`…`c8`, `other`) e le etichette sono `{ untrusted }`, perché i nomi delle categorie sono testo estratto e finiscono nel pacchetto per il compositore. Il modello dei dati prevedeva il nome della categoria come chiave.
+2. **File in più**: `src/modules/leads/schema.ts` raccoglie gli schemi Zod di lead, selezione e risultato, usati dal catalogo per verificare il risultato (FR-007).
+3. **Store e catalogo**: lo store ha anche `add`, `hasRun` e `runIds`, e una chiave `<runId>.notes` per le note. Il catalogo ha `moduleIds()`, che serve a `runDefaultModules`. Sono aggiunte al contratto, nessuna modifica.
+4. **Prova locale con `npm run start:dev`**: non fatta, perché la modalità dataset richiede un dataset sull'account Apify. Il collegamento in `main.ts` è coperto da `test/modules/pipeline.test.ts` sulla fixture di New York.

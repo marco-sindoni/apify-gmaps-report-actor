@@ -1,0 +1,151 @@
+import { describe, expect, it } from 'vitest';
+import {
+    createCatalog,
+    createResultStore,
+    CATALOG_TOKEN_CAP,
+    estimateTokens,
+    leadsModule,
+} from '../../src/modules/index.js';
+import { milano, qualityFor } from './helpers.js';
+
+const mi = milano();
+const catalog = createCatalog();
+const emptyResult = {
+    tables: { all: [] },
+    selection: [],
+    aggregates: { byGap: [], byCategory: [] },
+    metrics: {},
+    notes: [],
+};
+
+describe('catalog description (FR-002, FR-004, FR-005)', () => {
+    const description = catalog.describe(mi.quality);
+    const json = JSON.stringify(description);
+
+    it('lists leads as available with params, tables, aggregates and metrics', () => {
+        expect(description.modules.map((m) => m.id)).toEqual(['leads']);
+        const leads = description.modules[0];
+        expect(leads?.available).toBe(true);
+        expect(leads?.reason).toBeUndefined();
+        expect(leads?.params.topK).toEqual(expect.objectContaining({ type: 'integer', min: 1, max: 25, default: 10 }));
+        expect(leads?.params.gaps).toEqual(
+            expect.objectContaining({
+                type: 'string[]',
+                enum: ['noWebsite', 'unclaimed', 'noPhone', 'noHours', 'lowRating'],
+            }),
+        );
+        expect(leads?.params.minReviews).toEqual(expect.objectContaining({ min: 0, max: 100_000, default: 0 }));
+        expect(leads?.params.categories).toEqual(expect.objectContaining({ type: 'string[]', default: [] }));
+        expect(leads?.tables).toEqual([{ key: 'leads.all', columns: expect.arrayContaining(['rank', 'score']) }]);
+        expect(leads?.aggregates).toEqual(['leads.byGap', 'leads.byCategory']);
+        expect(Object.keys(leads?.metrics ?? {})).toContain('withoutWebsiteShare');
+    });
+
+    it('carries the dataset profile', () => {
+        expect(description.dataset.placeCount).toBe(100);
+        expect(description.dataset.language).toBe(mi.quality.profile.language);
+        expect(description.dataset.coverage.website).toBe(0.9);
+    });
+
+    it('contains no place name or category (no scraped text)', () => {
+        for (const p of mi.places) {
+            expect(json).not.toContain(p.name);
+            for (const c of [p.category, ...p.categories]) expect(json).not.toContain(`"${c}"`);
+        }
+    });
+
+    it(`stays under ${CATALOG_TOKEN_CAP} estimated tokens`, () => {
+        expect(estimateTokens(description)).toBeLessThanOrEqual(CATALOG_TOKEN_CAP);
+    });
+});
+
+describe('requests (FR-003, FR-006, SC-006)', () => {
+    it('refuses an unknown module, naming the modules in the catalog', () => {
+        const refusal = catalog.check({ module: 'density' }, mi.quality, createResultStore());
+        expect(refusal).toEqual(expect.objectContaining({ code: 'unknown-module' }));
+        expect(refusal?.message).toMatch(/leads/);
+    });
+
+    it('refuses a module that spec 001 marked unavailable, with its reason', () => {
+        const reason = 'Review counts are available for 10% of places (1 of 10); at least 60% is required.';
+        const quality = qualityFor(mi.quality.profile, false, reason);
+        expect(catalog.describe(quality).modules[0]).toEqual(expect.objectContaining({ available: false, reason }));
+        const outcome = catalog.run({ module: 'leads' }, mi.places, quality, createResultStore());
+        expect(outcome).toEqual({
+            status: 'refused',
+            code: 'module-unavailable',
+            message: expect.stringContaining(reason),
+        });
+    });
+
+    it('refuses invalid params saying what is allowed, without running', () => {
+        const store = createResultStore();
+        const tooBig = catalog.run({ module: 'leads', params: { topK: 30 } }, mi.places, mi.quality, store);
+        expect(tooBig).toEqual(expect.objectContaining({ code: 'invalid-params' }));
+        expect(tooBig.status === 'refused' && tooBig.message).toMatch(/topK.*1-25/);
+        const unknown = catalog.run({ module: 'leads', params: { foo: 1 } }, mi.places, mi.quality, store);
+        expect(unknown.status === 'refused' && unknown.message).toMatch(/foo/);
+        const badGap = catalog.run({ module: 'leads', params: { gaps: ['noEmail'] } }, mi.places, mi.quality, store);
+        expect(badGap).toEqual(expect.objectContaining({ code: 'invalid-params' }));
+        expect(store.keys()).toEqual([]);
+    });
+
+    it('refuses a repeated or invalid run name', () => {
+        const store = createResultStore();
+        expect(catalog.run({ module: 'leads' }, mi.places, mi.quality, store)).toEqual({
+            status: 'ok',
+            runId: 'leads',
+        });
+        expect(catalog.run({ module: 'leads' }, mi.places, mi.quality, store)).toEqual(
+            expect.objectContaining({ code: 'duplicate-run-id' }),
+        );
+        expect(catalog.run({ module: 'leads', as: 'Bad-name' }, mi.places, mi.quality, store)).toEqual(
+            expect.objectContaining({ code: 'invalid-run-id' }),
+        );
+    });
+});
+
+describe('results and keys (FR-007, FR-008, FR-009)', () => {
+    const store = createResultStore();
+    catalog.run({ module: 'leads' }, mi.places, mi.quality, store);
+    const second = catalog.run(
+        { module: 'leads', as: 'leadsNoWebsite', params: { gaps: ['noWebsite'] } },
+        mi.places,
+        mi.quality,
+        store,
+    );
+
+    it('runs the same module twice under distinct names', () => {
+        expect(second).toEqual({ status: 'ok', runId: 'leadsNoWebsite' });
+        expect(store.runIds()).toEqual(['leads', 'leadsNoWebsite']);
+        expect((store.get('leads.all') as unknown[]).length).toBe(40);
+        expect((store.get('leadsNoWebsite.all') as unknown[]).length).toBe(10);
+    });
+
+    it('answers whether a key exists', () => {
+        for (const key of [
+            'leads.all',
+            'leads.byGap',
+            'leads.byCategory',
+            'leads.metrics',
+            'leads.metrics.leadCount',
+            'leads.notes',
+        ]) {
+            expect(store.has(key), key).toBe(true);
+        }
+        expect(store.has('leadz.all')).toBe(false);
+        expect(store.has('leads.metrics.nope')).toBe(false);
+        expect(store.get('leads.metrics.leadCount')).toBe(40);
+    });
+
+    it('check does not run anything', () => {
+        const fresh = createResultStore();
+        expect(catalog.check({ module: 'leads' }, mi.quality, fresh)).toBeUndefined();
+        expect(fresh.keys()).toEqual([]);
+    });
+
+    it('throws when a module breaks its declared result schema', () => {
+        const broken = createCatalog([{ ...leadsModule, run: () => ({ ...emptyResult, metrics: {} }) }]);
+        expect(() => broken.run({ module: 'leads' }, mi.places, mi.quality, createResultStore())).toThrow();
+    });
+});

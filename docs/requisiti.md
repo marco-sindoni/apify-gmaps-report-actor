@@ -45,7 +45,7 @@ Priorità: **MVP** = necessario al primo lancio · **Dopo** = successivo al lanc
 | A1.5 | Numeri nei testi tramite segnaposto risolti dal renderer | Deciso | MVP |
 | A1.6 | Chiamate per riga con modello economico, a blocchi, solo etichette | Deciso | Dopo |
 | A1.7 | Registrazione di token e costo per ogni chiamata LLM | Deciso | MVP |
-| A2 | Moduli iniziali: `density` (zone poco servite), `leads` (priorità contatti), `hours` (fasce scoperte) | Proposto | MVP |
+| A2 | Moduli iniziali: `density` (zone poco servite), `leads` (priorità contatti), `hours` (fasce scoperte). Catalogo dei moduli e `leads` fatti (spec 003); `density` e `hours` con le spec 007 e 008 | Deciso | MVP |
 | A3 | Modulo `quality` (distribuzione voti da `reviewsDistribution`) | Proposto | Dopo |
 | A4 | Modulo generico "raggruppa / filtra / ordina" per le domande fuori catalogo | Proposto | MVP |
 | A5 | Niente modulo su orari di affluenza o fascia di prezzo (campi vuoti nei dati reali) | Deciso | — |

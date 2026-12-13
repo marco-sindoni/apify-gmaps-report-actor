@@ -22,6 +22,7 @@ Actor Apify "Google Maps Market Report": dai dati del Google Maps Scraper (compa
 - Fonte dati: Google Maps Scraper (compass); in modalità autonoma lanciato in inglese come run figlia, senza pagina di dettaglio, add-on né filtri a pagamento (spec 002; il filtro sulle chiuse costa il 20% e la 001 le esclude comunque). Modalità da ID di dataset nell'MVP.
 - Output: report HTML autosufficiente nel key-value store, riepilogo JSON per gli agenti, output schema per la console.
 - OpenUI adottato (spike in `docs/spikes/001-openui.md`): dati per riferimento con `Query("get_report_data", {key})`, libreria ridotta, bundle esbuild nostro.
+- Catalogo dei moduli (spec 003): moduli con impostazioni e risultati in Zod, descrizione per l'LLM senza dati estratti, risultati sotto chiavi stabili (`leads.all`, `leads.metrics.<nome>`). Modulo `leads`: punteggio 0–100, metà domanda (recensioni in scala logaritmica) e metà lacune (sito, scheda, voto basso, orari, telefono), catene −15; pesi in `src/modules/leads/config.ts`.
 - Moduli MVP: `leads`, `density`, `hours`, più il modulo generico. L'analisi della concorrenza sulle recensioni non è prioritaria: la offre già lo scraper di compass.
 
 ## Specifiche
@@ -30,7 +31,7 @@ Actor Apify "Google Maps Market Report": dai dati del Google Maps Scraper (compa
 |---|---|---|
 | 001 | Validazione e normalizzazione | Fatta, su `main` (PR 1) |
 | 002 | Acquisizione dati (modalità autonoma e da dataset) | Fatta, su `main` (PR 3) |
-| 003 | Catalogo moduli + modulo `leads` | Specifica e piano approvati; task in revisione sul branch `003-module-catalog-leads` |
+| 003 | Catalogo moduli + modulo `leads` | Implementata sul branch `003-module-catalog-leads`; PR verso `main` in attesa di approvazione |
 | 004 | Composizione con LLM | Da fare |
 | 005 | Rendering del report | Da fare |
 | 006 | Output e pipeline completa | Da fare |
@@ -43,6 +44,6 @@ Dopo il lancio: 011 registrazione domande, 012 modulo `quality`, 013 esportazion
 
 ## In sospeso
 
-- Approvazione dei task 003.
+- Approvazione della PR della 003 e delle deviazioni elencate in `specs/003-module-catalog-leads/tasks.md`.
 - Dati reali in inglese (fixture `test/fixtures/new-york-restaurants.json`, su `main` con la PR 2): nessun testo delle recensioni (il modulo sui temi delle recensioni non è eseguibile), lo stato compare sia come "New York" sia come "NY", il campo città contiene il quartiere o il distretto. Da tenere presente per la 007 (`density`).
 - Le PR si aprono con `gh` dalla macchina di Marco; il token dell'ambiente cloud usato all'inizio non lo permetteva.

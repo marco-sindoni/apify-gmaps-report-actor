@@ -138,6 +138,12 @@ export const leadsModule = defineModule<LeadsParams>({
     ],
     aggregates: ['byGap', 'byCategory'],
     metrics: LEADS_METRICS.map((name) => ({ name, description: METRIC_DESCRIPTIONS[name] })),
+    headline: [
+        { metric: 'leadCount', label: 'Leads found' },
+        { metric: 'noWebsite', label: 'Without a website' },
+        { metric: 'unclaimed', label: 'Unclaimed listings' },
+        { metric: 'noContact', label: 'No known contact' },
+    ],
     resultSchema: LeadsResultSchema,
     run: runLeads,
 });

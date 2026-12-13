@@ -138,7 +138,7 @@ export function createCatalog(definitions: readonly RegisteredModule[] = MVP_MOD
             const result = definition.run(places, params, { profile: quality.profile });
             // A result that breaks its declared schema is a bug, not a user error (FR-007).
             definition.resultSchema.parse(result);
-            store.add(runId, definition.id, result);
+            store.add(runId, definition.id, result, params as Record<string, unknown>);
             return { status: 'ok', runId };
         },
     };

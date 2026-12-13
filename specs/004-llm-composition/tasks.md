@@ -8,7 +8,7 @@ description: "Task list for 004 – Composizione del report con LLM"
 
 **Prerequisites**: plan.md, spec.md, research.md, data-model.md, contracts/compose.md, quickstart.md
 
-**Status**: Bozza, in attesa di approvazione
+**Status**: Approvati (2026-12-13)
 
 **Tests**: richiesti (costituzione, principio IV; FR-026). In ogni fase si scrivono prima i test, che devono fallire prima dell'implementazione. L'LLM è sempre simulato (`test/compose/fake-llm.ts`), `fetch` è simulato nei test del client; nessuna rete, nessun costo.
 

@@ -86,3 +86,19 @@ describe('parseInputOrError', () => {
         }
     });
 });
+
+describe('question length (spec 004, FR-001)', () => {
+    it('accepts 500 characters', () => {
+        expect(parseInput({ datasetId: 'x', question: 'a'.repeat(500) }).question).toHaveLength(500);
+    });
+
+    it('rejects 501 characters with a clear message', () => {
+        const result = parseInputOrError({ datasetId: 'x', question: 'a'.repeat(501) });
+        expect(result.ok).toBe(false);
+        if (!result.ok) expect(result.message).toContain('at most 500 characters');
+    });
+
+    it('treats a blank question as absent', () => {
+        expect(parseInput({ datasetId: 'x', question: '   ' }).question).toBeUndefined();
+    });
+});

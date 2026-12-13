@@ -4,7 +4,7 @@
 
 **Created**: 2026-12-13
 
-**Status**: Draft
+**Status**: Approved (2026-12-13)
 
 **Input**: User description: "Composizione con LLM (spec 004). Il compositore sceglie i moduli del catalogo (003) e le loro impostazioni in base alla domanda dell'utente e al profilo del dataset, il codice li esegue, poi il compositore impagina il report (schema UI OpenUI Lang con dati per riferimento) e scrive i testi con segnaposto per i numeri. Le categorie del dataset arrivano all'LLM come elenco marcato come non fidato. Validazione dell'output dell'LLM (moduli e impostazioni, chiavi delle Query esistenti, segnaposto esistenti, nessun numero scritto dall'LLM) con un tentativo di correzione e un layout di riserva deterministico. Tetto di token per chiamata, registrazione di token e costo, LLM tramite proxy OpenRouter di Apify, LLM simulato nei test. Requisiti A7, A8, A1.1–A1.5, A1.7, O8, O9; costituzione principi I, III, IV, V, VI. Rendering HTML (005) e salvataggio degli output (006) esclusi."
 

@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { validateAndNormalize } from '../../src/data/index.js';
 import type { AcceptedResult, Place } from '../../src/data/types.js';
-import { loadFixture, milanoRows } from './helpers.js';
+import { loadFixture, milanoRows, newYorkRows } from './helpers.js';
 
 const h = (hh: number, mm = 0) => hh * 60 + mm;
 
@@ -96,11 +96,22 @@ describe('normalization details', () => {
         expect(accepted(rows).places[0]?.reviewsDistribution).toBeNull();
     });
 
-    it('parses English places', () => {
-        const { places, quality } = accepted(loadFixture('synthetic/english-places'));
-        expect(places).toHaveLength(8);
+    it('parses the New York places (real English-locale run)', () => {
+        const { places, quality } = accepted(newYorkRows());
+        expect(places).toHaveLength(98);
+        expect(quality.excluded).toEqual({ permanentlyClosed: 0, temporarilyClosed: 2, duplicates: 0 });
         expect(quality.profile.language).toBe('en');
-        expect(places.every((p) => p.hours?.every((d) => d.status !== 'unknown'))).toBe(true);
-        expect(places.find((p) => p.name === 'Night Owl Pharmacy')?.hours?.[0]).toEqual({ status: 'open24h' });
+        expect(quality.hoursWarnings.placesWithUnknownDays).toBe(0);
+        expect(places.every((p) => p.hours?.every((d) => d.status !== 'unknown') ?? true)).toBe(true);
+        const diner = places.find((p) => p.id === 'ChIJkX5Sn1tKwokRfc_kEteiM5M');
+        expect(diner?.hours?.every((d) => d.status === 'open24h')).toBe(true);
+    });
+
+    it('keeps a New York place with no rating, review count or distribution', () => {
+        const { places } = accepted(newYorkRows());
+        const unrated = places.find((p) => p.id === 'ChIJTch5x7NmwokRwNWREN6wbHs');
+        expect(unrated?.rating).toBeNull();
+        expect(unrated?.reviewsCount).toBeNull();
+        expect(unrated?.reviewsDistribution).toBeNull();
     });
 });

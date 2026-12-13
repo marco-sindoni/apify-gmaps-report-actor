@@ -20,3 +20,23 @@ describe('fixture: milano-ristoranti-farmacie', () => {
         }
     });
 });
+
+describe('fixture: new-york-restaurants', () => {
+    const rows = JSON.parse(
+        readFileSync(new URL('./fixtures/new-york-restaurants.json', import.meta.url), 'utf8'),
+    ) as Array<Record<string, unknown>>;
+
+    it('holds the 100 places of the English test run', () => {
+        expect(rows).toHaveLength(100);
+        expect(rows.every((r) => r.language === 'en')).toBe(true);
+    });
+
+    it('has the core fields on every row', () => {
+        for (const r of rows) {
+            expect(r).toHaveProperty('title');
+            expect(r).toHaveProperty('placeId');
+            expect(r).toHaveProperty('location');
+            expect(r).toHaveProperty('openingHours');
+        }
+    });
+});

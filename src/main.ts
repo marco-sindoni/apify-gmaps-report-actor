@@ -2,6 +2,7 @@ import { Actor, log } from 'apify';
 import { acquire, createApifyGateway, toAcquisitionRequest } from './acquire/index.js';
 import { validateAndNormalize } from './data/index.js';
 import { parseInputOrError } from './input.js';
+import { createCatalog, runDefaultModules } from './modules/index.js';
 
 /**
  * Entry point. Pipeline (each stage is specified in specs/ before it is implemented):
@@ -9,7 +10,7 @@ import { parseInputOrError } from './input.js';
  *   2. acquire        → run Google Maps Scraper, or read an existing dataset   (spec 002)
  *   3. validate       → format check on a sample, field coverage, reject without charging (spec 001)
  *   4. normalize      → Place model, opening-hours parsing, closed places excluded        (spec 001)
- *   5. analyze        → analysis modules compute aggregates and selections in code
+ *   5. analyze        → module catalog runs analysis modules in code (spec 003)
  *   6. compose        → LLM picks modules and layout from aggregates only
  *   7. render/output  → self-contained HTML report, summary JSON, details JSON
  *   8. charge         → pay-per-event, only after validation succeeded
@@ -45,8 +46,11 @@ try {
                     language: validation.quality.profile.language,
                     modules: validation.quality.modules,
                 });
-                // Stages 5–8 are not implemented yet: see specs/.
-                log.warning('Analysis and report are not implemented yet.');
+                // Stage 5 with default settings; question-driven module choice comes with spec 004.
+                const { summary } = runDefaultModules(createCatalog(), validation.places, validation.quality);
+                log.info('Modules run', { runs: summary });
+                // Stages 6–8 are not implemented yet: see specs/.
+                log.warning('Composition and report are not implemented yet.');
             }
         }
     }

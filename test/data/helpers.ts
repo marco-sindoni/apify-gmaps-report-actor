@@ -1,10 +1,7 @@
 import { readFileSync } from 'node:fs';
 
 export type FixtureName =
-    | 'milano-ristoranti-farmacie'
-    | 'new-york-restaurants'
-    | 'synthetic/not-google-maps'
-    | 'synthetic/edge-cases';
+    'milano-ristoranti-farmacie' | 'new-york-restaurants' | 'synthetic/not-google-maps' | 'synthetic/edge-cases';
 
 /** Loads a JSON fixture from `test/fixtures/` by name (without extension). Returns a fresh copy each call. */
 export function loadFixture(name: FixtureName): Array<Record<string, unknown>> {

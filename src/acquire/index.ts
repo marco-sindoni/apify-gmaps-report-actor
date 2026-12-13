@@ -15,5 +15,5 @@ export async function acquire(request: AcquisitionRequest, gateway: ApifyGateway
 export { ACQUIRE } from './constants.js';
 export { toAcquisitionRequest } from './request.js';
 export { buildScraperInput } from './scraper-input.js';
-export type { ApifyGateway, ScraperRun } from './gateway.js';
+export { createApifyGateway, type ApifyGateway, type ScraperRun } from './gateway.js';
 export * from './types.js';

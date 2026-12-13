@@ -19,7 +19,8 @@ export interface DatasetRequest {
 export type AcquisitionRequest = SearchRequest | DatasetRequest;
 
 /** Input object of the Google Maps Scraper (research R1, contracts/acquire.md). */
-export interface ScraperInput {
+// A type alias, not an interface, so it is assignable to the SDK's `Dictionary` input type.
+export type ScraperInput = {
     searchStringsArray: string[];
     locationQuery: string;
     language: string;
@@ -38,7 +39,7 @@ export interface ScraperInput {
     scrapeImageAuthors: false;
     enableCompetitorAnalysis: false;
     maximumLeadsEnrichmentRecords: 0;
-}
+};
 
 /** Where the rows come from (FR-016). Contains user and scraped text: escape it when rendering. */
 export interface DataProvenance {

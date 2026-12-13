@@ -1,28 +1,55 @@
 import { Actor, log } from 'apify';
-import { parseInput } from './input.js';
+import { acquire, createApifyGateway, toAcquisitionRequest } from './acquire/index.js';
+import { validateAndNormalize } from './data/index.js';
+import { parseInputOrError } from './input.js';
 
 /**
  * Entry point. Pipeline (each stage is specified in specs/ before it is implemented):
- *   1. input          → parse and validate actor input
- *   2. acquire        → run Google Maps Scraper, or read an existing dataset
- *   3. validate       → format check on a sample, field coverage, reject without charging
- *   4. normalize      → Place model, opening-hours parsing, closed places excluded
+ *   1. input          → parse and validate actor input                         (spec 002)
+ *   2. acquire        → run Google Maps Scraper, or read an existing dataset   (spec 002)
+ *   3. validate       → format check on a sample, field coverage, reject without charging (spec 001)
+ *   4. normalize      → Place model, opening-hours parsing, closed places excluded        (spec 001)
  *   5. analyze        → analysis modules compute aggregates and selections in code
  *   6. compose        → LLM picks modules and layout from aggregates only
  *   7. render/output  → self-contained HTML report, summary JSON, details JSON
  *   8. charge         → pay-per-event, only after validation succeeded
+ * Nothing before stage 8 charges: every failure below ends the run with Actor.fail and no event.
  */
 await Actor.init();
 
 try {
-    const input = parseInput(await Actor.getInput());
-    log.info('Input accepted', {
-        mode: input.datasetId ? 'dataset' : 'search',
-        maxPlaces: input.maxPlaces,
-    });
+    const parsed = parseInputOrError(await Actor.getInput());
+    if (!parsed.ok) {
+        await Actor.fail(parsed.message);
+    } else {
+        const request = toAcquisitionRequest(parsed.input);
+        if (request.mode === 'dataset' && request.ignoredSearch) {
+            log.warning('Both a dataset ID and search terms were given: using the dataset, the search is ignored.');
+        }
+        log.info('Acquiring data', { mode: request.mode, maxPlaces: request.maxPlaces });
 
-    // Stages 2–8 are not implemented yet: see specs/.
-    log.warning('Pipeline not implemented yet.');
+        const acquired = await acquire(request, createApifyGateway());
+        if (acquired.status === 'failed') {
+            log.error('Data acquisition failed', { reason: acquired.reason, ...acquired.details });
+            await Actor.fail(acquired.message);
+        } else {
+            log.info('Data acquired', { ...acquired.provenance });
+
+            const validation = validateAndNormalize(acquired.rows, { maxPlaces: request.maxPlaces });
+            if (validation.status === 'rejected') {
+                log.error('Dataset rejected', { reason: validation.reason, ...validation.details });
+                await Actor.fail(validation.message);
+            } else {
+                log.info('Dataset accepted', {
+                    places: validation.places.length,
+                    language: validation.quality.profile.language,
+                    modules: validation.quality.modules,
+                });
+                // Stages 5–8 are not implemented yet: see specs/.
+                log.warning('Analysis and report are not implemented yet.');
+            }
+        }
+    }
 } catch (err) {
     await Actor.fail(err instanceof Error ? err.message : String(err));
 }

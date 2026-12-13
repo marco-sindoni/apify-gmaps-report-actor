@@ -24,9 +24,9 @@ Priorità: **MVP** = necessario al primo lancio · **Dopo** = successivo al lanc
 | ID | Requisito | Stato | Priorità |
 |---|---|---|---|
 | D1 | Fonte dati: Google Maps Scraper (compass) | Deciso | MVP |
-| D2 | Modalità autonoma: input = ricerca + località (testo libero); l'actor lancia lo scraper con lingua inglese. Raggio attorno a un punto escluso dall'MVP (spec 002) | Deciso | MVP |
-| D3 | Modalità "ID di dataset" per chi ha già i dati; legge al massimo 2× `maxPlaces` righe, non oltre 2.000 (spec 002) | Deciso | MVP |
-| D4 | Limite `maxPlaces` con default basso e massimo rigido nello schema di input | Proposto | MVP |
+| D2 | Modalità autonoma: input = ricerca + località (testo libero); l'actor lancia lo scraper con lingua inglese. Raggio attorno a un punto escluso dall'MVP (spec 002) | Fatto (prova reale da fare) | MVP |
+| D3 | Modalità "ID di dataset" per chi ha già i dati; legge al massimo 2× `maxPlaces` righe, non oltre 2.000 (spec 002) | Fatto | MVP |
+| D4 | Limite `maxPlaces` con default basso e massimo rigido nello schema di input; in ricerca vale per il totale dei termini (spec 002) | Fatto | MVP |
 | D5 | Controllo del formato all'avvio: campione, schema minimo, copertura dei campi, rifiuto senza addebito | Fatto | MVP |
 | D6 | Parser degli orari: formati multipli, fasce doppie, mezzanotte, "Chiuso", 24 ore, giorni localizzati (it/en) | Fatto | MVP |
 | D7 | Normalizzazione in modello `Place`; esclusione attività chiuse | Fatto | MVP |

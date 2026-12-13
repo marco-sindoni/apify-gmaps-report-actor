@@ -125,11 +125,11 @@ description: "Task list for 002 – Acquisizione dei dati"
 
 **Purpose**: gateway reale, collegamento in `main.ts`, documenti
 
-- [ ] T021 Add a test proving the acquisition never charges: the gateway exposes no charge method and `src/acquire/` imports nothing from Apify charging (static check over the source files) in `test/acquire/no-charge.test.ts`
-- [ ] T022 Implement `createApifyGateway()` on the Apify SDK (`Actor.call(SCRAPER_ACTOR_ID, input, { abortWithParent: true, timeout })`, `Actor.apifyClient.dataset(id).get()` / `.listItems({ limit })`, `Actor.configuration.timeoutAt`) in `src/acquire/gateway.ts`
-- [ ] T023 Wire `src/main.ts`: `parseInputOrError` → `toAcquisitionRequest` (log a warning when `ignoredSearch`) → `acquire(createApifyGateway())` → log provenance → `validateAndNormalize(rows, { maxPlaces })` → log outcome; every failure ends with `Actor.fail(message)` and no charge
-- [ ] T024 [P] Update `docs/stato-progetto.md` (002 implemented, PR open) and `docs/requisiti.md` (D4 Fatto)
-- [ ] T025 Run `npm run check` and the quickstart table; record any deviation from the approved documents in a "Deviazioni" section of this file
+- [x] T021 Add a test proving the acquisition never charges: the gateway exposes no charge method and `src/acquire/` imports nothing from Apify charging (static check over the source files) in `test/acquire/no-charge.test.ts`
+- [x] T022 Implement `createApifyGateway()` on the Apify SDK (`Actor.call(SCRAPER_ACTOR_ID, input, { abortWithParent: true, timeout })`, `Actor.apifyClient.dataset(id).get()` / `.listItems({ limit })`, `Actor.configuration.timeoutAt`) in `src/acquire/gateway.ts`
+- [x] T023 Wire `src/main.ts`: `parseInputOrError` → `toAcquisitionRequest` (log a warning when `ignoredSearch`) → `acquire(createApifyGateway())` → log provenance → `validateAndNormalize(rows, { maxPlaces })` → log outcome; every failure ends with `Actor.fail(message)` and no charge
+- [x] T024 [P] Update `docs/stato-progetto.md` (002 implemented, PR open) and `docs/requisiti.md` (D4 Fatto)
+- [x] T025 Run `npm run check` and the quickstart table; record any deviation from the approved documents in a "Deviazioni" section of this file
 - [ ] T026 Real run (SC-004, paid, under 1 $): only with Marco's explicit ok — 100 places, check duration, provenance in the log, 001 acceptance, and which account the scraper run is billed to (research R3); record the outcome in `quickstart.md`
 - [ ] T027 Open the pull request to `main` and wait for Marco's approval (no merge without it)
 
@@ -160,3 +160,16 @@ description: "Task list for 002 – Acquisizione dei dati"
 4. **Incremento 4**: US4 + Phase 7 → origine dei dati, gateway reale, `main.ts` collegato, prova reale con l'ok di Marco, PR.
 
 Ogni fase si chiude con `npm run check` verde e un commit sul branch `002-data-acquisition`.
+
+## Deviazioni
+
+Scelte fatte durante l'implementazione dove i documenti approvati non bastavano o andavano completati. Nessuna cambia i requisiti; tutte sono da confermare in revisione.
+
+1. **Test e codice della Phase 2 nello stesso passaggio**: T006 (test di `toAcquisitionRequest`) e T007 sono stati scritti insieme invece che test-prima; nelle fasi 3–6 i test sono stati scritti e visti fallire prima del codice.
+2. **Testi vuoti come assenti**: `question`, `location` e `datasetId` fatti di soli spazi valgono come non indicati (un campo vuoto della console si comporta come un campo omesso). Termini tutti vuoti ⇒ nessuna ricerca, quindi il messaggio "indica un dataset oppure termini e località".
+3. **Dataset non accessibile**: il gateway reale tratta come "non trovato" anche le risposte 401 e 403, oltre al 404 e a `get()` che restituisce `undefined` (FR-011 "non esiste o non è accessibile"). Gli altri errori della piattaforma restano eccezioni e chiudono la run con il loro messaggio.
+4. **Dettagli degli errori**: `no-results` riporta anche l'ID della raccolta; `insufficient-time` usa le chiavi `availableSecs` e `minScraperSecs`; `scraper-start-failed` riporta `platformMessage`.
+5. **`ScraperInput` come alias di tipo**: definito con `type` invece di `interface`, perché l'SDK accetta come input un dizionario e TypeScript non vi assegna un'interfaccia senza firma d'indice.
+6. **Test in più rispetto al quickstart**: `request.test.ts`, `provenance.test.ts` e `no-charge.test.ts` (aggiunti anche alla tabella del quickstart).
+7. **Versione del client**: a runtime l'SDK usa `apify-client` 3.0.0 (research R5 diceva 2.x); le chiamate usate (`dataset().get()`, `listItems({ limit })`) sono le stesse.
+8. **Prova locale senza token**: con l'actor compilato e lo storage locale sono stati provati gli errori d'input (località mancante, `maxPlaces` 5000) e un dataset inesistente: messaggi corretti, nessuno scraper lanciato. La prova reale (T026) resta in attesa dell'ok di Marco.

@@ -1,3 +1,5 @@
+import { Actor } from 'apify';
+import { ACQUIRE } from './constants.js';
 import type { ScraperInput } from './types.js';
 
 /** Outcome of a finished scraper run. */
@@ -21,4 +23,46 @@ export interface ApifyGateway {
     listItems(datasetId: string, limit: number): Promise<unknown[]>;
     /** Seconds left before this run times out, or undefined when it has no timeout (local runs). */
     secondsLeft(): number | undefined;
+}
+
+/** HTTP statuses that mean "this dataset is not there for you" rather than a platform failure. */
+const NOT_ACCESSIBLE = new Set([401, 403, 404]);
+
+function statusCodeOf(err: unknown): number | undefined {
+    if (typeof err !== 'object' || err === null || !('statusCode' in err)) return undefined;
+    return typeof err.statusCode === 'number' ? err.statusCode : undefined;
+}
+
+/**
+ * Real gateway on the Apify SDK (research R3–R5). Runs with this run's token, so the scraper runs and is billed on
+ * the account of the user who started the actor. Excluded from unit tests: no network there.
+ */
+export function createApifyGateway(): ApifyGateway {
+    return {
+        async runScraper(input, { timeoutSecs }) {
+            const run = await Actor.call(ACQUIRE.scraperActorId, input, {
+                abortWithParent: true,
+                timeout: timeoutSecs,
+            });
+            return { runId: run.id, status: run.status, datasetId: run.defaultDatasetId };
+        },
+        async getDataset(datasetId) {
+            try {
+                const dataset = await Actor.apifyClient.dataset(datasetId).get();
+                return dataset ? { id: dataset.id, itemCount: dataset.itemCount } : undefined;
+            } catch (err) {
+                const statusCode = statusCodeOf(err);
+                if (statusCode !== undefined && NOT_ACCESSIBLE.has(statusCode)) return undefined;
+                throw err;
+            }
+        },
+        async listItems(datasetId, limit) {
+            const { items } = await Actor.apifyClient.dataset(datasetId).listItems({ limit });
+            return items;
+        },
+        secondsLeft() {
+            const timeoutAt = Actor.configuration.timeoutAt;
+            return timeoutAt ? (timeoutAt.getTime() - Date.now()) / 1000 : undefined;
+        },
+    };
 }

@@ -4,7 +4,7 @@
 
 **Created**: 2026-12-13
 
-**Status**: Draft
+**Status**: Approved (2026-12-13)
 
 **Input**: User description: "Catalogo dei moduli di analisi e modulo `leads` (spec 003). Catalogo esplicito di moduli con input e output tipizzati, descrizione compatta per l'LLM (spec 004), chiavi dei dati per riferimento per `get_report_data` (O8, O9), metriche per i segnaposto (A1.5), selezioni top-K; disponibilità dei moduli dalla 001. Modulo leads: priorità dei contatti per chi vende servizi alle attività locali, punteggio deterministico calcolato nel codice da segnali di lacuna (niente sito, scheda non rivendicata, niente telefono, orari mancanti, voto basso con molte recensioni) e di domanda (numero di recensioni), con motivi leggibili. Requisiti A2, A1.1, A1.3, A1.4, A1.5, T2; costituzione principi I, III, IV, V. Dati reali: Milano 90% con sito, 2 schede non rivendicate; New York 93% con sito, 11 non rivendicate; nessuna email, nessun testo di recensione."
 

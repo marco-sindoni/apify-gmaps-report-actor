@@ -92,12 +92,12 @@ description: "Task list for 002 – Acquisizione dei dati"
 
 ### Tests for User Story 3 ⚠️
 
-- [ ] T016 [P] [US3] Extend input tests (terms trimmed, empty dropped, case-insensitive duplicates dropped keeping the first; terms without location → message naming `location` with an example; neither dataset nor search → message naming both options; `maxPlaces` out of range → message with 10 and 1000; messages contain no raw Zod output) in `test/input.test.ts`
+- [x] T016 [P] [US3] Extend input tests (terms trimmed, empty dropped, case-insensitive duplicates dropped keeping the first; terms without location → message naming `location` with an example; neither dataset nor search → message naming both options; `maxPlaces` out of range → message with 10 and 1000; messages contain no raw Zod output) in `test/input.test.ts`
 
 ### Implementation for User Story 3
 
-- [ ] T017 [US3] Extend the input schema per `data-model.md` ActorInput.searchTerms / ActorInput.location (cleaning, location required with terms unless a dataset is given) and add `parseInputOrError` with readable messages (research R8) in `src/input.ts`
-- [ ] T018 [P] [US3] Update descriptions in `.actor/input_schema.json`: `maxPlaces` is the total across all search terms; `location` is required with search terms; dataset ID wins when both are given
+- [x] T017 [US3] Extend the input schema per `data-model.md` ActorInput.searchTerms / ActorInput.location (cleaning, location required with terms unless a dataset is given) and add `parseInputOrError` with readable messages (research R8) in `src/input.ts`
+- [x] T018 [P] [US3] Update descriptions in `.actor/input_schema.json`: `maxPlaces` is the total across all search terms; `location` is required with search terms; dataset ID wins when both are given
 
 **Checkpoint**: input sbagliati non arrivano mai all'acquisizione
 

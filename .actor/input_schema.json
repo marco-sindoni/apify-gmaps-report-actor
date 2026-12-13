@@ -12,20 +12,20 @@
     "searchTerms": {
       "title": "Search terms",
       "type": "array",
-      "description": "Places to search on Google Maps, e.g. [\"gym\"]. Used when no dataset ID is given.",
+      "description": "Places to search on Google Maps, e.g. [\"gym\"]. Requires a location. Ignored when an existing dataset ID is given. Google Maps is always searched in English.",
       "editor": "stringList",
       "sectionCaption": "Search Google Maps"
     },
     "location": {
       "title": "Location",
       "type": "string",
-      "description": "Area to search, e.g. \"Bergamo, Italy\".",
+      "description": "Area to search, e.g. \"Bergamo, Italy\". Required with search terms.",
       "editor": "textfield"
     },
     "maxPlaces": {
       "title": "Maximum places",
       "type": "integer",
-      "description": "Upper limit of places to scrape and analyze. Keeps the cost predictable.",
+      "description": "Upper limit of places to scrape and analyze, in total across all search terms. Keeps the cost predictable. With an existing dataset, at most twice this many rows are read.",
       "default": 100,
       "minimum": 10,
       "maximum": 1000
@@ -33,7 +33,7 @@
     "datasetId": {
       "title": "Existing dataset ID",
       "type": "string",
-      "description": "Optional: ID of a dataset already produced by Google Maps Scraper. When set, no new scraping is done.",
+      "description": "Optional: ID (or \"username~dataset-name\") of a dataset already produced by Google Maps Scraper. When set, no new scraping is done and search terms are ignored.",
       "editor": "textfield",
       "sectionCaption": "Use existing data"
     }

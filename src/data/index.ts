@@ -68,3 +68,5 @@ export function validateAndNormalize(rows: readonly unknown[], options: Validate
 
 export { THRESHOLDS } from './thresholds.js';
 export type * from './types.js';
+export { parseDayHours } from './hours/parse-day.js';
+export { parseWeekHours, parseWeekHoursDetailed } from './hours/parse-week.js';

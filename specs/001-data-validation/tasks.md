@@ -74,17 +74,17 @@ description: "Task list for 001 – Validazione e normalizzazione dei dati"
 
 ### Tests for User Story 3 ⚠️
 
-- [ ] T014 [P] [US3] Write day-name tests (Italian with and without accents, English, case-insensitive, unknown name) in `test/data/hours.test.ts`
-- [ ] T015 [P] [US3] Write single-day parsing tests for every acceptance scenario of spec US3 (`08:30 to 19:30`, two intervals, `18 to 00`, `Chiuso`, `Closed`, `Aperto 24 ore su 24`, `Open 24 hours`, `12–14`, `11 AM to 9:30 PM`, `12 PM to 12 AM`, `00 to 00`, unknown text kept as raw) in `test/data/hours.test.ts`
-- [ ] T016 [P] [US3] Write a test that parses all distinct `openingHours` and `additionalOpeningHours` texts in the Milano fixture and asserts zero `unknown` (SC-002) in `test/data/hours.test.ts`
-- [ ] T017 [P] [US3] Write week tests (overnight `18 to 02` on Friday spills to Saturday; on Sunday spills to Monday; spill into a `closed` day makes it `open`; missing days are `unknown`; repeated day keeps the last) in `test/data/hours.test.ts`
+- [x] T014 [P] [US3] Write day-name tests (Italian with and without accents, English, case-insensitive, unknown name) in `test/data/hours.test.ts`
+- [x] T015 [P] [US3] Write single-day parsing tests for every acceptance scenario of spec US3 (`08:30 to 19:30`, two intervals, `18 to 00`, `Chiuso`, `Closed`, `Aperto 24 ore su 24`, `Open 24 hours`, `12–14`, `11 AM to 9:30 PM`, `12 PM to 12 AM`, `00 to 00`, unknown text kept as raw) in `test/data/hours.test.ts`
+- [x] T016 [P] [US3] Write a test that parses all distinct `openingHours` and `additionalOpeningHours` texts in the Milano fixture and asserts zero `unknown` (SC-002) in `test/data/hours.test.ts`
+- [x] T017 [P] [US3] Write week tests (overnight `18 to 02` on Friday spills to Saturday; on Sunday spills to Monday; spill into a `closed` day makes it `open`; missing days are `unknown`; repeated day keeps the last) in `test/data/hours.test.ts`
 
 ### Implementation for User Story 3
 
-- [ ] T018 [P] [US3] Implement the day-name table (it/en → index 0 = Monday) in `src/data/hours/days.ts`
-- [ ] T019 [US3] Implement single-day parsing into `data-model.md` DayHours (statuses closed / open24h / open / unknown with raw text) and Interval in minutes, including `AM`/`PM`, all dash variants and overnight detection, in `src/data/hours/parse-day.ts`
-- [ ] T020 [US3] Implement week parsing into `data-model.md` WeekHours with the overnight spill and merge rules of `data-model.md` Interval (transitions), sorted non-overlapping intervals, in `src/data/hours/parse-week.ts`
-- [ ] T021 [US3] Implement language detection (row `language` field, then day names; dataset language = majority of the sample; anything else → `unsupported`) per `data-model.md` DatasetProfile.language in `src/data/language.ts`
+- [x] T018 [P] [US3] Implement the day-name table (it/en → index 0 = Monday) in `src/data/hours/days.ts`
+- [x] T019 [US3] Implement single-day parsing into `data-model.md` DayHours (statuses closed / open24h / open / unknown with raw text) and Interval in minutes, including `AM`/`PM`, all dash variants and overnight detection, in `src/data/hours/parse-day.ts`
+- [x] T020 [US3] Implement week parsing into `data-model.md` WeekHours with the overnight spill and merge rules of `data-model.md` Interval (transitions), sorted non-overlapping intervals, in `src/data/hours/parse-week.ts`
+- [x] T021 [US3] Implement language detection (row `language` field, then day names; dataset language = majority of the sample; anything else → `unsupported`) per `data-model.md` DatasetProfile.language in `src/data/language.ts`
 
 **Checkpoint**: US3 verificabile da sola (`npx vitest run test/data/hours.test.ts`)
 

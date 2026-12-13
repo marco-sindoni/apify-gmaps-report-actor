@@ -131,7 +131,7 @@ description: "Task list for 002 – Acquisizione dei dati"
 - [x] T024 [P] Update `docs/stato-progetto.md` (002 implemented, PR open) and `docs/requisiti.md` (D4 Fatto)
 - [x] T025 Run `npm run check` and the quickstart table; record any deviation from the approved documents in a "Deviazioni" section of this file
 - [ ] T026 Real run (SC-004, paid, under 1 $): only with Marco's explicit ok — 100 places, check duration, provenance in the log, 001 acceptance, and which account the scraper run is billed to (research R3); record the outcome in `quickstart.md`
-- [ ] T027 Open the pull request to `main` and wait for Marco's approval (no merge without it)
+- [x] T027 Open the pull request to `main` and wait for Marco's approval (no merge without it)
 
 ---
 

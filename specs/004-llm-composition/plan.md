@@ -2,7 +2,7 @@
 
 **Branch**: `004-llm-composition` | **Date**: 2026-12-13 | **Spec**: [spec.md](./spec.md)
 
-**Status**: Bozza, in attesa di approvazione
+**Status**: Approvato (2026-12-13)
 
 ## Summary
 

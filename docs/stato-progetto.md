@@ -32,7 +32,7 @@ Actor Apify "Google Maps Market Report": dai dati del Google Maps Scraper (compa
 | 001 | Validazione e normalizzazione | Fatta, su `main` (PR 1) |
 | 002 | Acquisizione dati (modalità autonoma e da dataset) | Fatta, su `main` (PR 3) |
 | 003 | Catalogo moduli + modulo `leads` | Fatta, su `main` (PR 4) |
-| 004 | Composizione con LLM | Spec approvata; piano in revisione sul branch `004-llm-composition` |
+| 004 | Composizione con LLM | Spec e piano approvati; task in revisione sul branch `004-llm-composition` |
 | 005 | Rendering del report | Da fare |
 | 006 | Output e pipeline completa | Da fare |
 | 007 | Modulo `density` | Da fare |
@@ -44,7 +44,7 @@ Dopo il lancio: 011 registrazione domande, 012 modulo `quality`, 013 esportazion
 
 ## In sospeso
 
-- Approvazione del piano della 004 (poi task).
+- Approvazione dei task della 004, poi implementazione.
 - **Calcolo del prezzo di vendita** (richiesta di Marco, 2026-12-13): stabilire a quanto vendere il servizio partendo dai costi reali misurati di scraper, LLM e calcolo. Dati già raccolti: scraper 0,50 $ per 100 attività (prova della 002); LLM ≈ 0,0014 $ per report tipico e ≈ 0,0055 $ nel caso peggiore, ×10 per gli account Free (stima in `specs/004-llm-composition/research.md`, R3). Da completare con i costi di calcolo misurati e da fissare nella 010 (requisiti M1–M3).
 - Dati reali in inglese (fixture `test/fixtures/new-york-restaurants.json`, su `main` con la PR 2): nessun testo delle recensioni (il modulo sui temi delle recensioni non è eseguibile), lo stato compare sia come "New York" sia come "NY", il campo città contiene il quartiere o il distretto. Da tenere presente per la 007 (`density`).
 - Le PR si aprono con `gh` dalla macchina di Marco; il token dell'ambiente cloud usato all'inizio non lo permetteva.

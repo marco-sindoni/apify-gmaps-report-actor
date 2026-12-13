@@ -1,0 +1,120 @@
+import { describe, expect, it } from 'vitest';
+import { countCategories } from '../../src/compose/categories.js';
+import { checkSelection } from '../../src/compose/select/check.js';
+import { createCatalog } from '../../src/modules/index.js';
+import { selection } from './fake-llm.js';
+import { fullProfile, milano, newYork, qualityFor } from '../modules/helpers.js';
+
+const catalog = createCatalog();
+const mi = milano();
+const ny = newYork();
+const ctxMi = { catalog, quality: mi.quality, categories: countCategories(mi.places) };
+const ctxNy = { catalog, quality: ny.quality, categories: countCategories(ny.places) };
+
+const errorsOf = (content: string, ctx = ctxMi) => {
+    const result = checkSelection(content, ctx);
+    if (result.ok) throw new Error('expected errors');
+    return result.errors;
+};
+
+describe('selection check (FR-008, research R4)', () => {
+    it('accepts a valid choice', () => {
+        const result = checkSelection(
+            selection([{ module: 'leads', params: { categories: ['Farmacia'], gaps: ['noWebsite'] } }], 'it'),
+            ctxMi,
+        );
+        expect(result).toEqual({
+            ok: true,
+            selection: {
+                runs: [
+                    {
+                        module: 'leads',
+                        params: { categories: ['Farmacia'], gaps: ['noWebsite'] },
+                        source: 'llm',
+                    },
+                ],
+                language: 'it',
+                uncovered: [],
+            },
+        });
+    });
+
+    it('accepts a JSON answer wrapped in a code fence', () => {
+        expect(checkSelection('```json\n' + selection([{ module: 'leads' }]) + '\n```', ctxMi).ok).toBe(true);
+    });
+
+    it('matches categories case-insensitively and rewrites them as in the data (US1.2)', () => {
+        const result = checkSelection(
+            selection([{ module: 'leads', params: { categories: ['pizza restaurant'], gaps: ['unclaimed'] } }], 'it'),
+            ctxNy,
+        );
+        expect(result.ok && result.selection.runs[0]?.params).toEqual({
+            categories: ['Pizza restaurant'],
+            gaps: ['unclaimed'],
+        });
+    });
+
+    it('rejects text that is not JSON', () => {
+        expect(errorsOf('Sure! I will use the leads module.')[0]?.code).toBe('format');
+    });
+
+    it('rejects a JSON with the wrong shape', () => {
+        const [error] = errorsOf(JSON.stringify({ runs: 'leads', language: 'italian' }));
+        expect(error?.code).toBe('format');
+        expect(error?.message).toContain('language');
+    });
+
+    it('rejects no runs without an explanation', () => {
+        expect(errorsOf(selection([]))[0]?.code).toBe('no-runs');
+    });
+
+    it('accepts no runs with uncovered parts (out of catalog)', () => {
+        const result = checkSelection(selection([], 'it', [{ part: 'email', reason: 'not an analysis' }]), ctxMi);
+        expect(result.ok && result.selection.runs).toEqual([]);
+    });
+
+    it('rejects more than 4 runs', () => {
+        const runs = ['a', 'b', 'c', 'd', 'e'].map((x, i) => ({ module: 'leads', ...(i ? { as: `leads${x}` } : {}) }));
+        expect(errorsOf(selection(runs)).map((e) => e.code)).toContain('too-many-runs');
+    });
+
+    it('rejects an unknown module with the catalog message', () => {
+        const [error] = errorsOf(selection([{ module: 'density' }]));
+        expect(error).toMatchObject({ code: 'unknown-module', module: 'density' });
+        expect(error?.message).toContain('Modules in the catalog: leads');
+    });
+
+    it('rejects an unavailable module with the 001 reason', () => {
+        const quality = qualityFor(fullProfile(), false, 'Too few reviews.');
+        const [error] = errorsOf(selection([{ module: 'leads' }]), { ...ctxMi, quality });
+        expect(error).toMatchObject({ code: 'module-unavailable' });
+        expect(error?.message).toContain('Too few reviews.');
+    });
+
+    it('rejects invalid settings saying what is allowed', () => {
+        const [error] = errorsOf(selection([{ module: 'leads', params: { topK: 99 } }]));
+        expect(error?.code).toBe('invalid-params');
+        expect(error?.message).toContain('topK');
+    });
+
+    it('rejects two runs with the same name', () => {
+        const errors = errorsOf(selection([{ module: 'leads' }, { module: 'leads' }]));
+        expect(errors.map((e) => e.code)).toContain('duplicate-run-id');
+    });
+
+    it('rejects a category that is not in the data (US1.4)', () => {
+        const errors = errorsOf(selection([{ module: 'leads', params: { categories: ['Palestra'] } }]));
+        expect(errors[0]).toMatchObject({ code: 'category-not-found', category: 'Palestra' });
+    });
+
+    it('collects every error of one answer', () => {
+        const errors = errorsOf(
+            selection([
+                { module: 'leads', params: { categories: ['Palestra'] } },
+                { module: 'hours' },
+                { module: 'leads', as: 'leads2', params: { topK: 0 } },
+            ]),
+        );
+        expect(errors.map((e) => e.code).sort()).toEqual(['category-not-found', 'invalid-params', 'unknown-module']);
+    });
+});

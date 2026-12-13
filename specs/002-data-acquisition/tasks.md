@@ -52,14 +52,14 @@ description: "Task list for 002 – Acquisizione dei dati"
 
 ### Tests for User Story 1 ⚠️
 
-- [ ] T008 [P] [US1] Write tests for `buildScraperInput` (all fixed values of `contracts/acquire.md`; `maxCrawledPlacesPerSearch` = ceil(maxPlaces / terms): 100/2 → 50, 10/3 → 4, 10/20 → 1) in `test/acquire/scraper-input.test.ts`
-- [ ] T009 [P] [US1] Write search-mode tests (one scraper call; rows truncated to `maxPlaces` when the scraper returns more; SUCCEEDED with 0 rows → `no-results`; FAILED, TIMED-OUT, ABORTED → `scraper-failed` with run ID and status; start error → `scraper-start-failed`; scraper timeout = min(900, secondsLeft − 120); secondsLeft − 120 < 60 → `insufficient-time` and scraper not called; secondsLeft undefined → 900) in `test/acquire/search.test.ts`
+- [x] T008 [P] [US1] Write tests for `buildScraperInput` (all fixed values of `contracts/acquire.md`; `maxCrawledPlacesPerSearch` = ceil(maxPlaces / terms): 100/2 → 50, 10/3 → 4, 10/20 → 1) in `test/acquire/scraper-input.test.ts`
+- [x] T009 [P] [US1] Write search-mode tests (one scraper call; rows truncated to `maxPlaces` when the scraper returns more; SUCCEEDED with 0 rows → `no-results`; FAILED, TIMED-OUT, ABORTED → `scraper-failed` with run ID and status; start error → `scraper-start-failed`; scraper timeout = min(900, secondsLeft − 120); secondsLeft − 120 < 60 → `insufficient-time` and scraper not called; secondsLeft undefined → 900) in `test/acquire/search.test.ts`
 
 ### Implementation for User Story 1
 
-- [ ] T010 [US1] Implement `buildScraperInput` (pure, research R1) in `src/acquire/scraper-input.ts`
-- [ ] T011 [US1] Implement search mode: time budget, `runScraper`, status check, `listItems(datasetId, maxPlaces)`, failure messages in English with what to do (FR-005…FR-008, FR-013) in `src/acquire/search.ts`
-- [ ] T012 [US1] Implement `acquire()` dispatching on mode, exported with the public API of `contracts/acquire.md`, in `src/acquire/index.ts`
+- [x] T010 [US1] Implement `buildScraperInput` (pure, research R1) in `src/acquire/scraper-input.ts`
+- [x] T011 [US1] Implement search mode: time budget, `runScraper`, status check, `listItems(datasetId, maxPlaces)`, failure messages in English with what to do (FR-005…FR-008, FR-013) in `src/acquire/search.ts`
+- [x] T012 [US1] Implement `acquire()` dispatching on mode, exported with the public API of `contracts/acquire.md`, in `src/acquire/index.ts`
 
 **Checkpoint**: modalità ricerca completa con il finto gateway
 

@@ -1,0 +1,8 @@
+dist
+storage
+node_modules
+.specify
+.claude
+test/fixtures
+docs
+specs

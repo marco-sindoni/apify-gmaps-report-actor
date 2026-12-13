@@ -1,0 +1,96 @@
+# Actor "Google Maps Market Report" – requisiti
+
+Stato: **Deciso** = concordato in chat · **Proposto** = suggerito, da confermare · **Da decidere** = scelta aperta · **Fatto**
+
+Priorità: **MVP** = necessario al primo lancio · **Dopo** = successivo al lancio
+
+## 1. Setup del progetto
+
+| ID | Requisito | Stato | Priorità |
+|---|---|---|---|
+| S1 | Account Apify (piano Free per le prove) | Fatto | MVP |
+| S2 | Username di marchio (proposta: `appgrove` o `appgrove-labs`) | Proposto | MVP |
+| S3 | Creator plan (1 $/mese, credito per i test) attivato solo all'inizio dello sviluppo vero | Proposto | MVP |
+| S4 | Linguaggio dell'actor: TypeScript (Node 22, strict) | Deciso | MVP |
+| S5 | Repository Git (GitHub) con struttura actor: `.actor/actor.json`, `input_schema.json`, `output_schema.json`, `dataset_schema.json` | Fatto | MVP |
+| S6 | Apify CLI per sviluppo e run locali (storage emulato) | Proposto | MVP |
+| S7 | LLM tramite proxy OpenRouter di Apify (nessuna chiave propria nell'MVP) | Deciso | MVP |
+| S8 | CI: GitHub Actions con typecheck, lint, test e build a ogni push | Fatto | MVP |
+| S9 | Build automatica su Apify collegata al repository | Proposto | Dopo |
+| S10 | spec-kit inizializzato, costituzione in `.specify/memory/constitution.md` | Fatto | MVP |
+
+## 2. Input e dati
+
+| ID | Requisito | Stato | Priorità |
+|---|---|---|---|
+| D1 | Fonte dati: Google Maps Scraper (compass) | Deciso | MVP |
+| D2 | Modalità autonoma: input = ricerca + località + raggio; l'actor lancia lo scraper con lingua inglese | Proposto | MVP |
+| D3 | Modalità "ID di dataset" per chi ha già i dati | Proposto | Dopo |
+| D4 | Limite `maxPlaces` con default basso e massimo rigido nello schema di input | Proposto | MVP |
+| D5 | Controllo del formato all'avvio: campione, schema minimo, copertura dei campi, rifiuto senza addebito | Deciso | MVP |
+| D6 | Parser degli orari: formati multipli, fasce doppie, mezzanotte, "Chiuso", 24 ore, giorni localizzati (it/en) | Deciso | MVP |
+| D7 | Normalizzazione in modello `Place`; esclusione attività chiuse | Proposto | MVP |
+| D8 | Mappa delle traduzioni di `additionalInfo` (it/en) | Proposto | Dopo |
+| D9 | Popolazione per zona da fonte esterna (ISTAT) per la densità per abitante | Da decidere | Dopo |
+
+## 3. Analisi
+
+| ID | Requisito | Stato | Priorità |
+|---|---|---|---|
+| A1 | Principio: numeri calcolati nel codice; all'LLM solo aggregati e selezioni (dettaglio A1.1–A1.7, costituzione principio I) | Deciso | MVP |
+| A1.1 | L'LLM non riceve mai le righe complete: solo profilo, aggregati, top-K | Deciso | MVP |
+| A1.2 | Tetto di token in ingresso per ogni chiamata LLM | Deciso | MVP |
+| A1.3 | Scelta dei moduli sul solo profilo del dataset (campi e copertura) | Deciso | MVP |
+| A1.4 | Schema UI con dati per riferimento, non copiati | Deciso | MVP |
+| A1.5 | Numeri nei testi tramite segnaposto risolti dal renderer | Deciso | MVP |
+| A1.6 | Chiamate per riga con modello economico, a blocchi, solo etichette | Deciso | Dopo |
+| A1.7 | Registrazione di token e costo per ogni chiamata LLM | Deciso | MVP |
+| A2 | Moduli iniziali: `density` (zone poco servite), `leads` (priorità contatti), `hours` (fasce scoperte) | Proposto | MVP |
+| A3 | Modulo `quality` (distribuzione voti da `reviewsDistribution`) | Proposto | Dopo |
+| A4 | Modulo generico "raggruppa / filtra / ordina" per le domande fuori catalogo | Proposto | MVP |
+| A5 | Niente modulo su orari di affluenza o fascia di prezzo (campi vuoti nei dati reali) | Deciso | — |
+| A6 | Analisi concorrenza su recensioni non prioritaria: già coperta dall'add-on di compass | Deciso | — |
+| A7 | LLM sceglie i moduli in base alla domanda e ai campi disponibili, poi layout e testi | Proposto | MVP |
+| A8 | Validazione dello schema UI generato (campi esistenti, tipi compatibili) con layout di riserva | Proposto | MVP |
+
+## 4. Output
+
+| ID | Requisito | Stato | Priorità |
+|---|---|---|---|
+| O1 | Report HTML interattivo autosufficiente nel key-value store, link pubblico nell'output | Deciso | MVP |
+| O2 | Riepilogo JSON compatto come risultato principale del dataset (per Claude e agenti) | Deciso | MVP |
+| O3 | Output schema che mostra il report nella scheda Output della console | Deciso | MVP |
+| O4 | Dettaglio completo (`places.json`) nel key-value store, collegato dal riepilogo | Proposto | MVP |
+| O5 | Libreria di componenti OpenUI: KPI, mappa a cluster, barre, dispersione, mappa di calore, tabella filtrabile, card | Proposto | MVP |
+| O6 | Sicurezza: escape di tutti i valori (XSS), dati estratti trattati come dati (prompt injection) | Proposto | MVP |
+| O7 | Esportazione CSV dalla tabella dei lead | Proposto | Dopo |
+
+## 5. Monetizzazione
+
+| ID | Requisito | Stato | Priorità |
+|---|---|---|---|
+| M1 | Pay per event: evento "report" + evento per attività analizzata | Proposto | MVP |
+| M2 | Addebito solo dopo la validazione del formato | Proposto | MVP |
+| M3 | Prezzi calibrati sui costi reali misurati (scraper, LLM, calcolo) | Da decidere | MVP |
+| M4 | README con costo totale stimato (scraping + report) e nota privacy | Proposto | MVP |
+
+## 6. Test
+
+| ID | Requisito | Stato | Priorità |
+|---|---|---|---|
+| T1 | Fixture JSON della run di prova (`test/fixtures/milano-ristoranti-farmacie.json`) | Fatto | MVP |
+| T2 | Test unitari: parser orari, schema di validazione, moduli di analisi | Proposto | MVP |
+| T3 | Test end-to-end locali con LLM simulato e confronto dell'output | Proposto | MVP |
+| T4 | Run reali sul credito Creator con verifica della fatturazione (chi paga cosa) | Proposto | MVP |
+| T5 | Verifica del report nell'iframe della console e del link pubblico | Proposto | MVP |
+| T6 | Seconda fixture in inglese e una con dataset non compatibile | Proposto | MVP |
+
+## 7. Lancio e dopo
+
+| ID | Requisito | Stato | Priorità |
+|---|---|---|---|
+| L1 | Slug e titolo per la ricerca nello Store (proposta: `google-maps-market-report`) | Proposto | MVP |
+| L2 | Provare l'add-on di analisi concorrenza di compass per definire le differenze | Deciso | MVP |
+| L3 | Registrare le domande degli utenti (anonime, storage con nome sul proprio account) | Deciso | Dopo |
+| L4 | Change Radar: confronto fra run schedulate | Proposto | Dopo |
+| L5 | MCP App sulla propria infrastruttura AWS, solo dopo la validazione | Deciso | Dopo |

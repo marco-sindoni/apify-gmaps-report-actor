@@ -1,0 +1,42 @@
+{
+  "title": "Google Maps Market Report input",
+  "type": "object",
+  "schemaVersion": 1,
+  "properties": {
+    "question": {
+      "title": "Question",
+      "type": "string",
+      "description": "What do you want to know? E.g. \"Where should I open a new gym?\" or \"Which hair salons should I contact first to sell websites?\"",
+      "editor": "textarea"
+    },
+    "searchTerms": {
+      "title": "Search terms",
+      "type": "array",
+      "description": "Places to search on Google Maps, e.g. [\"gym\"]. Used when no dataset ID is given.",
+      "editor": "stringList",
+      "sectionCaption": "Search Google Maps"
+    },
+    "location": {
+      "title": "Location",
+      "type": "string",
+      "description": "Area to search, e.g. \"Bergamo, Italy\".",
+      "editor": "textfield"
+    },
+    "maxPlaces": {
+      "title": "Maximum places",
+      "type": "integer",
+      "description": "Upper limit of places to scrape and analyze. Keeps the cost predictable.",
+      "default": 100,
+      "minimum": 10,
+      "maximum": 1000
+    },
+    "datasetId": {
+      "title": "Existing dataset ID",
+      "type": "string",
+      "description": "Optional: ID of a dataset already produced by Google Maps Scraper. When set, no new scraping is done.",
+      "editor": "textfield",
+      "sectionCaption": "Use existing data"
+    }
+  },
+  "required": []
+}

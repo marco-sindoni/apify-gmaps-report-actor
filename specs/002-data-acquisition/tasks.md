@@ -111,11 +111,11 @@ description: "Task list for 002 – Acquisizione dei dati"
 
 ### Tests for User Story 4 ⚠️
 
-- [ ] T019 [P] [US4] Write provenance tests for both modes (fields per `data-model.md` DataProvenance.mode … DataProvenance.acquiredAt; terms and language derived from rows; most frequent language wins; missing fields omitted; `rowsReceived` equals rows returned) in `test/acquire/provenance.test.ts`
+- [x] T019 [P] [US4] Write provenance tests for both modes (fields per `data-model.md` DataProvenance.mode … DataProvenance.acquiredAt; terms and language derived from rows; most frequent language wins; missing fields omitted; `rowsReceived` equals rows returned) in `test/acquire/provenance.test.ts`
 
 ### Implementation for User Story 4
 
-- [ ] T020 [US4] Implement provenance builders for search and dataset mode in `src/acquire/provenance.ts` and attach them in `src/acquire/search.ts` and `src/acquire/dataset.ts`
+- [x] T020 [US4] Implement provenance builders for search and dataset mode in `src/acquire/provenance.ts` and attach them in `src/acquire/search.ts` and `src/acquire/dataset.ts`
 
 **Checkpoint**: tutte le storie complete con il finto gateway
 

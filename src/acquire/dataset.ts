@@ -1,5 +1,6 @@
 import { ACQUIRE } from './constants.js';
 import type { ApifyGateway } from './gateway.js';
+import { datasetProvenance } from './provenance.js';
 import type { AcquisitionResult, DatasetRequest } from './types.js';
 
 /** Rows read in dataset mode: room for closed places, duplicates and invalid rows, within a hard ceiling (FR-010). */
@@ -34,12 +35,6 @@ export async function acquireFromDataset(request: DatasetRequest, gateway: Apify
     return {
         status: 'acquired',
         rows,
-        provenance: {
-            mode: 'dataset',
-            maxPlaces: request.maxPlaces,
-            datasetId: dataset.id,
-            rowsReceived: rows.length,
-            acquiredAt: new Date().toISOString(),
-        },
+        provenance: datasetProvenance({ id: dataset.id, maxPlaces: request.maxPlaces }, rows),
     };
 }

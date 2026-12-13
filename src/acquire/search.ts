@@ -1,5 +1,6 @@
 import { ACQUIRE } from './constants.js';
 import type { ApifyGateway } from './gateway.js';
+import { searchProvenance } from './provenance.js';
 import { buildScraperInput } from './scraper-input.js';
 import type { AcquisitionResult, SearchRequest } from './types.js';
 
@@ -67,16 +68,6 @@ export async function acquireBySearch(request: SearchRequest, gateway: ApifyGate
     return {
         status: 'acquired',
         rows,
-        provenance: {
-            mode: 'search',
-            searchTerms: request.searchTerms,
-            location: request.location,
-            language: ACQUIRE.scraperLanguage,
-            maxPlaces: request.maxPlaces,
-            scraperRunId: run.runId,
-            datasetId: run.datasetId,
-            rowsReceived: rows.length,
-            acquiredAt: new Date().toISOString(),
-        },
+        provenance: searchProvenance(request, run, rows.length),
     };
 }

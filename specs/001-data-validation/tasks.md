@@ -54,13 +54,13 @@ description: "Task list for 001 – Validazione e normalizzazione dei dati"
 
 ### Tests for User Story 1 ⚠️
 
-- [ ] T010 [P] [US1] Write rejection tests (empty → `empty`; not-google-maps fixture → `not-google-maps`; sample with 60% valid rows → `too-few-valid-rows` with 60% and 80% in the message; 4 open places → `too-few-places`; Milano fixture → accepted) in `test/data/reject.test.ts`
-- [ ] T011 [P] [US1] Write a test proving the sample check reads only the first 50 rows (malformed rows after row 50 do not cause rejection) in `test/data/reject.test.ts`
+- [x] T010 [P] [US1] Write rejection tests (empty → `empty`; not-google-maps fixture → `not-google-maps`; sample with 60% valid rows → `too-few-valid-rows` with 60% and 80% in the message; 4 open places → `too-few-places`; Milano fixture → accepted) in `test/data/reject.test.ts`
+- [x] T011 [P] [US1] Write a test proving the sample check reads only the first 50 rows (malformed rows after row 50 do not cause rejection) in `test/data/reject.test.ts`
 
 ### Implementation for User Story 1
 
-- [ ] T012 [US1] Implement the sample check (first `sampleSize` rows, valid ratio via the raw schema, `empty` / `not-google-maps` / `too-few-valid-rows` per `data-model.md` ValidationResult and RejectReason; `not-google-maps` when no row of the sample has the minimum fields) in `src/data/sample-check.ts`
-- [ ] T013 [US1] Implement `validateAndNormalize` skeleton per `contracts/validate-and-normalize.md`: run the sample check, return rejection with English message and `details`, enforce `too-few-places` after exclusions; never throw on bad data, in `src/data/index.ts`
+- [x] T012 [US1] Implement the sample check (first `sampleSize` rows, valid ratio via the raw schema, `empty` / `not-google-maps` / `too-few-valid-rows` per `data-model.md` ValidationResult and RejectReason; `not-google-maps` when no row of the sample has the minimum fields) in `src/data/sample-check.ts`
+- [x] T013 [US1] Implement `validateAndNormalize` skeleton per `contracts/validate-and-normalize.md`: run the sample check, return rejection with English message and `details`, enforce `too-few-places` after exclusions; never throw on bad data, in `src/data/index.ts`
 
 **Checkpoint**: US1 verificabile da sola (`npx vitest run test/data/reject.test.ts`)
 

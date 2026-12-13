@@ -20,6 +20,8 @@ export const COMPOSE_CONFIG = Object.freeze({
     /** Keys listed in a validation message that says which keys are allowed. */
     MAX_KEYS_IN_MESSAGE: 30,
     QUESTION_MAX_LENGTH: 500,
+    /** Longest accepted layout program, in characters (about the LAYOUT_MAX_OUTPUT tokens). */
+    MAX_PROGRAM_CHARS: 8000,
 });
 
 /** Name of the only data tool of the report (O8). */

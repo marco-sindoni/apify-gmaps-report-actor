@@ -8,7 +8,7 @@ description: "Task list for 003 – Catalogo dei moduli e modulo leads"
 
 **Prerequisites**: plan.md, spec.md, research.md, data-model.md, contracts/modules.md, quickstart.md
 
-**Status**: Draft
+**Status**: Approvati (2026-12-13)
 
 **Tests**: richiesti (costituzione, principio IV). In ogni fase si scrivono prima i test, che devono fallire prima dell'implementazione. I test usano le fixture reali passate da `validateAndNormalize`; non c'è rete né LLM.
 

@@ -25,11 +25,11 @@ description: "Task list for 001 – Validazione e normalizzazione dei dati"
 
 **Purpose**: cartelle e fixture condivise
 
-- [ ] T001 Create folders `src/data/`, `src/data/hours/`, `test/data/`, `test/fixtures/synthetic/`, `scripts/` per plan.md
-- [ ] T002 [P] Create synthetic fixture of a non-Google-Maps dataset (5 Instagram-like posts) in `test/fixtures/synthetic/not-google-maps.json`
-- [ ] T003 [P] Create synthetic fixture with English locale (`language: "en"`, English day names, `AM`/`PM` hours, `Closed`, `Open 24 hours`) of 8 places in `test/fixtures/synthetic/english-places.json`
-- [ ] T004 [P] Create synthetic fixture with edge cases (3 permanently closed, 2 temporarily closed, 2 duplicate `placeId`, 2 malformed rows after row 50, one overnight `18 to 02` on Friday and on Sunday, one `00 to 00`, one unknown hours text) built from Milano rows, in `test/fixtures/synthetic/edge-cases.json`
-- [ ] T005 [P] Add a test helper that loads fixtures by name in `test/data/helpers.ts`
+- [x] T001 Create folders `src/data/`, `src/data/hours/`, `test/data/`, `test/fixtures/synthetic/`, `scripts/` per plan.md
+- [x] T002 [P] Create synthetic fixture of a non-Google-Maps dataset (5 Instagram-like posts) in `test/fixtures/synthetic/not-google-maps.json`
+- [x] T003 [P] Create synthetic fixture with English locale (`language: "en"`, English day names, `AM`/`PM` hours, `Closed`, `Open 24 hours`) of 8 places in `test/fixtures/synthetic/english-places.json`
+- [x] T004 [P] Create synthetic fixture with edge cases (3 permanently closed, 2 temporarily closed, 2 duplicate `placeId`, 2 malformed rows after row 50, one overnight `18 to 02` on Friday and on Sunday, one `00 to 00`, one unknown hours text) built from Milano rows, in `test/fixtures/synthetic/edge-cases.json`
+- [x] T005 [P] Add a test helper that loads fixtures by name in `test/data/helpers.ts`
 
 ---
 

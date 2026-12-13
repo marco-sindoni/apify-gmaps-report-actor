@@ -1,0 +1,472 @@
+[
+  {
+    "placeId": "EN_TEST_PLACE_1",
+    "title": "The Crown Pub",
+    "categoryName": "Pub",
+    "categories": [
+      "Pub"
+    ],
+    "location": {
+      "lat": 51.501,
+      "lng": -0.121
+    },
+    "totalScore": 4.2,
+    "reviewsCount": 41,
+    "reviewsDistribution": {
+      "oneStar": 1,
+      "twoStar": 2,
+      "threeStar": 3,
+      "fourStar": 10,
+      "fiveStar": 25
+    },
+    "website": "https://example.com/1",
+    "phone": "+44 20 7946 0001",
+    "claimThisBusiness": false,
+    "openingHours": [
+      {
+        "day": "Sunday",
+        "hours": "12 PM to 10:30 PM"
+      },
+      {
+        "day": "Monday",
+        "hours": "11 AM to 11 PM"
+      },
+      {
+        "day": "Tuesday",
+        "hours": "11 AM to 11 PM"
+      },
+      {
+        "day": "Wednesday",
+        "hours": "11 AM to 11 PM"
+      },
+      {
+        "day": "Thursday",
+        "hours": "11 AM to 11 PM"
+      },
+      {
+        "day": "Friday",
+        "hours": "11 AM to 11 PM"
+      },
+      {
+        "day": "Saturday",
+        "hours": "11 AM to 11 PM"
+      }
+    ],
+    "language": "en",
+    "permanentlyClosed": false,
+    "temporarilyClosed": false
+  },
+  {
+    "placeId": "EN_TEST_PLACE_2",
+    "title": "Bella Napoli",
+    "categoryName": "Italian restaurant",
+    "categories": [
+      "Italian restaurant"
+    ],
+    "location": {
+      "lat": 51.502,
+      "lng": -0.122
+    },
+    "totalScore": 4.2,
+    "reviewsCount": 42,
+    "reviewsDistribution": {
+      "oneStar": 1,
+      "twoStar": 2,
+      "threeStar": 3,
+      "fourStar": 10,
+      "fiveStar": 26
+    },
+    "website": "https://example.com/2",
+    "phone": "+44 20 7946 0002",
+    "claimThisBusiness": false,
+    "openingHours": [
+      {
+        "day": "Sunday",
+        "hours": "12 to 3 PM, 6 to 10:30 PM"
+      },
+      {
+        "day": "Monday",
+        "hours": "Closed"
+      },
+      {
+        "day": "Tuesday",
+        "hours": "12 to 3 PM, 6 to 10:30 PM"
+      },
+      {
+        "day": "Wednesday",
+        "hours": "12 to 3 PM, 6 to 10:30 PM"
+      },
+      {
+        "day": "Thursday",
+        "hours": "12 to 3 PM, 6 to 10:30 PM"
+      },
+      {
+        "day": "Friday",
+        "hours": "12 to 3 PM, 6 to 10:30 PM"
+      },
+      {
+        "day": "Saturday",
+        "hours": "12 to 3 PM, 6 to 10:30 PM"
+      }
+    ],
+    "language": "en",
+    "permanentlyClosed": false,
+    "temporarilyClosed": false
+  },
+  {
+    "placeId": "EN_TEST_PLACE_3",
+    "title": "Night Owl Pharmacy",
+    "categoryName": "Pharmacy",
+    "categories": [
+      "Pharmacy"
+    ],
+    "location": {
+      "lat": 51.503,
+      "lng": -0.123
+    },
+    "totalScore": 4.2,
+    "reviewsCount": 43,
+    "reviewsDistribution": {
+      "oneStar": 1,
+      "twoStar": 2,
+      "threeStar": 3,
+      "fourStar": 10,
+      "fiveStar": 27
+    },
+    "phone": "+44 20 7946 0003",
+    "claimThisBusiness": false,
+    "openingHours": [
+      {
+        "day": "Sunday",
+        "hours": "Open 24 hours"
+      },
+      {
+        "day": "Monday",
+        "hours": "Open 24 hours"
+      },
+      {
+        "day": "Tuesday",
+        "hours": "Open 24 hours"
+      },
+      {
+        "day": "Wednesday",
+        "hours": "Open 24 hours"
+      },
+      {
+        "day": "Thursday",
+        "hours": "Open 24 hours"
+      },
+      {
+        "day": "Friday",
+        "hours": "Open 24 hours"
+      },
+      {
+        "day": "Saturday",
+        "hours": "Open 24 hours"
+      }
+    ],
+    "language": "en",
+    "permanentlyClosed": false,
+    "temporarilyClosed": false
+  },
+  {
+    "placeId": "EN_TEST_PLACE_4",
+    "title": "Corner Cafe",
+    "categoryName": "Cafe",
+    "categories": [
+      "Cafe"
+    ],
+    "location": {
+      "lat": 51.504,
+      "lng": -0.124
+    },
+    "totalScore": 4.2,
+    "reviewsCount": 44,
+    "reviewsDistribution": {
+      "oneStar": 1,
+      "twoStar": 2,
+      "threeStar": 3,
+      "fourStar": 10,
+      "fiveStar": 28
+    },
+    "website": "https://example.com/4",
+    "phone": "+44 20 7946 0004",
+    "claimThisBusiness": false,
+    "openingHours": [
+      {
+        "day": "Sunday",
+        "hours": "Closed"
+      },
+      {
+        "day": "Monday",
+        "hours": "7:30 AM to 4 PM"
+      },
+      {
+        "day": "Tuesday",
+        "hours": "7:30 AM to 4 PM"
+      },
+      {
+        "day": "Wednesday",
+        "hours": "7:30 AM to 4 PM"
+      },
+      {
+        "day": "Thursday",
+        "hours": "7:30 AM to 4 PM"
+      },
+      {
+        "day": "Friday",
+        "hours": "7:30 AM to 4 PM"
+      },
+      {
+        "day": "Saturday",
+        "hours": "7:30 AM to 4 PM"
+      }
+    ],
+    "language": "en",
+    "permanentlyClosed": false,
+    "temporarilyClosed": false
+  },
+  {
+    "placeId": "EN_TEST_PLACE_5",
+    "title": "Late Bar",
+    "categoryName": "Bar",
+    "categories": [
+      "Bar"
+    ],
+    "location": {
+      "lat": 51.505,
+      "lng": -0.125
+    },
+    "totalScore": 4.2,
+    "reviewsCount": 45,
+    "reviewsDistribution": {
+      "oneStar": 1,
+      "twoStar": 2,
+      "threeStar": 3,
+      "fourStar": 10,
+      "fiveStar": 29
+    },
+    "website": "https://example.com/5",
+    "phone": "+44 20 7946 0005",
+    "claimThisBusiness": true,
+    "openingHours": [
+      {
+        "day": "Sunday",
+        "hours": "6 PM to 12 AM"
+      },
+      {
+        "day": "Monday",
+        "hours": "6 PM to 12 AM"
+      },
+      {
+        "day": "Tuesday",
+        "hours": "6 PM to 12 AM"
+      },
+      {
+        "day": "Wednesday",
+        "hours": "6 PM to 12 AM"
+      },
+      {
+        "day": "Thursday",
+        "hours": "6 PM to 12 AM"
+      },
+      {
+        "day": "Friday",
+        "hours": "6 PM to 2 AM"
+      },
+      {
+        "day": "Saturday",
+        "hours": "6 PM to 2 AM"
+      }
+    ],
+    "language": "en",
+    "permanentlyClosed": false,
+    "temporarilyClosed": false
+  },
+  {
+    "placeId": "EN_TEST_PLACE_6",
+    "title": "Curry House",
+    "categoryName": "Indian restaurant",
+    "categories": [
+      "Indian restaurant"
+    ],
+    "location": {
+      "lat": 51.506,
+      "lng": -0.126
+    },
+    "totalScore": 4.2,
+    "reviewsCount": 46,
+    "reviewsDistribution": {
+      "oneStar": 1,
+      "twoStar": 2,
+      "threeStar": 3,
+      "fourStar": 10,
+      "fiveStar": 30
+    },
+    "website": "https://example.com/6",
+    "phone": "+44 20 7946 0006",
+    "claimThisBusiness": false,
+    "openingHours": [
+      {
+        "day": "Sunday",
+        "hours": "11 AM to 9:30 PM"
+      },
+      {
+        "day": "Monday",
+        "hours": "11 AM to 9:30 PM"
+      },
+      {
+        "day": "Tuesday",
+        "hours": "11 AM to 9:30 PM"
+      },
+      {
+        "day": "Wednesday",
+        "hours": "11 AM to 9:30 PM"
+      },
+      {
+        "day": "Thursday",
+        "hours": "11 AM to 9:30 PM"
+      },
+      {
+        "day": "Friday",
+        "hours": "11 AM to 9:30 PM"
+      },
+      {
+        "day": "Saturday",
+        "hours": "11 AM to 9:30 PM"
+      }
+    ],
+    "language": "en",
+    "permanentlyClosed": false,
+    "temporarilyClosed": false,
+    "reviews": [
+      {
+        "text": "Great curry, friendly staff."
+      },
+      {
+        "text": null
+      }
+    ]
+  },
+  {
+    "placeId": "EN_TEST_PLACE_7",
+    "title": "Sushi Go",
+    "categoryName": "Sushi restaurant",
+    "categories": [
+      "Sushi restaurant"
+    ],
+    "location": {
+      "lat": 51.507,
+      "lng": -0.127
+    },
+    "totalScore": 4.2,
+    "reviewsCount": 47,
+    "reviewsDistribution": {
+      "oneStar": 1,
+      "twoStar": 2,
+      "threeStar": 3,
+      "fourStar": 10,
+      "fiveStar": 31
+    },
+    "website": "https://example.com/7",
+    "phone": "+44 20 7946 0007",
+    "claimThisBusiness": false,
+    "openingHours": [
+      {
+        "day": "Sunday",
+        "hours": "11:30 AM–2:30 PM, 5:30–10 PM"
+      },
+      {
+        "day": "Monday",
+        "hours": "11:30 AM–2:30 PM, 5:30–10 PM"
+      },
+      {
+        "day": "Tuesday",
+        "hours": "Closed"
+      },
+      {
+        "day": "Wednesday",
+        "hours": "11:30 AM–2:30 PM, 5:30–10 PM"
+      },
+      {
+        "day": "Thursday",
+        "hours": "11:30 AM–2:30 PM, 5:30–10 PM"
+      },
+      {
+        "day": "Friday",
+        "hours": "11:30 AM–2:30 PM, 5:30–10 PM"
+      },
+      {
+        "day": "Saturday",
+        "hours": "11:30 AM–2:30 PM, 5:30–10 PM"
+      }
+    ],
+    "language": "en",
+    "permanentlyClosed": false,
+    "temporarilyClosed": false
+  },
+  {
+    "placeId": "EN_TEST_PLACE_8",
+    "title": "Green Grocer",
+    "categoryName": "Grocery store",
+    "categories": [
+      "Grocery store"
+    ],
+    "location": {
+      "lat": 51.508,
+      "lng": -0.128
+    },
+    "totalScore": 5,
+    "reviewsCount": 48,
+    "reviewsDistribution": {
+      "oneStar": 1,
+      "twoStar": 2,
+      "threeStar": 3,
+      "fourStar": 10,
+      "fiveStar": 32
+    },
+    "website": "https://example.com/8",
+    "phone": "+44 20 7946 0008",
+    "claimThisBusiness": false,
+    "openingHours": [
+      {
+        "day": "Sunday",
+        "hours": "8 AM to 8 PM"
+      },
+      {
+        "day": "Monday",
+        "hours": "8 AM to 8 PM"
+      },
+      {
+        "day": "Tuesday",
+        "hours": "8 AM to 8 PM"
+      },
+      {
+        "day": "Wednesday",
+        "hours": "8 AM to 8 PM"
+      },
+      {
+        "day": "Thursday",
+        "hours": "8 AM to 8 PM"
+      },
+      {
+        "day": "Friday",
+        "hours": "8 AM to 8 PM"
+      },
+      {
+        "day": "Saturday",
+        "hours": "8 AM to 8 PM"
+      }
+    ],
+    "language": "en",
+    "permanentlyClosed": false,
+    "temporarilyClosed": false,
+    "additionalInfo": {
+      "Accessibility": [
+        {
+          "Wheelchair accessible entrance": true
+        }
+      ]
+    }
+  }
+]

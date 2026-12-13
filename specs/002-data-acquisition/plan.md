@@ -2,6 +2,8 @@
 
 **Branch**: `002-data-acquisition` | **Date**: 2026-12-13 | **Spec**: [spec.md](./spec.md)
 
+**Status**: Approvato (2026-12-13)
+
 ## Summary
 
 Un modulo `src/acquire/` trasforma l'input dell'actor in una richiesta di acquisizione e la esegue in una delle due modalità. In modalità ricerca lancia il Google Maps Scraper come run figlia (inglese, limite ripartito tra i termini, niente pagina di dettaglio né add-on, chiuse saltate, interrotto insieme alla nostra run) e ne legge al massimo `maxPlaces` righe. In modalità dataset legge un dataset esistente fino a `min(2 × maxPlaces, 2000)` righe. Restituisce le righe intatte più l'origine dei dati, oppure un errore motivato, senza mai addebitare. Tutta la parte che parla con Apify sta dietro un'interfaccia `ApifyGateway`, così i test girano con le fixture reali e senza rete. `main.ts` viene collegato fino alla validazione della 001, per poter fare la prova reale.

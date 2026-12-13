@@ -1,3 +1,4 @@
+import { acquireFromDataset } from './dataset.js';
 import type { ApifyGateway } from './gateway.js';
 import { acquireBySearch } from './search.js';
 import type { AcquisitionRequest, AcquisitionResult } from './types.js';
@@ -7,8 +8,7 @@ import type { AcquisitionRequest, AcquisitionResult } from './types.js';
  * (bad dataset, failed scraper, no results): those become a `failed` result (contracts/acquire.md).
  */
 export async function acquire(request: AcquisitionRequest, gateway: ApifyGateway): Promise<AcquisitionResult> {
-    if (request.mode === 'search') return acquireBySearch(request, gateway);
-    throw new Error('Dataset mode is not implemented yet.');
+    return request.mode === 'search' ? acquireBySearch(request, gateway) : acquireFromDataset(request, gateway);
 }
 
 // Public API (contracts/acquire.md).

@@ -73,12 +73,12 @@ description: "Task list for 002 – Acquisizione dei dati"
 
 ### Tests for User Story 2 ⚠️
 
-- [ ] T013 [P] [US2] Write dataset-mode tests (Milano fixture read whole, scraper never called; not found; empty; read limit = min(2 × maxPlaces, 2000); dataset + terms → dataset used and scraper never called) in `test/acquire/dataset.test.ts`
-- [ ] T014 [P] [US2] Write an end-to-end test: fake scraper returns the New York fixture → `acquire` → `validateAndNormalize` accepts the rows; same for the Milano fixture in dataset mode, in `test/acquire/pipeline.test.ts`
+- [x] T013 [P] [US2] Write dataset-mode tests (Milano fixture read whole, scraper never called; not found; empty; read limit = min(2 × maxPlaces, 2000); dataset + terms → dataset used and scraper never called) in `test/acquire/dataset.test.ts`
+- [x] T014 [P] [US2] Write an end-to-end test: fake scraper returns the New York fixture → `acquire` → `validateAndNormalize` accepts the rows; same for the Milano fixture in dataset mode, in `test/acquire/pipeline.test.ts`
 
 ### Implementation for User Story 2
 
-- [ ] T015 [US2] Implement dataset mode: `getDataset` (undefined → `dataset-not-found`), `itemCount` 0 → `dataset-empty`, `listItems` with the read cap (FR-010, FR-011, FR-013) in `src/acquire/dataset.ts` and wire it in `src/acquire/index.ts`
+- [x] T015 [US2] Implement dataset mode: `getDataset` (undefined → `dataset-not-found`), `itemCount` 0 → `dataset-empty`, `listItems` with the read cap (FR-010, FR-011, FR-013) in `src/acquire/dataset.ts` and wire it in `src/acquire/index.ts`
 
 **Checkpoint**: entrambe le modalità funzionano con il finto gateway
 

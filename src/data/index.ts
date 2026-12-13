@@ -1,7 +1,7 @@
 import { RawPlaceSchema } from './raw-schema.js';
 import { detectDatasetLanguage } from './language.js';
 import { normalizeRows } from './normalize.js';
-import { computeModules, computeProfile } from './profile.js';
+import { buildQualityReport } from './quality.js';
 import { checkSample } from './sample-check.js';
 import { THRESHOLDS } from './thresholds.js';
 import type { ValidationResult } from './types.js';
@@ -45,21 +45,7 @@ export function validateAndNormalize(rows: readonly unknown[], options: Validate
         };
     }
 
-    const profile = computeProfile(normalized.places, language);
-    return {
-        status: 'accepted',
-        places: normalized.places,
-        quality: {
-            rowsRead: normalized.rowsRead,
-            rowsValid: normalized.rowsValid,
-            rowsInvalid,
-            excluded,
-            truncatedByLimit: normalized.truncatedByLimit,
-            profile,
-            modules: computeModules(profile),
-            hoursWarnings: { placesWithUnknownDays: 0, placesWithRepeatedDays: 0, unknownSamples: [] },
-        },
-    };
+    return { status: 'accepted', places: normalized.places, quality: buildQualityReport(normalized, language) };
 }
 
 export { THRESHOLDS } from './thresholds.js';

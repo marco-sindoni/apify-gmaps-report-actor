@@ -120,12 +120,12 @@ description: "Task list for 001 – Validazione e normalizzazione dei dati"
 
 ### Tests for User Story 4 ⚠️
 
-- [ ] T028 [P] [US4] Write quality report tests against counts computed independently from the fixture files (Milano and edge cases; `unknownSamples` capped at 10) in `test/data/quality.test.ts`
+- [x] T028 [P] [US4] Write quality report tests against counts computed independently from the fixture files (Milano and edge cases; `unknownSamples` capped at 10) in `test/data/quality.test.ts`
 
 ### Implementation for User Story 4
 
-- [ ] T029 [US4] Implement the quality report per `data-model.md` QualityReport (QualityReport.rowsRead, QualityReport.rowsValid, QualityReport.rowsInvalid, QualityReport.excluded, QualityReport.truncatedByLimit, QualityReport.profile, QualityReport.modules, QualityReport.hoursWarnings) in `src/data/quality.ts`
-- [ ] T030 [US4] Include the quality report in the accepted result of `validateAndNormalize` in `src/data/index.ts`
+- [x] T029 [US4] Implement the quality report per `data-model.md` QualityReport (QualityReport.rowsRead, QualityReport.rowsValid, QualityReport.rowsInvalid, QualityReport.excluded, QualityReport.truncatedByLimit, QualityReport.profile, QualityReport.modules, QualityReport.hoursWarnings) in `src/data/quality.ts`
+- [x] T030 [US4] Include the quality report in the accepted result of `validateAndNormalize` in `src/data/index.ts`
 
 **Checkpoint**: tutte le storie complete
 

@@ -1,4 +1,7 @@
 import { RawPlaceSchema } from './raw-schema.js';
+import { detectDatasetLanguage } from './language.js';
+import { normalizeRows } from './normalize.js';
+import { computeModules, computeProfile } from './profile.js';
 import { checkSample } from './sample-check.js';
 import { THRESHOLDS } from './thresholds.js';
 import type { ValidationResult } from './types.js';
@@ -13,54 +16,47 @@ export interface ValidateOptions {
  * Pure and synchronous: no network, no Apify, no LLM, no charging. Never throws on bad data.
  */
 export function validateAndNormalize(rows: readonly unknown[], options: ValidateOptions = {}): ValidationResult {
-    void options;
     const sample = checkSample(rows);
     if (!sample.ok) return sample.rejection;
 
-    const seen = new Set<string>();
-    let permanentlyClosed = 0;
-    let temporarilyClosed = 0;
-    let duplicates = 0;
-    let invalid = 0;
-    for (const row of rows) {
-        const parsed = RawPlaceSchema.safeParse(row);
-        if (!parsed.success) invalid++;
-        else if (parsed.data.permanentlyClosed) permanentlyClosed++;
-        else if (parsed.data.temporarilyClosed) temporarilyClosed++;
-        else if (seen.has(parsed.data.placeId)) duplicates++;
-        else seen.add(parsed.data.placeId);
-    }
-    const places = seen.size;
-    if (places < THRESHOLDS.minPlaces) {
+    const sampleRows = rows
+        .slice(0, THRESHOLDS.sampleSize)
+        .map((row) => RawPlaceSchema.safeParse(row))
+        .filter((r) => r.success)
+        .map((r) => r.data);
+    const language = detectDatasetLanguage(sampleRows);
+
+    const normalized = normalizeRows(rows, {
+        language,
+        ...(options.maxPlaces === undefined ? {} : { maxPlaces: options.maxPlaces }),
+    });
+    const { excluded, rowsInvalid } = normalized;
+    // Counted before the maxPlaces limit: the limit is the user's choice, not a data problem.
+    const remaining = normalized.places.length + normalized.truncatedByLimit;
+    if (remaining < THRESHOLDS.minPlaces) {
         return {
             status: 'rejected',
             reason: 'too-few-places',
             message:
-                `Only ${places} open places remain after excluding ${permanentlyClosed} permanently closed, ` +
-                `${temporarilyClosed} temporarily closed, ${duplicates} duplicates and ${invalid} invalid rows; ` +
-                `at least ${THRESHOLDS.minPlaces} are required for a report.`,
-            details: {
-                places,
-                minPlaces: THRESHOLDS.minPlaces,
-                permanentlyClosed,
-                temporarilyClosed,
-                duplicates,
-                invalid,
-            },
+                `Only ${remaining} open places remain after excluding ${excluded.permanentlyClosed} permanently closed, ` +
+                `${excluded.temporarilyClosed} temporarily closed, ${excluded.duplicates} duplicates and ` +
+                `${rowsInvalid} invalid rows; at least ${THRESHOLDS.minPlaces} are required for a report.`,
+            details: { places: remaining, minPlaces: THRESHOLDS.minPlaces, ...excluded, invalid: rowsInvalid },
         };
     }
 
+    const profile = computeProfile(normalized.places, language);
     return {
         status: 'accepted',
-        places: [],
+        places: normalized.places,
         quality: {
-            rowsRead: rows.length,
-            rowsValid: rows.length - invalid,
-            rowsInvalid: invalid,
-            excluded: { permanentlyClosed, temporarilyClosed, duplicates },
-            truncatedByLimit: 0,
-            profile: { language: 'unsupported', placeCount: 0, coverage: {} as never },
-            modules: {} as never,
+            rowsRead: normalized.rowsRead,
+            rowsValid: normalized.rowsValid,
+            rowsInvalid,
+            excluded,
+            truncatedByLimit: normalized.truncatedByLimit,
+            profile,
+            modules: computeModules(profile),
             hoursWarnings: { placesWithUnknownDays: 0, placesWithRepeatedDays: 0, unknownSamples: [] },
         },
     };

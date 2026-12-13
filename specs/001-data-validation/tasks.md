@@ -98,15 +98,15 @@ description: "Task list for 001 – Validazione e normalizzazione dei dati"
 
 ### Tests for User Story 2 ⚠️
 
-- [ ] T022 [P] [US2] Write Milano normalization tests (100 places; every Place field mapped per data-model; `website` null for the 10 rows without it; `unclaimed` true for 2; `reviewsDistribution` as 5 numbers; service hours kept per service name) in `test/data/milano.test.ts`
-- [ ] T023 [P] [US2] Write edge-case normalization tests (closed excluded and counted by reason; duplicates kept once and counted; malformed rows after the sample skipped and counted; `maxPlaces` truncation counted; scraped text with markup kept byte-for-byte) in `test/data/normalize.test.ts`
-- [ ] T024 [P] [US2] Write module availability tests (Milano: density, leads, hours, quality available, reviewThemes unavailable with reason; dataset with hours on < 50% → hours unavailable with coverage and threshold in reason; unsupported language → hours unavailable; no row with a website → leads unavailable) in `test/data/modules.test.ts`
+- [x] T022 [P] [US2] Write Milano normalization tests (100 places; every Place field mapped per data-model; `website` null for the 10 rows without it; `unclaimed` true for 2; `reviewsDistribution` as 5 numbers; service hours kept per service name) in `test/data/milano.test.ts`
+- [x] T023 [P] [US2] Write edge-case normalization tests (closed excluded and counted by reason; duplicates kept once and counted; malformed rows after the sample skipped and counted; `maxPlaces` truncation counted; scraped text with markup kept byte-for-byte) in `test/data/normalize.test.ts`
+- [x] T024 [P] [US2] Write module availability tests (Milano: density, leads, hours, quality available, reviewThemes unavailable with reason; dataset with hours on < 50% → hours unavailable with coverage and threshold in reason; unsupported language → hours unavailable; no row with a website → leads unavailable) in `test/data/modules.test.ts`
 
 ### Implementation for User Story 2
 
-- [ ] T025 [US2] Implement RawPlace → Place mapping per `data-model.md` Place (all fields: Place.id, Place.name, Place.category, Place.categories, Place.location, Place.rating, Place.reviewsCount, Place.reviewsDistribution, Place.website, Place.phone, Place.unclaimed, Place.hours, Place.serviceHours, Place.attributes, Place.hasReviewTexts), closed exclusion, deduplication by `placeId`, invalid-row skipping and `maxPlaces` limit, in `src/data/normalize.ts`
-- [ ] T026 [US2] Implement field coverage per `data-model.md` DatasetProfile.coverage (present and non-empty; `hoursParsed` = hours present with no unknown day) and module availability per `data-model.md` ModuleAvailability with reasons quoting coverage and threshold, in `src/data/profile.ts`
-- [ ] T027 [US2] Wire normalization and profile into `validateAndNormalize` (accepted result with places) in `src/data/index.ts`
+- [x] T025 [US2] Implement RawPlace → Place mapping per `data-model.md` Place (all fields: Place.id, Place.name, Place.category, Place.categories, Place.location, Place.rating, Place.reviewsCount, Place.reviewsDistribution, Place.website, Place.phone, Place.unclaimed, Place.hours, Place.serviceHours, Place.attributes, Place.hasReviewTexts), closed exclusion, deduplication by `placeId`, invalid-row skipping and `maxPlaces` limit, in `src/data/normalize.ts`
+- [x] T026 [US2] Implement field coverage per `data-model.md` DatasetProfile.coverage (present and non-empty; `hoursParsed` = hours present with no unknown day) and module availability per `data-model.md` ModuleAvailability with reasons quoting coverage and threshold, in `src/data/profile.ts`
+- [x] T027 [US2] Wire normalization and profile into `validateAndNormalize` (accepted result with places) in `src/data/index.ts`
 
 **Checkpoint**: US1 + US3 + US2 funzionano insieme
 

@@ -26,6 +26,7 @@ Approval gates: Marco reviews and explicitly approves each artifact before the n
 - `src/input.ts` — actor input schema (mirrors `.actor/input_schema.json`)
 - `.actor/` — actor.json, input/output/dataset schemas
 - `test/fixtures/milano-ristoranti-farmacie.json` — real scraper output (100 places, Milan, Italian locale, 106 opening-hour formats)
+- `test/fixtures/new-york-restaurants.json` — real scraper output (100 places, New York, English locale, AM/PM hours with U+202F, no review texts)
 
 ## Rules that matter
 

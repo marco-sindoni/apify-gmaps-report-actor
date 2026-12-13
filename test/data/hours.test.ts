@@ -4,7 +4,7 @@ import { parseDayHours, parseWeekHours, parseWeekHoursDetailed } from '../../src
 import { detectDatasetLanguage, detectRowLanguage } from '../../src/data/language.js';
 import { RawPlaceSchema } from '../../src/data/raw-schema.js';
 import type { DayHours } from '../../src/data/types.js';
-import { loadFixture, milanoRows } from './helpers.js';
+import { milanoRows, newYorkRows } from './helpers.js';
 
 const h = (hh: number, mm = 0) => hh * 60 + mm;
 const open = (...ranges: Array<[number, number]>): DayHours => ({
@@ -61,6 +61,11 @@ describe('single-day parsing (T015)', () => {
         ['12 PM to 12 AM', 'en', open([h(12), 1440])],
         ['7:30 AM to 4 PM', 'en', open([h(7, 30), h(16)])],
         ['11:30 AM–2:30 PM, 5:30–10 PM', 'en', open([h(11, 30), h(14, 30)], [h(17, 30), h(22)])],
+        // Real scraper output puts U+202F (narrow no-break space) before AM/PM; a start without
+        // AM/PM takes the end's.
+        ['12 to 10\u202fPM', 'en', open([h(12), h(22)])],
+        ['4:30 to 9:30\u202fPM', 'en', open([h(16, 30), h(21, 30)])],
+        ['11:30\u202fAM to 3\u202fPM, 4:30 to 10\u202fPM', 'en', open([h(11, 30), h(15)], [h(16, 30), h(22)])],
         ['00 to 00', 'it', { status: 'open24h' }],
         ['chiuso', 'it', { status: 'closed' }],
     ])('%s (%s)', (text, language, expected) => {
@@ -197,18 +202,21 @@ describe('week parsing (T017)', () => {
         expect(parseWeekHours(entries, 'it')[5]).toEqual({ status: 'unknown', raw: '' });
     });
 
-    it('parses the English fixture without unknown days', () => {
-        const rows = loadFixture('synthetic/english-places');
-        for (const row of rows) {
+    it('parses the New York fixture without unknown days', () => {
+        const rows = newYorkRows();
+        const withHours = rows.filter((r) => Array.isArray(r.openingHours) && r.openingHours.length > 0);
+        expect(withHours.length).toBeGreaterThan(90);
+        for (const row of withHours) {
             const week = parseWeekHours(row.openingHours as Array<{ day: string; hours: string }>, 'en');
             expect(week.filter((d) => d.status === 'unknown')).toEqual([]);
         }
-        const lateBar = rows.find((r) => r.title === 'Late Bar');
-        const week = parseWeekHours(lateBar?.openingHours as Array<{ day: string; hours: string }>, 'en');
-        expect(week[4]).toEqual(open([h(18), 1440]));
-        expect(week[5]).toEqual(open([0, h(2)], [h(18), 1440]));
-        expect(week[6]).toEqual(open([0, h(2)], [h(18), 1440]));
-        expect(week[0]).toEqual(open([h(18), 1440]));
+        // 5 PM to 3 AM every day but a closed Tuesday: the Monday night spills into Tuesday.
+        const korean = rows.find((r) => r.placeId === 'ChIJVfOiraVhwokRASKpovthVP8');
+        const week = parseWeekHours(korean?.openingHours as Array<{ day: string; hours: string }>, 'en');
+        expect(week[0]).toEqual(open([0, h(3)], [h(17), 1440]));
+        expect(week[1]).toEqual(open([0, h(3)]));
+        expect(week[2]).toEqual(open([h(17), 1440]));
+        expect(week[3]).toEqual(open([0, h(3)], [h(17), 1440]));
     });
 });
 
@@ -225,17 +233,17 @@ describe('language detection (T021)', () => {
     it('falls back to the day names when the field is missing', () => {
         const [row] = milanoRows();
         expect(detectRowLanguage(parse({ ...row, language: undefined }))).toBe('it');
-        const en = loadFixture('synthetic/english-places')[0];
+        const [en] = newYorkRows();
         expect(detectRowLanguage(parse({ ...en, language: null }))).toBe('en');
         expect(detectRowLanguage(parse({ ...row, language: undefined, openingHours: [] }))).toBeNull();
     });
 
     it('takes the majority of the sample as dataset language', () => {
         const it = milanoRows().map(parse);
-        const en = loadFixture('synthetic/english-places').map(parse);
+        const en = newYorkRows().map(parse);
         expect(detectDatasetLanguage(it)).toBe('it');
         expect(detectDatasetLanguage(en)).toBe('en');
-        expect(detectDatasetLanguage([...en, ...it.slice(0, 3)])).toBe('en');
+        expect(detectDatasetLanguage([...en.slice(0, 8), ...it.slice(0, 3)])).toBe('en');
         expect(detectDatasetLanguage(it.map((r) => ({ ...r, language: 'de' })))).toBe('unsupported');
         expect(detectDatasetLanguage([])).toBe('unsupported');
     });

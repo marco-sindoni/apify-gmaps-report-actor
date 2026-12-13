@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { validateAndNormalize } from '../../src/data/index.js';
 import type { AcceptedResult } from '../../src/data/types.js';
-import { loadFixture, milanoRows } from './helpers.js';
+import { milanoRows, newYorkRows } from './helpers.js';
 
 function modulesOf(rows: unknown[]) {
     const result = validateAndNormalize(rows);
@@ -21,8 +21,20 @@ describe('module availability (US2, FR-006/FR-007)', () => {
         expect(m.reviewThemes.reason).toContain('0 of 100');
     });
 
-    it('English fixture with a review text: review themes available', () => {
-        expect(modulesOf(loadFixture('synthetic/english-places')).reviewThemes).toEqual({ available: true });
+    it('New York: density, leads, hours and quality available; review themes not', () => {
+        const m = modulesOf(newYorkRows());
+        expect(m.density).toEqual({ available: true });
+        expect(m.leads).toEqual({ available: true });
+        expect(m.hours).toEqual({ available: true });
+        expect(m.quality).toEqual({ available: true });
+        expect(m.reviewThemes.available).toBe(false);
+        expect(m.reviewThemes.reason).toContain('0 of 98');
+    });
+
+    it('one place with a review text: review themes available', () => {
+        const rows = newYorkRows();
+        rows[0] = { ...rows[0], reviews: [{ text: 'Great steaks, slow service.', stars: 4 }] };
+        expect(modulesOf(rows).reviewThemes).toEqual({ available: true });
     });
 
     it('hours on fewer than half of the places: hours unavailable with coverage and threshold', () => {

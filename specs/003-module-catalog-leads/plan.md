@@ -2,7 +2,7 @@
 
 **Branch**: `003-module-catalog-leads` | **Date**: 2026-12-13 | **Spec**: [spec.md](./spec.md)
 
-**Status**: Draft
+**Status**: Approvato (2026-12-13)
 
 ## Summary
 

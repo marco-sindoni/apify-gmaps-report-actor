@@ -61,7 +61,10 @@ Priorità: **MVP** = necessario al primo lancio · **Dopo** = successivo al lanc
 | O2 | Riepilogo JSON compatto come risultato principale del dataset (per Claude e agenti) | Deciso | MVP |
 | O3 | Output schema che mostra il report nella scheda Output della console | Deciso | MVP |
 | O4 | Dettaglio completo (`places.json`) nel key-value store, collegato dal riepilogo | Proposto | MVP |
-| O5 | Libreria di componenti OpenUI: KPI, mappa a cluster, barre, dispersione, mappa di calore, tabella filtrabile, card | Proposto | MVP |
+| O5 | Libreria di componenti OpenUI ridotta (≈17 componenti) più componenti nostri (mappa a cluster, mappa di calore); bundle esbuild nostro, inline (spike 001) | Deciso | MVP |
+| O8 | Dati per riferimento tramite un unico strumento `get_report_data(key)` servito dai dati incorporati nella pagina (spike 001) | Deciso | MVP |
+| O9 | Controllo che le chiavi usate dalle `Query` esistano nei risultati dei moduli | Deciso | MVP |
+| O10 | Numeri formattati in italiano/locale, tema grafico, altezza dei grafici con molte categorie, riduzione del peso del bundle | Proposto | MVP |
 | O6 | Sicurezza: escape di tutti i valori (XSS), dati estratti trattati come dati (prompt injection) | Proposto | MVP |
 | O7 | Esportazione CSV dalla tabella dei lead | Proposto | Dopo |
 

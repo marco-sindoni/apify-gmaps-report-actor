@@ -1,0 +1,729 @@
+{
+  "kpis": {
+    "total": 100,
+    "noWebsite": 10,
+    "avgRating": 4.1,
+    "unclaimed": 2
+  },
+  "leads": {
+    "rows": [
+      {
+        "score": 84,
+        "title": "Ristorante Bosco Verticale",
+        "category": "Ristorante italiano",
+        "rating": 4.7,
+        "reviews": 1287
+      },
+      {
+        "score": 80,
+        "title": "La Scarpetta Ristorante",
+        "category": "Ristorante italiano",
+        "rating": 4.7,
+        "reviews": 329
+      },
+      {
+        "score": 76,
+        "title": "Farmacia Boots Carlo Erba",
+        "category": "Farmacia",
+        "rating": 3.1,
+        "reviews": 272
+      },
+      {
+        "score": 75,
+        "title": "Farmacia Municipale 5",
+        "category": "Farmacia",
+        "rating": 4,
+        "reviews": 1
+      },
+      {
+        "score": 75,
+        "title": "Farmacia Boots San Babila",
+        "category": "Farmacia",
+        "rating": 3.7,
+        "reviews": 150
+      },
+      {
+        "score": 74,
+        "title": "Farmacia Pasubio",
+        "category": "Farmacia",
+        "rating": 3.6,
+        "reviews": 116
+      },
+      {
+        "score": 74,
+        "title": "Argonne Farmacia",
+        "category": "Farmacia",
+        "rating": 3.4,
+        "reviews": 124
+      },
+      {
+        "score": 73,
+        "title": "Farmacia Angolo della Salute",
+        "category": "Farmacia",
+        "rating": 4.4,
+        "reviews": 52
+      },
+      {
+        "score": 72,
+        "title": "Farmacia Sansovino",
+        "category": "Farmacia",
+        "rating": 4,
+        "reviews": 60
+      },
+      {
+        "score": 70,
+        "title": "Farmacia Bacone Dott M. Gianotti",
+        "category": "Farmacia",
+        "rating": 3.5,
+        "reviews": 39
+      },
+      {
+        "score": 0,
+        "title": "<img src=x onerror=\"window.__xss=1\"></script><b>probe</b>",
+        "category": "test",
+        "rating": 0,
+        "reviews": 0
+      }
+    ]
+  },
+  "categories": {
+    "rows": [
+      {
+        "label": "Farmacia",
+        "count": 50
+      },
+      {
+        "label": "Ristorante italiano",
+        "count": 14
+      },
+      {
+        "label": "Ristorante",
+        "count": 9
+      },
+      {
+        "label": "Ristorante di pesce",
+        "count": 9
+      },
+      {
+        "label": "Ristorante lombarda",
+        "count": 2
+      },
+      {
+        "label": "Ristorante di cucina mediterranea",
+        "count": 2
+      },
+      {
+        "label": "Bistrò",
+        "count": 1
+      },
+      {
+        "label": "Ristorante peruviano",
+        "count": 1
+      }
+    ]
+  },
+  "points": {
+    "rows": [
+      {
+        "lat": 45.4615222,
+        "lng": 9.1103223,
+        "label": "Pizzeria-ristorante San carlo",
+        "highlight": false
+      },
+      {
+        "lat": 45.4605469,
+        "lng": 9.0799115,
+        "label": "Sidhe Milano Bistrot Culturale",
+        "highlight": false
+      },
+      {
+        "lat": 45.4609984,
+        "lng": 9.0920831,
+        "label": "Farmacia Gastaldi Snc",
+        "highlight": false
+      },
+      {
+        "lat": 45.4602063,
+        "lng": 9.0982876,
+        "label": "BENU Farmacia Milano N. 7",
+        "highlight": false
+      },
+      {
+        "lat": 45.4659728,
+        "lng": 9.1508513,
+        "label": "BENU Farmacia Milano N. 68 24H",
+        "highlight": false
+      },
+      {
+        "lat": 45.4563178,
+        "lng": 9.0912505,
+        "label": "Farmacia Municipale 5",
+        "highlight": true
+      },
+      {
+        "lat": 45.4607269,
+        "lng": 9.1121501,
+        "label": "Farmacia Fontana Forze Armate iofarma",
+        "highlight": false
+      },
+      {
+        "lat": 45.4563415,
+        "lng": 9.0913366,
+        "label": "BENU Farmacia Milano N. 5",
+        "highlight": false
+      },
+      {
+        "lat": 45.4397312,
+        "lng": 9.0676095,
+        "label": "Oasi lago dei Cigni",
+        "highlight": false
+      },
+      {
+        "lat": 45.4972222,
+        "lng": 9.1455556,
+        "label": "L'immagine Bistrot Ristorante",
+        "highlight": false
+      },
+      {
+        "lat": 45.4940318,
+        "lng": 9.1436489,
+        "label": "Ristorante Dal Re",
+        "highlight": false
+      },
+      {
+        "lat": 45.4912708,
+        "lng": 9.2047616,
+        "label": "TERROU-Bi 12 - Ristorante Afro-Italiano milano centrale",
+        "highlight": false
+      },
+      {
+        "lat": 45.4660612,
+        "lng": 9.1899193,
+        "label": "Ristorante Galleria",
+        "highlight": false
+      },
+      {
+        "lat": 45.4812425,
+        "lng": 9.2056055,
+        "label": "Ristorante di Pesce Milano Buon prezzo - Settembrini 18",
+        "highlight": false
+      },
+      {
+        "lat": 45.479712,
+        "lng": 9.2044411,
+        "label": "Osteria Mamma Rosa-Ristorante pesce Milano",
+        "highlight": false
+      },
+      {
+        "lat": 45.4832289,
+        "lng": 9.1380249,
+        "label": "Ribot",
+        "highlight": false
+      },
+      {
+        "lat": 45.468609,
+        "lng": 9.190534,
+        "label": "Deros Ristorante",
+        "highlight": false
+      },
+      {
+        "lat": 45.4867115,
+        "lng": 9.1910436,
+        "label": "Ristorante Bosco Verticale",
+        "highlight": true
+      },
+      {
+        "lat": 45.468881,
+        "lng": 9.2157942,
+        "label": "Casa Lemon - Ristorante Peruviano Fusion. Milano",
+        "highlight": false
+      },
+      {
+        "lat": 45.4816765,
+        "lng": 9.2023806,
+        "label": "Fratelli Coppola - Milano",
+        "highlight": false
+      },
+      {
+        "lat": 45.4890389,
+        "lng": 9.2134054,
+        "label": "Amore&Gusto Ristorante",
+        "highlight": false
+      },
+      {
+        "lat": 45.463175,
+        "lng": 9.1966028,
+        "label": "Alto Ristorante",
+        "highlight": false
+      },
+      {
+        "lat": 45.4821002,
+        "lng": 9.2197586,
+        "label": "Ristorante di Pesce Il Delfino",
+        "highlight": false
+      },
+      {
+        "lat": 45.4801276,
+        "lng": 9.2031148,
+        "label": "Ristorante Pizzeria L'antro della Sibilla",
+        "highlight": false
+      },
+      {
+        "lat": 45.4660773,
+        "lng": 9.1966096,
+        "label": "Ristorante San Carlo",
+        "highlight": false
+      },
+      {
+        "lat": 45.475,
+        "lng": 9.2088889,
+        "label": "Ristorante Pizzeria La Ragazza",
+        "highlight": false
+      },
+      {
+        "lat": 45.4999987,
+        "lng": 9.2445877,
+        "label": "L'Angolo Nascosto",
+        "highlight": false
+      },
+      {
+        "lat": 45.4726831,
+        "lng": 9.1925052,
+        "label": "Ristorante Sadler",
+        "highlight": false
+      },
+      {
+        "lat": 45.4749662,
+        "lng": 9.205917,
+        "label": "Venice Ristorante Pizzeria",
+        "highlight": false
+      },
+      {
+        "lat": 45.4864107,
+        "lng": 9.2039054,
+        "label": "Farmacia Boots Stazione Centrale",
+        "highlight": false
+      },
+      {
+        "lat": 45.4677781,
+        "lng": 9.169826,
+        "label": "Farmacia Boccaccio",
+        "highlight": false
+      },
+      {
+        "lat": 45.4648318,
+        "lng": 9.1893667,
+        "label": "Farmacia Boots Carlo Erba",
+        "highlight": true
+      },
+      {
+        "lat": 45.4920867,
+        "lng": 9.1930533,
+        "label": "FARMACIA DR. MADIA",
+        "highlight": false
+      },
+      {
+        "lat": 45.4845531,
+        "lng": 9.2156722,
+        "label": "Farmacia Ambreck",
+        "highlight": false
+      },
+      {
+        "lat": 45.4658447,
+        "lng": 9.1932701,
+        "label": "Farmacia Liberty",
+        "highlight": false
+      },
+      {
+        "lat": 45.4890731,
+        "lng": 9.1888256,
+        "label": "Lafarmacia. Castoldi",
+        "highlight": false
+      },
+      {
+        "lat": 45.4656469,
+        "lng": 9.1974982,
+        "label": "Farmacia Boots San Babila",
+        "highlight": true
+      },
+      {
+        "lat": 45.4641086,
+        "lng": 9.1883882,
+        "label": "Farmacia CoFa Duomo Milano",
+        "highlight": false
+      },
+      {
+        "lat": 45.4795258,
+        "lng": 9.1915957,
+        "label": "Farmacia Fatebenefratelli",
+        "highlight": false
+      },
+      {
+        "lat": 45.4814606,
+        "lng": 9.1851886,
+        "label": "Farmacia Pasubio",
+        "highlight": true
+      },
+      {
+        "lat": 45.502704,
+        "lng": 9.238885,
+        "label": "Lafarmacia. Fasolis",
+        "highlight": false
+      },
+      {
+        "lat": 45.4752835,
+        "lng": 9.206131,
+        "label": "Farmacia Formaggia",
+        "highlight": false
+      },
+      {
+        "lat": 45.5023324,
+        "lng": 9.1760715,
+        "label": "Farmacia Pesenti snc dei Dottori Piana Paolo e Piana Piero",
+        "highlight": false
+      },
+      {
+        "lat": 45.4930641,
+        "lng": 9.1565842,
+        "label": "BENU Farmacia Milano N. 14",
+        "highlight": false
+      },
+      {
+        "lat": 45.4790109,
+        "lng": 9.1745189,
+        "label": "Farmacia Canonica Milano",
+        "highlight": false
+      },
+      {
+        "lat": 45.4797055,
+        "lng": 9.1999097,
+        "label": "Farmacia Repubblica",
+        "highlight": false
+      },
+      {
+        "lat": 45.468713,
+        "lng": 9.1986716,
+        "label": "Lafarmacia. Della Spiga",
+        "highlight": false
+      },
+      {
+        "lat": 45.4822839,
+        "lng": 9.2127024,
+        "label": "Farmacia Dr. Max",
+        "highlight": false
+      },
+      {
+        "lat": 45.473184,
+        "lng": 9.1584831,
+        "label": "Alessandro Borghese - Il lusso della semplicità",
+        "highlight": false
+      },
+      {
+        "lat": 45.4653611,
+        "lng": 9.1648352,
+        "label": "Acqua Pazza Ristorante",
+        "highlight": false
+      },
+      {
+        "lat": 45.4918742,
+        "lng": 9.2302739,
+        "label": "Ristorante Sire Raul Grigliamania",
+        "highlight": false
+      },
+      {
+        "lat": 45.4675841,
+        "lng": 9.2084546,
+        "label": "Gong Oriental Attitude",
+        "highlight": false
+      },
+      {
+        "lat": 45.4653937,
+        "lng": 9.1802209,
+        "label": "Ristorante la Brisa",
+        "highlight": false
+      },
+      {
+        "lat": 45.4851508,
+        "lng": 9.1982701,
+        "label": "Ristorante Qui Si Mangia",
+        "highlight": false
+      },
+      {
+        "lat": 45.4774951,
+        "lng": 9.1791989,
+        "label": "El Porteño Arena",
+        "highlight": false
+      },
+      {
+        "lat": 45.4824187,
+        "lng": 9.1992227,
+        "label": "Ristorante Conte Milano",
+        "highlight": false
+      },
+      {
+        "lat": 45.47205,
+        "lng": 9.1862146,
+        "label": "Coraje",
+        "highlight": false
+      },
+      {
+        "lat": 45.4813152,
+        "lng": 9.1685375,
+        "label": "Da Giulia",
+        "highlight": false
+      },
+      {
+        "lat": 45.4869737,
+        "lng": 9.1912029,
+        "label": "Ristorante Catalana Milano",
+        "highlight": false
+      },
+      {
+        "lat": 45.4793068,
+        "lng": 9.1821188,
+        "label": "MABUHAY! Ristorante Filippino",
+        "highlight": false
+      },
+      {
+        "lat": 45.4862353,
+        "lng": 9.2330619,
+        "label": "Noodle House",
+        "highlight": false
+      },
+      {
+        "lat": 45.4858977,
+        "lng": 9.168172,
+        "label": "Ristorante Rifugio, Milano",
+        "highlight": false
+      },
+      {
+        "lat": 45.5038997,
+        "lng": 9.1656057,
+        "label": "Ristorante Aragosta d'Oro dal 1976",
+        "highlight": false
+      },
+      {
+        "lat": 45.468409,
+        "lng": 9.1814878,
+        "label": "Farinella Ristorante & Pizza Napoletana",
+        "highlight": false
+      },
+      {
+        "lat": 45.4792308,
+        "lng": 9.2175474,
+        "label": "Farmacia Sansovino",
+        "highlight": true
+      },
+      {
+        "lat": 45.47642,
+        "lng": 9.183851,
+        "label": "Farmacia del Garibaldi s.a.s",
+        "highlight": false
+      },
+      {
+        "lat": 45.4859578,
+        "lng": 9.2261868,
+        "label": "BENU Farmacia Milano N.50",
+        "highlight": false
+      },
+      {
+        "lat": 45.4638057,
+        "lng": 9.2303969,
+        "label": "BENU Farmacia Milano N. 23",
+        "highlight": false
+      },
+      {
+        "lat": 45.4672079,
+        "lng": 9.2303759,
+        "label": "Argonne Farmacia",
+        "highlight": true
+      },
+      {
+        "lat": 45.4813392,
+        "lng": 9.1761944,
+        "label": "Farmacia Paolo Sarpi",
+        "highlight": false
+      },
+      {
+        "lat": 45.4779401,
+        "lng": 9.2087618,
+        "label": "Farmacia Boots Buenos Aires",
+        "highlight": false
+      },
+      {
+        "lat": 45.4709092,
+        "lng": 9.2157738,
+        "label": "Farmacia Igea - Farmacie Stilo Milano",
+        "highlight": false
+      },
+      {
+        "lat": 45.4741578,
+        "lng": 9.2067389,
+        "label": "Farmacia Antica Farmacia Diana del Dr. Damioli Silvio",
+        "highlight": false
+      },
+      {
+        "lat": 45.4862631,
+        "lng": 9.2343299,
+        "label": "BENU Farmacia Milano N. 77",
+        "highlight": false
+      },
+      {
+        "lat": 45.4661129,
+        "lng": 9.1661734,
+        "label": "Farmacia Santa Teresa",
+        "highlight": false
+      },
+      {
+        "lat": 45.4718364,
+        "lng": 9.1672447,
+        "label": "Farmacia V Alpini Sas di Perreca Patrizia & C.",
+        "highlight": false
+      },
+      {
+        "lat": 45.466105,
+        "lng": 9.1763233,
+        "label": "Farmacia Schiavio",
+        "highlight": false
+      },
+      {
+        "lat": 45.4810301,
+        "lng": 9.1728952,
+        "label": "Farmacia Angolo della Salute",
+        "highlight": true
+      },
+      {
+        "lat": 45.4675905,
+        "lng": 9.1467331,
+        "label": "La Scarpetta Ristorante",
+        "highlight": true
+      },
+      {
+        "lat": 45.4888787,
+        "lng": 9.1966305,
+        "label": "Ristorante Da Berti",
+        "highlight": false
+      },
+      {
+        "lat": 45.4878807,
+        "lng": 9.1893262,
+        "label": "PesqExPrimè",
+        "highlight": false
+      },
+      {
+        "lat": 45.4646717,
+        "lng": 9.1938313,
+        "label": "Ristorante replay",
+        "highlight": false
+      },
+      {
+        "lat": 45.4944444,
+        "lng": 9.1961111,
+        "label": "A'Riccione Ristorante",
+        "highlight": false
+      },
+      {
+        "lat": 45.4702968,
+        "lng": 9.184687,
+        "label": "Ristorante Pizzeria Convivium",
+        "highlight": false
+      },
+      {
+        "lat": 45.4861145,
+        "lng": 9.2187927,
+        "label": "Mao Hunan",
+        "highlight": false
+      },
+      {
+        "lat": 45.4659001,
+        "lng": 9.138505,
+        "label": "Gemelli Diversi",
+        "highlight": false
+      },
+      {
+        "lat": 45.4886214,
+        "lng": 9.1631034,
+        "label": "Volveré | ristorante spagnolo con brace",
+        "highlight": false
+      },
+      {
+        "lat": 45.4820149,
+        "lng": 9.1883602,
+        "label": "Waby Ristorante",
+        "highlight": false
+      },
+      {
+        "lat": 45.4788962,
+        "lng": 9.1737566,
+        "label": "Ristorante Savana",
+        "highlight": false
+      },
+      {
+        "lat": 45.4800535,
+        "lng": 9.2114127,
+        "label": "Farmacia CoFa Lima Milano",
+        "highlight": false
+      },
+      {
+        "lat": 45.479418,
+        "lng": 9.2455472,
+        "label": "Farmacia Rubattino",
+        "highlight": false
+      },
+      {
+        "lat": 45.476451,
+        "lng": 9.1717996,
+        "label": "Farmacia CoFa Sempione Milano",
+        "highlight": false
+      },
+      {
+        "lat": 45.4661051,
+        "lng": 9.1639237,
+        "label": "Farmacia CoFa Vercelli Milano",
+        "highlight": false
+      },
+      {
+        "lat": 45.4935275,
+        "lng": 9.1847571,
+        "label": "Farmacia Maccioni",
+        "highlight": false
+      },
+      {
+        "lat": 45.4810262,
+        "lng": 9.2164795,
+        "label": "Farmacia Bacone Dott M. Gianotti",
+        "highlight": true
+      },
+      {
+        "lat": 45.4976231,
+        "lng": 9.1840612,
+        "label": "Farmacia Rondò Farini Dr. Moretti Barbara",
+        "highlight": false
+      },
+      {
+        "lat": 45.5067003,
+        "lng": 9.1933494,
+        "label": "Farmacia Ca’ Granda",
+        "highlight": false
+      },
+      {
+        "lat": 45.4970016,
+        "lng": 9.1917164,
+        "label": "Azienda Farmacie Milanesi S.P.A.",
+        "highlight": false
+      },
+      {
+        "lat": 45.4869276,
+        "lng": 9.1976213,
+        "label": "Farmacia Humanitas",
+        "highlight": false
+      },
+      {
+        "lat": 45.466775,
+        "lng": 9.181551,
+        "label": "Farmacia Cairoli - Farmacie Stilo Milano",
+        "highlight": false
+      }
+    ]
+  }
+}

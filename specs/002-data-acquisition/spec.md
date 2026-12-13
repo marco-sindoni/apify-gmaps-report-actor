@@ -4,7 +4,7 @@
 
 **Created**: 2026-12-13
 
-**Status**: Draft
+**Status**: Approved (2026-12-13)
 
 **Input**: User description: "Acquisizione dei dati, seconda fase della pipeline. Modalità autonoma: l'actor lancia il Google Maps Scraper (compass) in inglese con ricerca, località e limite `maxPlaces`. Modalità da dataset: l'actor legge un dataset esistente indicato per ID. In entrambi i casi le righe passano alla validazione della specifica 001 prima di qualunque addebito. Requisiti D1, D2, D3, D4; costituzione principi II e VI. Dati della run reale di New York: nessun testo delle recensioni, lo stato compare sia come 'New York' sia come 'NY', il campo città contiene il quartiere."
 

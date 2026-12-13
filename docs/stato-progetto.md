@@ -28,8 +28,8 @@ Actor Apify "Google Maps Market Report": dai dati del Google Maps Scraper (compa
 
 | # | Specifica | Stato |
 |---|---|---|
-| 001 | Validazione e normalizzazione | Implementata sul branch `001-data-validation`; PR verso `main` da aprire e approvare |
-| 002 | Acquisizione dati (modalità autonoma e da dataset) | Da fare |
+| 001 | Validazione e normalizzazione | Fatta, su `main` (PR 1) |
+| 002 | Acquisizione dati (modalità autonoma e da dataset) | Specifica in approvazione sul branch `002-data-acquisition` |
 | 003 | Catalogo moduli + modulo `leads` | Da fare |
 | 004 | Composizione con LLM | Da fare |
 | 005 | Rendering del report | Da fare |
@@ -43,6 +43,6 @@ Dopo il lancio: 011 registrazione domande, 012 modulo `quality`, 013 esportazion
 
 ## In sospeso
 
-- Approvazione della PR della 001 e delle 10 deviazioni elencate in `specs/001-data-validation/tasks.md`.
-- Run di prova del Google Maps Scraper in inglese fatto (100 posti a New York, `restaurant` e `steakhouse`): è la fixture reale `test/fixtures/new-york-restaurants.json`, che sostituisce la sintetica `english-places.json`. La 001 la accetta senza modifiche (98 posti, 2 chiusi temporaneamente, nessun orario sconosciuto). PR verso `main` in attesa di approvazione.
-- Il token GitHub dell'ambiente cloud usato finora non permette di aprire PR con `gh`: le PR vanno aperte da GitHub o da un ambiente con accesso valido.
+- Approvazione della specifica 002 (`specs/002-data-acquisition/spec.md`), poi piano e task.
+- Dati reali in inglese (fixture `test/fixtures/new-york-restaurants.json`, su `main` con la PR 2): nessun testo delle recensioni (il modulo sui temi delle recensioni non è eseguibile), lo stato compare sia come "New York" sia come "NY", il campo città contiene il quartiere o il distretto. Da tenere presente per la 007 (`density`).
+- Le PR si aprono con `gh` dalla macchina di Marco; il token dell'ambiente cloud usato all'inizio non lo permetteva.

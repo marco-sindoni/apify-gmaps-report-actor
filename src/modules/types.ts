@@ -51,6 +51,11 @@ export interface MetricDeclaration {
     description: string;
 }
 
+export interface HeadlineMetric {
+    metric: string;
+    label: string;
+}
+
 interface ModuleMeta {
     id: ModuleId;
     title: string;
@@ -61,6 +66,8 @@ interface ModuleMeta {
     tables: readonly TableDeclaration[];
     aggregates: readonly string[];
     metrics: readonly MetricDeclaration[];
+    /** Up to four metrics shown first, with short labels without digits (spec 004, research R9). */
+    headline?: readonly HeadlineMetric[];
     resultSchema: z.ZodType<ModuleResult>;
 }
 

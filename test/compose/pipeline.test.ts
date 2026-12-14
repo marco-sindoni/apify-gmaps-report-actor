@@ -1,0 +1,75 @@
+import { readdirSync, readFileSync, statSync } from 'node:fs';
+import { join } from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { describe, expect, it } from 'vitest';
+import { runPipeline, type PipelineLogger } from '../../src/pipeline.js';
+import { createFakeGateway } from '../acquire/fake-gateway.js';
+import { newYorkRows } from '../data/helpers.js';
+import { FakeLlm, selection } from './fake-llm.js';
+import { GOOD_LAYOUT } from './layouts.js';
+
+const SRC = fileURLToPath(new URL('../../src/', import.meta.url));
+
+function tsFiles(dir: string): string[] {
+    return readdirSync(dir).flatMap((f) => {
+        const path = join(dir, f);
+        return statSync(path).isDirectory() ? tsFiles(path) : f.endsWith('.ts') ? [path] : [];
+    });
+}
+
+function recordingLogger() {
+    const lines: string[] = [];
+    const logger: PipelineLogger = {
+        info: (m) => lines.push(`info ${m}`),
+        warning: (m) => lines.push(`warning ${m}`),
+        error: (m) => lines.push(`error ${m}`),
+    };
+    return { logger, lines };
+}
+
+describe('pipeline: input → acquire → validate → compose (spec 004 T044)', () => {
+    it('composes the New York report from a question with the LLM simulated', async () => {
+        const gateway = createFakeGateway({ datasets: { ny: newYorkRows() } });
+        const llm = new FakeLlm([
+            selection([{ module: 'leads', params: { categories: ['Pizza restaurant'] } }]),
+            GOOD_LAYOUT.replace('Farmacie senza sito web', 'Pizza places to call'),
+        ]);
+        const { logger, lines } = recordingLogger();
+        const outcome = await runPipeline(
+            { datasetId: 'ny', question: 'pizza places without a website' },
+            {
+                gateway,
+                llm,
+                logger,
+            },
+        );
+        expect(outcome.status).toBe('composed');
+        if (outcome.status !== 'composed') return;
+        expect(outcome.composition.origin).toEqual({ selection: 'llm', layout: 'llm' });
+        expect(outcome.composition.runs[0]?.params).toMatchObject({ categories: ['Pizza restaurant'] });
+        expect(llm.steps()).toEqual(['select', 'layout']);
+        expect(lines).toContain('info Composition summary');
+        expect(gateway.calls.runScraper).toEqual([]);
+    });
+
+    it('rejects a 501-character question before any acquisition or LLM call', async () => {
+        const gateway = createFakeGateway({ datasets: { ny: newYorkRows() } });
+        const llm = new FakeLlm([]);
+        const outcome = await runPipeline(
+            { datasetId: 'ny', question: 'x'.repeat(501) },
+            { gateway, llm, logger: recordingLogger().logger },
+        );
+        expect(outcome).toEqual({ status: 'failed', message: expect.stringContaining('at most 500 characters') });
+        expect(gateway.calls).toEqual({ runScraper: [], getDataset: [], listItems: [] });
+        expect(llm.requests).toEqual([]);
+    });
+
+    it('never charges and never stores output before stages 7–8', () => {
+        const files = [join(SRC, 'pipeline.ts'), join(SRC, 'main.ts'), ...tsFiles(join(SRC, 'compose'))];
+        for (const file of files) {
+            expect(readFileSync(file, 'utf8'), file).not.toMatch(
+                /\.charge\s*\(|ChargingManager|pushData|setValue|openDataset|openKeyValueStore/,
+            );
+        }
+    });
+});

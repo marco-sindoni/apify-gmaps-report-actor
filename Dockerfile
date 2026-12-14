@@ -1,6 +1,9 @@
 # Build stage
 FROM apify/actor-node:22 AS builder
 
+# OpenUI packages send install telemetry unless disabled.
+ENV DO_NOT_TRACK=1 OPENUI_TELEMETRY_DISABLED=1
+
 COPY --chown=myuser package*.json ./
 RUN npm ci --include=dev --audit=false
 
@@ -9,6 +12,8 @@ RUN npm run build
 
 # Runtime stage
 FROM apify/actor-node:22
+
+ENV DO_NOT_TRACK=1 OPENUI_TELEMETRY_DISABLED=1
 
 COPY --chown=myuser package*.json ./
 RUN npm ci --omit=dev --omit=optional --audit=false \

@@ -1,0 +1,130 @@
+import type { ModuleId, QualityReport } from '../../data/types.js';
+import type { Catalog } from '../../modules/catalog.js';
+import { createResultStore } from '../../modules/store.js';
+import type { RefusalCode } from '../../modules/types.js';
+import { COMPOSE_CONFIG } from '../config.js';
+import type { PlannedRun } from '../types.js';
+import { SelectionSchema } from './schema.js';
+
+export type SelectionErrorCode =
+    'format' | 'no-runs' | 'too-many-runs' | 'duplicate-run-id' | 'category-not-found' | RefusalCode;
+
+export interface SelectionError {
+    code: SelectionErrorCode;
+    /** English, says what is allowed. */
+    message: string;
+    module?: string;
+    /** For category-not-found: the category as written by the composer. */
+    category?: string;
+}
+
+export interface CheckedSelection {
+    runs: PlannedRun[];
+    language: string;
+    uncovered: { part: string; reason: string }[];
+}
+
+export type SelectionCheck = { ok: true; selection: CheckedSelection } | { ok: false; errors: SelectionError[] };
+
+export interface SelectionContext {
+    catalog: Catalog;
+    quality: QualityReport;
+    /** Lower-cased category → spelling in the data (every category of the dataset). */
+    categories: ReadonlyMap<string, { name: string }>;
+}
+
+/** Parses the answer as JSON, tolerating a fenced block around it. */
+function parseJson(content: string): unknown {
+    const trimmed = content.trim();
+    const fenced = /^```(?:json)?\s*([\s\S]*?)\s*```$/.exec(trimmed);
+    return JSON.parse(fenced?.[1] ?? trimmed);
+}
+
+/**
+ * Checks the select answer before anything runs (FR-008, research R4): format, number of runs, catalog checks
+ * (module, availability, settings, run name), categories present in the data. All errors are collected.
+ * Categories are rewritten with the spelling found in the data.
+ */
+export function checkSelection(content: string, ctx: SelectionContext): SelectionCheck {
+    let raw: unknown;
+    try {
+        raw = parseJson(content);
+    } catch {
+        return {
+            ok: false,
+            errors: [{ code: 'format', message: 'The answer is not valid JSON: answer with the JSON object only.' }],
+        };
+    }
+    const parsed = SelectionSchema.safeParse(raw);
+    if (!parsed.success) {
+        const issues = parsed.error.issues.map((i) => `${i.path.join('.') || 'answer'}: ${i.message}`).join('; ');
+        return {
+            ok: false,
+            errors: [
+                {
+                    code: 'format',
+                    message: `The answer does not match the format { runs: [{ module, params, as? }], language, uncovered: [{ part, reason }] }: ${issues}.`,
+                },
+            ],
+        };
+    }
+    const { runs, language, uncovered } = parsed.data;
+    const errors: SelectionError[] = [];
+
+    if (runs.length === 0 && uncovered.length === 0) {
+        errors.push({
+            code: 'no-runs',
+            message:
+                'Choose at least one module, or list in "uncovered" the parts of the question the catalog cannot answer.',
+        });
+    }
+    if (runs.length > COMPOSE_CONFIG.MAX_RUNS) {
+        errors.push({
+            code: 'too-many-runs',
+            message: `At most ${COMPOSE_CONFIG.MAX_RUNS} runs are allowed; this answer has ${runs.length}. Keep the most relevant ones.`,
+        });
+    }
+
+    const planned: PlannedRun[] = [];
+    const names = new Set<string>();
+    const emptyStore = createResultStore();
+    for (const run of runs.slice(0, COMPOSE_CONFIG.MAX_RUNS)) {
+        const params = { ...run.params };
+        if (Array.isArray(params.categories)) {
+            const rewritten: string[] = [];
+            for (const value of params.categories) {
+                const found = typeof value === 'string' ? ctx.categories.get(value.trim().toLowerCase()) : undefined;
+                if (found) rewritten.push(found.name);
+                else {
+                    errors.push({
+                        code: 'category-not-found',
+                        module: run.module,
+                        category: String(value),
+                        message: `Category ${JSON.stringify(value)} is not in the data: use only categories from the "categories" list, or none.`,
+                    });
+                }
+            }
+            params.categories = rewritten;
+        }
+        const request = { module: run.module, params, ...(run.as ? { as: run.as } : {}) };
+        const refusal = ctx.catalog.check(request, ctx.quality, emptyStore);
+        if (refusal) {
+            errors.push({ code: refusal.code, module: run.module, message: refusal.message });
+            continue;
+        }
+        const runId = run.as ?? run.module;
+        if (names.has(runId)) {
+            errors.push({
+                code: 'duplicate-run-id',
+                module: run.module,
+                message: `Two runs are named "${runId}": give each run of the same module a distinct "as" (e.g. "${run.module}2").`,
+            });
+            continue;
+        }
+        names.add(runId);
+        planned.push({ module: run.module as ModuleId, params, ...(run.as ? { as: run.as } : {}), source: 'llm' });
+    }
+
+    if (errors.length > 0) return { ok: false, errors };
+    return { ok: true, selection: { runs: planned, language, uncovered } };
+}

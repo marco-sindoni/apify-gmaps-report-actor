@@ -1,0 +1,138 @@
+import { log } from 'apify';
+import type { Place, QualityReport } from '../data/types.js';
+import { createCatalog, type Catalog } from '../modules/catalog.js';
+import type { ResultStore } from '../modules/store.js';
+import { CallBudget, type CallLogger } from './budget.js';
+import { COMPOSE_CONFIG } from './config.js';
+import { correctionMessages } from './correction.js';
+import { buildFallbackLayout } from './layout/fallback.js';
+import { buildLayoutContext, layoutMessages } from './layout/prompt.js';
+import { validateLayout } from './layout/validate.js';
+import type { LlmClient } from './llm/types.js';
+import { dedupeNotes, note } from './notes.js';
+import { planRuns } from './select/plan.js';
+import type { Composition, ExecutedRun, LayoutError, LayoutOrigin, UserNote } from './types.js';
+
+export interface ComposeInput {
+    question?: string;
+    places: readonly Place[];
+    quality: QualityReport;
+    /** Default: createCatalog(). */
+    catalog?: Catalog;
+    llm: LlmClient;
+    /** Default: the Apify logger. Receives no question and no scraped text. */
+    logger?: CallLogger;
+}
+
+interface LayoutOutcome {
+    layout: NonNullable<Composition['layout']>;
+    origin: LayoutOrigin;
+    notes: UserNote[];
+}
+
+const toLayout = (v: { program: string; dataKeys: string[]; placeholders: string[] }) => ({
+    program: v.program,
+    dataKeys: v.dataKeys,
+    placeholders: v.placeholders,
+});
+
+const formatError = (e: LayoutError) => `[${e.code}${e.statementId ? ` in ${e.statementId}` : ''}] ${e.message}`;
+
+/** Layout step: one call, validation, one correction, then the fallback built by code (FR-012–FR-018). */
+async function composeLayout(
+    question: string | undefined,
+    language: string,
+    runs: readonly ExecutedRun[],
+    store: ResultStore,
+    catalog: Catalog,
+    budget: CallBudget,
+): Promise<LayoutOutcome> {
+    const fallback = (notes: UserNote[]): LayoutOutcome => {
+        const program = buildFallbackLayout(runs, store, catalog);
+        const checked = validateLayout(program, store);
+        // The fallback is valid by construction (tested); a failure here is a bug.
+        if (!checked.ok) throw new Error(`Fallback layout is invalid: ${checked.errors.map(formatError).join(' ')}`);
+        return { layout: toLayout(checked), origin: 'fallback', notes };
+    };
+    if (runs.length === 0) return fallback([]);
+
+    const sizes = [undefined, ...COMPOSE_CONFIG.SELECTION_REDUCTION];
+    const candidates = sizes.map((topK) =>
+        layoutMessages(buildLayoutContext(language, runs, store, catalog, topK), question),
+    );
+    const spec = {
+        step: 'layout' as const,
+        inputCap: COMPOSE_CONFIG.LAYOUT_INPUT_CAP,
+        maxOutputTokens: COMPOSE_CONFIG.LAYOUT_MAX_OUTPUT,
+    };
+
+    const first = await budget.call({ ...spec, attempt: 1, candidates });
+    if (first.kind === 'too-large') return fallback([note('input-too-large')]);
+    if (first.kind !== 'ok') return fallback([note('llm-unavailable')]);
+    const firstCheck = validateLayout(first.content, store);
+    if (firstCheck.ok) {
+        budget.accept(first.index);
+        return { layout: toLayout(firstCheck), origin: 'llm', notes: [] };
+    }
+
+    const second = await budget.call({
+        ...spec,
+        attempt: 2,
+        candidates: [correctionMessages(first.messages, first.content, firstCheck.errors.map(formatError))],
+    });
+    if (second.kind !== 'ok') return fallback([note('layout-fallback')]);
+    const secondCheck = validateLayout(second.content, store);
+    if (secondCheck.ok) {
+        budget.accept(second.index);
+        return { layout: toLayout(secondCheck), origin: 'llm-corrected', notes: [] };
+    }
+    return fallback([note('layout-fallback')]);
+}
+
+/**
+ * Chooses the modules from the question, runs them and lays out the report (contracts/compose.md).
+ * Never throws for LLM or validation problems: they end in a default selection or the fallback layout.
+ */
+export async function compose(input: ComposeInput): Promise<Composition> {
+    const catalog = input.catalog ?? createCatalog();
+    const logger = input.logger ?? log;
+    const budget = new CallBudget(input.llm, logger);
+    const question = input.question?.trim() || undefined;
+
+    const plan = await planRuns({
+        ...(question ? { question } : {}),
+        places: input.places,
+        quality: input.quality,
+        catalog,
+        budget,
+    });
+
+    let layout: LayoutOutcome | undefined;
+    if (plan.origin !== 'none') {
+        layout = await composeLayout(question, plan.language, plan.runs, plan.store, catalog, budget);
+    }
+
+    const composition: Composition = {
+        language: plan.language,
+        runs: plan.runs,
+        refusedRuns: plan.refusedRuns,
+        store: plan.store,
+        ...(layout ? { layout: layout.layout } : {}),
+        origin: { selection: plan.origin, layout: layout?.origin ?? 'none' },
+        notes: dedupeNotes([...plan.notes, ...(layout?.notes ?? [])]),
+        usage: budget.usage(),
+    };
+
+    budget.logCalls();
+    logger.info('Composition done', {
+        runs: composition.runs.map((r) => r.runId),
+        origin: composition.origin,
+        notes: composition.notes.map((n) => n.code),
+        calls: composition.usage.calls.length,
+        inputTokens: composition.usage.totalInputTokens,
+        outputTokens: composition.usage.totalOutputTokens,
+        cost: composition.usage.totalCost,
+        costEstimated: composition.usage.costEstimated,
+    });
+    return composition;
+}

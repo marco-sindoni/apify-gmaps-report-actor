@@ -39,19 +39,19 @@ Priorità: **MVP** = necessario al primo lancio · **Dopo** = successivo al lanc
 |---|---|---|---|
 | A1 | Principio: numeri calcolati nel codice; all'LLM solo aggregati e selezioni (dettaglio A1.1–A1.7, costituzione principio I) | Deciso | MVP |
 | A1.1 | L'LLM non riceve mai le righe complete: solo profilo, aggregati, top-K | Deciso | MVP |
-| A1.2 | Tetto di token in ingresso per ogni chiamata LLM | Deciso | MVP |
+| A1.2 | Tetto di token in ingresso per ogni chiamata LLM. Fatto (spec 004): 5.000 token stimati per la scelta, 16.000 per l'impaginazione, con riduzione di categorie e top-K prima di rinunciare | Deciso | MVP |
 | A1.3 | Scelta dei moduli sul solo profilo del dataset (campi e copertura) | Deciso | MVP |
 | A1.4 | Schema UI con dati per riferimento, non copiati | Deciso | MVP |
 | A1.5 | Numeri nei testi tramite segnaposto risolti dal renderer | Deciso | MVP |
 | A1.6 | Chiamate per riga con modello economico, a blocchi, solo etichette | Deciso | Dopo |
-| A1.7 | Registrazione di token e costo per ogni chiamata LLM | Deciso | MVP |
+| A1.7 | Registrazione di token e costo per ogni chiamata LLM. Fatto (spec 004): passo, tentativo, modello, token, costo (stimato se OpenRouter non lo dà), durata ed esito, nel log e nella composizione | Deciso | MVP |
 | A2 | Moduli iniziali: `density` (zone poco servite), `leads` (priorità contatti), `hours` (fasce scoperte). Catalogo dei moduli e `leads` fatti (spec 003); `density` e `hours` con le spec 007 e 008 | Deciso | MVP |
 | A3 | Modulo `quality` (distribuzione voti da `reviewsDistribution`) | Proposto | Dopo |
 | A4 | Modulo generico "raggruppa / filtra / ordina" per le domande fuori catalogo | Proposto | MVP |
 | A5 | Niente modulo su orari di affluenza o fascia di prezzo (campi vuoti nei dati reali) | Deciso | — |
 | A6 | Analisi concorrenza su recensioni non prioritaria: già coperta dall'add-on di compass | Deciso | — |
-| A7 | LLM sceglie i moduli in base alla domanda e ai campi disponibili, poi layout e testi | Proposto | MVP |
-| A8 | Validazione dello schema UI generato (campi esistenti, tipi compatibili) con layout di riserva | Proposto | MVP |
+| A7 | LLM sceglie i moduli in base alla domanda e ai campi disponibili, poi layout e testi. Fatto (spec 004) | Deciso | MVP |
+| A8 | Validazione dello schema UI generato (campi esistenti, tipi compatibili) con layout di riserva. Fatto (spec 004) | Deciso | MVP |
 
 ## 4. Output
 

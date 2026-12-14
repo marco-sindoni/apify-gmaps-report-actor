@@ -7,7 +7,8 @@
       "title": "Question",
       "type": "string",
       "description": "What do you want to know? E.g. \"Where should I open a new gym?\" or \"Which hair salons should I contact first to sell websites?\"",
-      "editor": "textarea"
+      "editor": "textarea",
+      "maxLength": 500
     },
     "searchTerms": {
       "title": "Search terms",

@@ -28,6 +28,8 @@ export interface CatalogDescription {
 
 export interface Catalog {
     moduleIds(): ModuleId[];
+    /** Declaration of a registered module (spec 004: fallback layout, layout context). Throws if unknown. */
+    declaration(id: string): RegisteredModule;
     describe(quality: QualityReport): CatalogDescription;
     check(request: RunRequest, quality: QualityReport, store: ResultStore): RunRefusal | undefined;
     run(
@@ -94,6 +96,12 @@ export function createCatalog(definitions: readonly RegisteredModule[] = MVP_MOD
     return {
         moduleIds: () => definitions.map((d) => d.id),
 
+        declaration(id) {
+            const definition = byId.get(id);
+            if (!definition) throw new Error(`Unknown module "${id}"`);
+            return definition;
+        },
+
         describe(quality) {
             const { language, placeCount, coverage } = quality.profile;
             return {
@@ -138,7 +146,7 @@ export function createCatalog(definitions: readonly RegisteredModule[] = MVP_MOD
             const result = definition.run(places, params, { profile: quality.profile });
             // A result that breaks its declared schema is a bug, not a user error (FR-007).
             definition.resultSchema.parse(result);
-            store.add(runId, definition.id, result);
+            store.add(runId, definition.id, result, params as Record<string, unknown>);
             return { status: 'ok', runId };
         },
     };

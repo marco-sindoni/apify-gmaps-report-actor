@@ -4,6 +4,8 @@ const LOCATION_REQUIRED = '"location" is required when "searchTerms" is given, e
 const SOURCE_REQUIRED =
     'Provide either "datasetId" (an existing Google Maps Scraper dataset), ' +
     'or "searchTerms" and "location" to search Google Maps, e.g. ["gym"] and "Bergamo, Italy".';
+const QUESTION_MAX_LENGTH = 500;
+const QUESTION_TOO_LONG = `"question" must be at most ${QUESTION_MAX_LENGTH} characters: shorten it to one clear request.`;
 const MAX_PLACES_RANGE = '"maxPlaces" must be a whole number from 10 to 1000.';
 
 /** Blank strings count as missing, so an empty console field behaves like an omitted one. */
@@ -32,7 +34,9 @@ function cleanTerms(terms: string[]): string[] {
 /** Actor input, mirrors .actor/input_schema.json. */
 export const ActorInputSchema = z
     .object({
-        question: optionalText('question'),
+        question: optionalText('question').refine((q) => q === undefined || q.length <= QUESTION_MAX_LENGTH, {
+            error: QUESTION_TOO_LONG,
+        }),
         searchTerms: z
             .array(z.string({ error: '"searchTerms" must be a list of texts, e.g. ["gym"].' }), {
                 error: '"searchTerms" must be a list of texts, e.g. ["gym"].',

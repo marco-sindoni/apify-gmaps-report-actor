@@ -1,0 +1,102 @@
+import { describe, expect, it } from 'vitest';
+import { CallBudget } from '../../src/compose/budget.js';
+import { planRuns } from '../../src/compose/select/plan.js';
+import { createCatalog } from '../../src/modules/index.js';
+import { FakeLlm, selection, type Scripted } from './fake-llm.js';
+import { milano, newYork } from '../modules/helpers.js';
+
+const catalog = createCatalog();
+const mi = milano();
+const ny = newYork();
+
+async function plan(question: string, script: Scripted[], data = mi) {
+    const llm = new FakeLlm(script);
+    const budget = new CallBudget(llm);
+    const result = await planRuns({ question, places: data.places, quality: data.quality, catalog, budget });
+    return { result, llm, budget };
+}
+
+describe('select step (US1)', () => {
+    it('runs leads filtered on Farmacia without website (US1.1)', async () => {
+        const { result, llm, budget } = await plan('farmacie senza sito web', [
+            selection([{ module: 'leads', params: { categories: ['Farmacia'], gaps: ['noWebsite'] } }], 'it'),
+        ]);
+        expect(result.origin).toBe('llm');
+        expect(result.language).toBe('it');
+        expect(result.runs).toEqual([
+            {
+                runId: 'leads',
+                module: 'leads',
+                params: expect.objectContaining({ categories: ['Farmacia'], gaps: ['noWebsite'] }),
+                source: 'llm',
+            },
+        ]);
+        const rows = result.store.get('leads.all') as { category: string }[];
+        expect(rows.length).toBeGreaterThan(0);
+        expect(rows.every((r) => r.category === 'Farmacia')).toBe(true);
+        expect(llm.steps()).toEqual(['select']);
+        expect(budget.usage().calls[0]).toMatchObject({ step: 'select', attempt: 1, outcome: 'accepted' });
+    });
+
+    it('sends only the question, the catalog and the untrusted categories', async () => {
+        const { llm } = await plan('farmacie senza sito web', [selection([{ module: 'leads' }], 'it')]);
+        const request = llm.requests[0]!;
+        expect(request.jsonSchema).toBeDefined();
+        const [system, context, question] = request.messages;
+        expect(system?.role).toBe('system');
+        const payload = JSON.parse(context!.content.slice(context!.content.indexOf('{')));
+        expect(Object.keys(payload)).toEqual(['catalog', 'categories']);
+        expect(payload.categories.categories[0]).toEqual({ name: { untrusted: 'Farmacia' }, places: 50 });
+        expect(question?.content).toContain('<user_question>"farmacie senza sito web"</user_question>');
+    });
+
+    it('accepts a category of the English data for an Italian question (US1.2)', async () => {
+        const { result } = await plan(
+            'pizzerie con la scheda non rivendicata',
+            [selection([{ module: 'leads', params: { categories: ['Pizza restaurant'], gaps: ['unclaimed'] } }], 'it')],
+            ny,
+        );
+        expect(result.origin).toBe('llm');
+        expect(result.runs[0]?.params).toMatchObject({ categories: ['Pizza restaurant'] });
+    });
+
+    it('runs two views of the same module with distinct keys (US1.3)', async () => {
+        const { result } = await plan('confronta i lead senza sito con quelli con voto basso', [
+            selection(
+                [
+                    { module: 'leads', params: { gaps: ['noWebsite'] } },
+                    { module: 'leads', as: 'leadsLowRating', params: { gaps: ['lowRating'] } },
+                ],
+                'it',
+            ),
+        ]);
+        expect(result.runs.map((r) => r.runId)).toEqual(['leads', 'leadsLowRating']);
+        expect(result.store.has('leads.all')).toBe(true);
+        expect(result.store.has('leadsLowRating.all')).toBe(true);
+    });
+
+    it('corrects a wrong answer once, sending back the answer and the errors', async () => {
+        const wrong = selection([{ module: 'leads', params: { categories: ['Palestra'] } }], 'it');
+        const { result, llm, budget } = await plan('palestre e farmacie senza sito', [
+            wrong,
+            selection([{ module: 'leads', params: { categories: ['Farmacia'] } }], 'it'),
+        ]);
+        expect(result.origin).toBe('llm-corrected');
+        const second = llm.requests[1]!.messages;
+        expect(second.at(-2)).toEqual({ role: 'assistant', content: wrong });
+        expect(second.at(-1)?.content).toContain('"Palestra" is not in the data');
+        expect(budget.usage().calls.map((c) => c.outcome)).toEqual(['rejected', 'accepted']);
+    });
+
+    it('falls back to the default selection after two wrong answers, saying the category is missing (US1.4)', async () => {
+        const wrong = selection([{ module: 'leads', params: { categories: ['Palestra'] } }], 'it');
+        const { result, llm } = await plan('palestre senza sito', [wrong, wrong]);
+        expect(llm.requests).toHaveLength(2);
+        expect(result.origin).toBe('fallback');
+        expect(result.runs).toEqual([
+            { runId: 'leads', module: 'leads', params: expect.any(Object), source: 'default' },
+        ]);
+        expect(result.notes.map((n) => n.code)).toEqual(['selection-fallback', 'category-not-found']);
+        expect(result.notes[1]?.details).toEqual([{ generated: 'Palestra' }]);
+    });
+});

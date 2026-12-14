@@ -1,0 +1,107 @@
+import type { ModuleId } from '../data/types.js';
+import type { ResultStore } from '../modules/store.js';
+import type { LlmErrorKind, LlmStep } from './llm/types.js';
+
+/** A run accepted for execution (data-model.md PlannedRun). */
+export interface PlannedRun {
+    module: ModuleId;
+    params: unknown;
+    as?: string;
+    source: 'llm' | 'default';
+}
+
+/** Codes of layout validation errors (data-model.md LayoutError.code). */
+export const LAYOUT_ERROR_CODES = [
+    'truncated',
+    'parse-error',
+    'unresolved-reference',
+    'missing-root',
+    'forbidden-expression',
+    'invalid-query',
+    'unknown-data-key',
+    'unknown-placeholder',
+    'non-numeric-placeholder',
+    'digits-in-text',
+    'too-large',
+] as const;
+export type LayoutErrorCode = (typeof LAYOUT_ERROR_CODES)[number];
+
+export interface LayoutError {
+    code: LayoutErrorCode;
+    statementId?: string;
+    /** English, says what is allowed. */
+    message: string;
+}
+
+export type LayoutValidation =
+    { ok: true; program: string; dataKeys: string[]; placeholders: string[] } | { ok: false; errors: LayoutError[] };
+
+export type LlmCallOutcome = 'accepted' | 'rejected' | 'error' | 'skipped-too-large';
+
+/** One LLM call as logged (data-model.md LlmCall). No question, no scraped text. */
+export interface LlmCall {
+    step: LlmStep;
+    attempt: 1 | 2;
+    model: string;
+    inputTokens: number;
+    outputTokens: number;
+    cost: number;
+    costEstimated: boolean;
+    durationMs: number;
+    outcome: LlmCallOutcome;
+    errorKind?: LlmErrorKind;
+}
+
+export interface LlmUsage {
+    calls: LlmCall[];
+    totalInputTokens: number;
+    totalOutputTokens: number;
+    totalCost: number;
+    costEstimated: boolean;
+}
+
+/** Codes of the notes for the user (data-model.md UserNote.code, research R13). */
+export const USER_NOTE_CODES = [
+    'no-module-available',
+    'question-not-covered',
+    'category-not-found',
+    'module-unavailable',
+    'selection-fallback',
+    'layout-fallback',
+    'llm-unavailable',
+    'input-too-large',
+] as const;
+export type UserNoteCode = (typeof USER_NOTE_CODES)[number];
+
+/** Text written by the LLM, kept apart from code-generated text. */
+export interface GeneratedText {
+    generated: string;
+}
+
+export interface UserNote {
+    code: UserNoteCode;
+    message: string;
+    details?: GeneratedText[];
+}
+
+export type SelectionOrigin = 'none' | 'default' | 'llm' | 'llm-corrected' | 'fallback';
+export type LayoutOrigin = 'none' | 'llm' | 'llm-corrected' | 'fallback';
+
+export interface ExecutedRun {
+    runId: string;
+    module: ModuleId;
+    params: Record<string, unknown>;
+    source: 'llm' | 'default';
+}
+
+/** Result of the composition (data-model.md Composition). */
+export interface Composition {
+    language: string;
+    runs: ExecutedRun[];
+    refusedRuns: { module: string; code: string; message: string }[];
+    store: ResultStore;
+    layout?: { program: string; dataKeys: string[]; placeholders: string[] };
+    origin: { selection: SelectionOrigin; layout: LayoutOrigin };
+    notes: UserNote[];
+    usage: LlmUsage;
+}

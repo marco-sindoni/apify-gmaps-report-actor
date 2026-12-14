@@ -142,7 +142,8 @@ export function validateLayout(rawProgram: string, store: ResultStore): LayoutVa
         if (DIGIT.test(stripPlaceholders(text))) {
             push(
                 'digits-in-text',
-                `${where} contains digits (${JSON.stringify(text.slice(0, 80))}): write every number as a {{placeholder}}, and never copy names with digits into text.`,
+                // The text is not quoted: it may be a scraped name copied by the composer (principle III).
+                `${where} contains digits: write every number as a {{placeholder}}, and never copy names with digits into text.`,
                 statementId,
             );
         }

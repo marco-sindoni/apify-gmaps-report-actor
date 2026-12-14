@@ -3,21 +3,12 @@ import { compose, validateLayout, type ComposeInput } from '../../src/compose/in
 import { createCatalog } from '../../src/modules/index.js';
 import { FakeLlm, selection, type Scripted } from './fake-llm.js';
 import { milano, newYork } from '../modules/helpers.js';
+import { BAD_LAYOUT, GOOD_LAYOUT } from './layouts.js';
 import type { AcceptedResult } from '../../src/data/types.js';
 
 const mi = milano();
 const ny = newYork();
 const silent = { info: () => undefined };
-
-/** A valid layout for a run named `leads`. */
-export const GOOD_LAYOUT = `root = Stack([head, kpi, table])
-head = CardHeader("Farmacie senza sito web")
-kpi = TextContent("{{leads.metrics.leadCount}} farmacie da contattare")
-q = Query("get_report_data", {key: "leads.all"}, [])
-table = Table([Col("Nome", q.name), Col("Punteggio", q.score)])`;
-
-export const BAD_LAYOUT = `root = Stack([head])
-head = CardHeader("Le 5 migliori farmacie")`;
 
 async function run(
     script: Scripted[],

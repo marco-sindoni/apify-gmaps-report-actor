@@ -146,15 +146,15 @@ description: "Task list for 004 – Composizione del report con LLM"
 
 ### Tests for User Story 5 ⚠️
 
-- [ ] T038 [P] [US5] Write budget and usage tests: always-invalid LLM → exactly 4 calls, default + fallback; `error` outcome skips the correction of that step; oversized select input reduced to 20 then 10 categories, oversized layout input reduced to top-K 5 then 3, then `skipped-too-large` with note `input-too-large` and no call; every sent request under its cap by `estimateTokens`; `LlmCall` fields and `LlmUsage` totals per `data-model.md` LlmCall (all fields) and LlmUsage; cost estimated from `pricing.ts` with `costEstimated: true` when the result has no cost (US5.1–US5.4, SC-004) in `test/compose/budget.test.ts`
-- [ ] T039 [P] [US5] Write OpenRouter client tests with a stubbed `fetch`: proxy URL `https://openrouter.apify.actor/api/v1/chat/completions` with `Bearer APIFY_TOKEN`; `OPENROUTER_API_KEY` switches to `https://openrouter.ai/api/v1`; body has `models: [primary, fallback]`, `max_tokens`, `usage: { include: true }`, `response_format` json_schema only when `jsonSchema` is given; maps 402 → `credit`, 5xx → `http`, abort → `timeout`, rejected fetch → `network`, no content → `empty`; reads `usage.prompt_tokens`, `usage.completion_tokens`, `usage.cost` and the responding `model` (research R2) in `test/compose/openrouter.test.ts`
+- [X] T038 [P] [US5] Write budget and usage tests: always-invalid LLM → exactly 4 calls, default + fallback; `error` outcome skips the correction of that step; oversized select input reduced to 20 then 10 categories, oversized layout input reduced to top-K 5 then 3, then `skipped-too-large` with note `input-too-large` and no call; every sent request under its cap by `estimateTokens`; `LlmCall` fields and `LlmUsage` totals per `data-model.md` LlmCall (all fields) and LlmUsage; cost estimated from `pricing.ts` with `costEstimated: true` when the result has no cost (US5.1–US5.4, SC-004) in `test/compose/budget.test.ts`
+- [X] T039 [P] [US5] Write OpenRouter client tests with a stubbed `fetch`: proxy URL `https://openrouter.apify.actor/api/v1/chat/completions` with `Bearer APIFY_TOKEN`; `OPENROUTER_API_KEY` switches to `https://openrouter.ai/api/v1`; body has `models: [primary, fallback]`, `max_tokens`, `usage: { include: true }`, `response_format` json_schema only when `jsonSchema` is given; maps 402 → `credit`, 5xx → `http`, abort → `timeout`, rejected fetch → `network`, no content → `empty`; reads `usage.prompt_tokens`, `usage.completion_tokens`, `usage.cost` and the responding `model` (research R2) in `test/compose/openrouter.test.ts`
 
 ### Implementation for User Story 5
 
-- [ ] T040 [P] [US5] Define primary and fallback models with prices per million tokens and `estimateCost(model, inputTokens, outputTokens)` (research R3) in `src/compose/llm/pricing.ts`
-- [ ] T041 [P] [US5] Implement `createOpenRouterClient(env)` with `fetch`, `AbortController` timeout and the error mapping of T039 in `src/compose/llm/openrouter.ts`
-- [ ] T042 [US5] Implement `CallBudget` (max 4 calls, records `LlmCall`, totals) and input reduction before sending (research R10) in `src/compose/budget.ts`, and route every call of `planRuns` and `compose` through it
-- [ ] T043 [US5] Log every call (`log.info('LLM call', …)` without question or scraped text) and the composition total, keeping `compose` testable without Apify (logger injected, default `apify` `log`) in `src/compose/compose.ts`
+- [X] T040 [P] [US5] Define primary and fallback models with prices per million tokens and `estimateCost(model, inputTokens, outputTokens)` (research R3) in `src/compose/llm/pricing.ts`
+- [X] T041 [P] [US5] Implement `createOpenRouterClient(env)` with `fetch`, `AbortController` timeout and the error mapping of T039 in `src/compose/llm/openrouter.ts`
+- [X] T042 [US5] Implement `CallBudget` (max 4 calls, records `LlmCall`, totals) and input reduction before sending (research R10) in `src/compose/budget.ts`, and route every call of `planRuns` and `compose` through it
+- [X] T043 [US5] Log every call (`log.info('LLM call', …)` without question or scraped text) and the composition total, keeping `compose` testable without Apify (logger injected, default `apify` `log`) in `src/compose/compose.ts`
 
 **Checkpoint**: costi limitati e tracciati; l'LLM vero è collegabile
 

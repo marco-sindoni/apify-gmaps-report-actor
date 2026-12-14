@@ -162,13 +162,13 @@ description: "Task list for 004 – Composizione del report con LLM"
 
 ## Phase 8: Polish & Cross-Cutting Concerns
 
-- [ ] T044 Wire `compose` into the pipeline in place of `runDefaultModules` (question from input, `createOpenRouterClient()`), log a summary (runs, origin, calls, tokens, cost) and keep the "report not implemented yet" warning for stages 7–8, in `src/main.ts`
-- [ ] T045 [P] Write the pipeline test: `main`-level flow on the New York fixture with the fake client (composition produced, no charge event, no output stored) and a 501-character question rejected before acquisition, in `test/compose/pipeline.test.ts`
-- [ ] T046 [P] Write the performance test: `compose` with the fake client on 1,000 places (fixtures repeated with unique ids) under 1 s (SC-006) in `test/compose/performance.test.ts`
-- [ ] T047 [P] Write the manual evaluation script with the 12 questions of quickstart.md, real client, printing runs, origin, tokens, cost and duration per question; not run in CI and not run without Marco's ok (research R12) in `scripts/compose-eval.ts`
-- [ ] T048 [P] Update docs: requirements A7 and A8 to "Fatto (spec 004)" and A1.2/A1.7 notes in `docs/requisiti.md`; layout and commands (`scripts/build-openui-spec.ts`) in `CLAUDE.md`; table and pending items in `docs/stato-progetto.md`
-- [ ] T049 Run `npm run check` and the quickstart scenarios, mark the tasks done and record any deviation at the end of this file
-- [ ] T050 Open the PR to `main` with `gh` (attribution lines, assignee and reviewer `marco-sindoni`), attach the review files in the thread; never merge without Marco's approval
+- [X] T044 Wire `compose` into the pipeline in place of `runDefaultModules` (question from input, `createOpenRouterClient()`), log a summary (runs, origin, calls, tokens, cost) and keep the "report not implemented yet" warning for stages 7–8, in `src/main.ts`
+- [X] T045 [P] Write the pipeline test: `main`-level flow on the New York fixture with the fake client (composition produced, no charge event, no output stored) and a 501-character question rejected before acquisition, in `test/compose/pipeline.test.ts`
+- [X] T046 [P] Write the performance test: `compose` with the fake client on 1,000 places (fixtures repeated with unique ids) under 1 s (SC-006) in `test/compose/performance.test.ts`
+- [X] T047 [P] Write the manual evaluation script with the 12 questions of quickstart.md, real client, printing runs, origin, tokens, cost and duration per question; not run in CI and not run without Marco's ok (research R12) in `scripts/compose-eval.ts`
+- [X] T048 [P] Update docs: requirements A7 and A8 to "Fatto (spec 004)" and A1.2/A1.7 notes in `docs/requisiti.md`; layout and commands (`scripts/build-openui-spec.ts`) in `CLAUDE.md`; table and pending items in `docs/stato-progetto.md`
+- [X] T049 Run `npm run check` and the quickstart scenarios, mark the tasks done and record any deviation at the end of this file
+- [X] T050 Open the PR to `main` with `gh` (attribution lines, assignee and reviewer `marco-sindoni`), attach the review files in the thread; never merge without Marco's approval
 
 ---
 
@@ -198,3 +198,27 @@ description: "Task list for 004 – Composizione del report con LLM"
 4. **Incremento 4**: US5 + Phase 8, cioè client vero, tetti, registrazione, pipeline, documenti, verifica e PR.
 
 Commit a fine fase, con `npm run check` verde a ogni commit.
+
+---
+
+## Deviazioni dall'implementazione (2026-12-14)
+
+Rispetto a piano, ricerca e task approvati. Verifica finale: `npm run check` verde (346 test), `npm run build` e `prettier --check` puliti; scenari del quickstart coperti dai test indicati. La prova reale (SC-005) non è stata lanciata.
+
+1. **Output strutturato non `strict`** (R4): lo schema della scelta ha `params` come oggetto libero, che la modalità `strict` rifiuta. Si invia `strict: false`; la risposta passa comunque da Zod e dai controlli del catalogo, quindi le garanzie non cambiano.
+2. **Pipeline in `src/pipeline.ts`** (T044): le fasi 1–6 sono uscite da `main.ts` in `runPipeline(input, { gateway, llm, logger })`, così il test di pipeline (T045) gira con gateway e LLM simulati. `main.ts` resta l'ingresso dell'actor e lascia l'avviso "report non ancora implementato" per le fasi 7–8.
+3. **Proprietà di testo in più** (R7, livello 5): oltre all'elenco della ricerca, `Col.data` e `Stack.children` sono trattate come liste di testo, perché accettano qualunque valore e una stringa letterale verrebbe mostrata così com'è. Il test della libreria controlla anche le proprietà senza tipo.
+4. **Il messaggio `digits-in-text` non cita il testo**: il test dei testi ostili (T036) ha mostrato che citarlo rimandava all'LLM, fuori da `untrusted`, un nome estratto copiato nell'impaginazione. Ora il messaggio dice dove (componente, proprietà, istruzione) e cosa è ammesso.
+5. **Nota `llm-unavailable`**: il testo dice "report o impaginazione standard", perché se cade una chiamata l'altro passo può comunque riuscire.
+6. **Limiti in più in `config.ts`**: `MAX_PROGRAM_CHARS` 8.000 (controllo di dimensione in caratteri accanto alle 80 istruzioni), `MAX_KEYS_IN_MESSAGE` 30 (dal data-model), `QUESTION_MAX_LENGTH` 500.
+7. **`catalog.declaration(id)`**: aggiunta compatibile al catalogo della 003, serve alla riserva e al contesto dell'impaginazione.
+8. **Contesto dell'impaginazione**: le impostazioni effettive arrivano all'LLM con ogni stringa come `{ untrusted }` (le categorie sono testo estratto); il prompt dei componenti sta nel messaggio di sistema e la domanda in un messaggio a parte, non dentro il JSON del contesto. Misurato: ≈ 7.600 token stimati con un'esecuzione, sotto i 16.000.
+9. **Origine della scelta**: `default` solo senza domanda; quando la domanda non si può usare (fuori catalogo, due risposte sbagliate, errore o ingresso troppo grande) l'origine è `fallback`, uno dei valori del data-model.
+10. **Client senza credenziali**: senza `APIFY_TOKEN` né `OPENROUTER_API_KEY` il client restituisce un errore `http` senza chiamare; la composizione prosegue con predefinita e riserva.
+11. **Script di prova reale**: parte solo con `--confirm-paid-run` e con le credenziali; accetta i numeri delle domande da eseguire.
+12. **Telemetria di OpenUI**: spenta anche in Dockerfile e CI (`DO_NOT_TRACK`, `OPENUI_TELEMETRY_DISABLED`) e nel parser a runtime.
+
+### Punti aperti per la 005
+
+- La validazione controlla che ogni `Query` usi una chiave esistente, non che i campi letti (`q.name`) esistano nelle righe: un campo sbagliato darebbe una colonna vuota. L'esempio del contratto usa `leads.reviews`, che non esiste (la colonna è `reviewsCount`). Si può aggiungere il controllo dei campi nella 005, insieme al renderer.
+- Le istruzioni non raggiungibili da `root` non vengono controllate (non vengono mostrate); le `Query` sì, sempre.

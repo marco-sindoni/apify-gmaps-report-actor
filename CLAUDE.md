@@ -19,10 +19,13 @@ Approval gates: Marco reviews and explicitly approves each artifact before the n
 - `npm test` — vitest, LLM always mocked, no network
 - `npm run start:dev` — run the actor locally (needs Apify CLI storage or `INPUT.json`)
 - `npm run build` — compile to `dist/`
+- `npx tsx scripts/build-openui-spec.ts` — regenerate `src/compose/openui/library.json` after changing the allowed OpenUI components (a test checks it is current); keep `DO_NOT_TRACK=1 OPENUI_TELEMETRY_DISABLED=1` set when installing or running OpenUI packages
+- `npx tsx scripts/compose-eval.ts --confirm-paid-run` — real-LLM evaluation of the composition; paid, run only with Marco's ok
 
 ## Layout
 
-- `src/main.ts` — pipeline entry (input → acquire → validate → normalize → analyze → compose → render → charge)
+- `src/main.ts` — actor entry; `src/pipeline.ts` runs stages 1–6 with injected gateway, LLM and logger (input → acquire → validate → normalize → analyze → compose; render and charge come later)
+- `src/compose/` — LLM composition (spec 004): module choice (`select/`), OpenUI layout and its validation (`layout/`), OpenRouter client (`llm/`), call budget
 - `src/input.ts` — actor input schema (mirrors `.actor/input_schema.json`)
 - `.actor/` — actor.json, input/output/dataset schemas
 - `test/fixtures/milano-ristoranti-farmacie.json` — real scraper output (100 places, Milan, Italian locale, 106 opening-hour formats)

@@ -2,7 +2,7 @@
 
 Documento di passaggio: chi riprende il lavoro (anche una nuova sessione di Claude) parte da qui, dopo `CLAUDE.md`.
 
-Ultimo aggiornamento: 2026-12-13
+Ultimo aggiornamento: 2026-12-14
 
 ## Il prodotto
 
@@ -22,6 +22,7 @@ Actor Apify "Google Maps Market Report": dai dati del Google Maps Scraper (compa
 - Fonte dati: Google Maps Scraper (compass); in modalità autonoma lanciato in inglese come run figlia, senza pagina di dettaglio, add-on né filtri a pagamento (spec 002; il filtro sulle chiuse costa il 20% e la 001 le esclude comunque). Modalità da ID di dataset nell'MVP.
 - Output: report HTML autosufficiente nel key-value store, riepilogo JSON per gli agenti, output schema per la console.
 - OpenUI adottato (spike in `docs/spikes/001-openui.md`): dati per riferimento con `Query("get_report_data", {key})`, libreria ridotta, bundle esbuild nostro.
+- Composizione (spec 004): due chiamate all'LLM (scelta dei moduli con output strutturato, impaginazione in OpenUI Lang), ciascuna con una correzione; poi scelta predefinita o impaginazione di riserva costruita dal codice. Al massimo quattro chiamate per run. Modelli `anthropic/claude-haiku-5.5` e riserva `deepseek/deepseek-v4.1-flash` tramite il proxy OpenRouter di Apify. A runtime solo `@openuidev/lang-core`; la libreria dei componenti è generata in `src/compose/openui/library.json`. Telemetria di OpenUI spenta (`DO_NOT_TRACK`, `OPENUI_TELEMETRY_DISABLED`).
 - Catalogo dei moduli (spec 003): moduli con impostazioni e risultati in Zod, descrizione per l'LLM senza dati estratti, risultati sotto chiavi stabili (`leads.all`, `leads.metrics.<nome>`). Modulo `leads`: punteggio 0–100, metà domanda (recensioni in scala logaritmica) e metà lacune (sito, scheda, voto basso, orari, telefono), catene −15; pesi in `src/modules/leads/config.ts`.
 - Moduli MVP: `leads`, `density`, `hours`, più il modulo generico. L'analisi della concorrenza sulle recensioni non è prioritaria: la offre già lo scraper di compass.
 
@@ -32,7 +33,7 @@ Actor Apify "Google Maps Market Report": dai dati del Google Maps Scraper (compa
 | 001 | Validazione e normalizzazione | Fatta, su `main` (PR 1) |
 | 002 | Acquisizione dati (modalità autonoma e da dataset) | Fatta, su `main` (PR 3) |
 | 003 | Catalogo moduli + modulo `leads` | Fatta, su `main` (PR 4) |
-| 004 | Composizione con LLM | Spec e piano approvati; task in revisione sul branch `004-llm-composition` |
+| 004 | Composizione con LLM | Implementata sul branch `004-llm-composition`; PR verso `main` in attesa di approvazione |
 | 005 | Rendering del report | Da fare |
 | 006 | Output e pipeline completa | Da fare |
 | 007 | Modulo `density` | Da fare |
@@ -44,7 +45,8 @@ Dopo il lancio: 011 registrazione domande, 012 modulo `quality`, 013 esportazion
 
 ## In sospeso
 
-- Approvazione dei task della 004, poi implementazione.
+- Revisione e merge della PR della 004.
+- Prova reale della composizione (SC-005): `npx tsx scripts/compose-eval.ts --confirm-paid-run`, a pagamento, solo con l'ok di Marco, al più tardi nella 006.
 - **Calcolo del prezzo di vendita** (richiesta di Marco, 2026-12-13): stabilire a quanto vendere il servizio partendo dai costi reali misurati di scraper, LLM e calcolo. Dati già raccolti: scraper 0,50 $ per 100 attività (prova della 002); LLM ≈ 0,0014 $ per report tipico e ≈ 0,0055 $ nel caso peggiore, ×10 per gli account Free (stima in `specs/004-llm-composition/research.md`, R3). Da completare con i costi di calcolo misurati e da fissare nella 010 (requisiti M1–M3).
 - Dati reali in inglese (fixture `test/fixtures/new-york-restaurants.json`, su `main` con la PR 2): nessun testo delle recensioni (il modulo sui temi delle recensioni non è eseguibile), lo stato compare sia come "New York" sia come "NY", il campo città contiene il quartiere o il distretto. Da tenere presente per la 007 (`density`).
-- Le PR si aprono con `gh` dalla macchina di Marco; il token dell'ambiente cloud usato all'inizio non lo permetteva.
+- Il lavoro si fa nell'ambiente cloud (richiesta di Marco, 2026-12-14); le PR si aprono da lì con `gh api`.

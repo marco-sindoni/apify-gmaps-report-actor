@@ -1,0 +1,180 @@
+import { describe, expect, it } from 'vitest';
+import { COMPOSE_CONFIG } from '../../src/compose/config.js';
+import { validateLayout } from '../../src/compose/layout/validate.js';
+import type { LayoutError } from '../../src/compose/types.js';
+import { createCatalog } from '../../src/modules/index.js';
+import { createResultStore } from '../../src/modules/store.js';
+import { milano } from '../modules/helpers.js';
+
+const catalog = createCatalog();
+const mi = milano();
+const store = createResultStore();
+catalog.run({ module: 'leads', params: { categories: ['Farmacia'], minReviews: 10 } }, mi.places, mi.quality, store);
+
+/** The example of contracts/compose.md. */
+export const CONTRACT_EXAMPLE = `root = Stack([header, kpis, table])
+header = CardHeader("Farmacie senza sito web", "Chi contattare per primo")
+m = Query("get_report_data", {key: "leads.metrics"}, {})
+kpis = Stack([k1, k2], "row", "m")
+k1 = Card([TextContent("Farmacie senza sito", "small"), TextContent("{{leads.metrics.leadCount}}", "large-heavy")])
+k2 = Card([TextContent("Attività analizzate", "small"), TextContent("{{leads.metrics.placesAnalyzed}}", "large-heavy")])
+leads = Query("get_report_data", {key: "leads.all"}, [])
+table = Card([CardHeader("Lead in ordine di priorità"), Table([Col("Attività", leads.name), Col("Punteggio", leads.score, "number"), Col("Recensioni", leads.reviews, "number")])])`;
+
+/** A one-card program around `body` (a TextContent argument or a full statement list). */
+const withText = (text: string) => `root = Stack([a])\na = TextContent(${text})`;
+
+function errors(program: string): LayoutError[] {
+    const result = validateLayout(program, store);
+    if (result.ok) throw new Error('expected errors');
+    return result.errors;
+}
+
+const codes = (program: string) => errors(program).map((e) => e.code);
+
+describe('validateLayout (FR-015, research R7)', () => {
+    it('accepts the contract example and lists data keys and placeholders (US2.1)', () => {
+        const result = validateLayout(CONTRACT_EXAMPLE, store);
+        expect(result).toEqual({
+            ok: true,
+            program: CONTRACT_EXAMPLE,
+            dataKeys: ['leads.all', 'leads.metrics'],
+            placeholders: ['leads.metrics.leadCount', 'leads.metrics.placesAnalyzed'],
+        });
+    });
+
+    it('removes a Markdown code fence', () => {
+        const result = validateLayout('```openui\n' + CONTRACT_EXAMPLE + '\n```', store);
+        expect(result.ok && result.program).toBe(CONTRACT_EXAMPLE);
+    });
+
+    it('accepts a numeric param as placeholder (US2.5)', () => {
+        expect(validateLayout(withText('"At least {{leads.params.minReviews}} reviews"'), store).ok).toBe(true);
+    });
+
+    it('truncated: an answer cut off', () => {
+        expect(codes('root = Stack([a])\na = TextContent("Leads found')).toContain('truncated');
+    });
+
+    it('parse-error: unknown component, with the allowed components', () => {
+        const [e] = errors('root = Stack([a])\na = Chart("x")');
+        expect(e).toMatchObject({ code: 'parse-error', statementId: 'a' });
+        expect(e?.message).toContain('Available components');
+    });
+
+    it('parse-error: missing required field, with the signature', () => {
+        const [e] = errors('root = Stack([a])\na = Card()');
+        expect(e).toMatchObject({ code: 'parse-error' });
+        expect(e?.message).toContain('signature: Card(');
+    });
+
+    it('unresolved-reference', () => {
+        expect(errors('root = Stack([a, b])\na = TextContent("Leads")')).toEqual([
+            expect.objectContaining({ code: 'unresolved-reference', message: expect.stringContaining('"b"') }),
+        ]);
+    });
+
+    it('missing-root', () => {
+        expect(codes('a = TextContent("Leads")')).toContain('missing-root');
+    });
+
+    it.each([
+        ['operator +', 'q.name + "x"', 'operator'],
+        ['ternary', 'q.name ? "a" : "b"', 'condition'],
+        ['@function', '@Count(q)', '@Count'],
+        ['$variable', '$v', '$v'],
+    ])('forbidden-expression: %s', (_name, expression, hint) => {
+        const program = `root = Stack([a])\nq = Query("get_report_data", {key: "leads.all"}, [])\na = TextContent(${expression})`;
+        const found = errors(program).filter((e) => e.code === 'forbidden-expression');
+        expect(found.length).toBeGreaterThan(0);
+        expect(found.map((e) => e.message).join(' ')).toContain(hint);
+    });
+
+    it('forbidden-expression: number literal (numbers come from data)', () => {
+        const program =
+            'root = Stack([a])\nq = Query("get_report_data", {key: "leads.byGap"}, [])\na = BarChart(q.label, [Series("Leads", [12, 3])])';
+        expect(errors(program).map((e) => e.code)).toEqual(['forbidden-expression', 'forbidden-expression']);
+        expect(errors(program)[0]?.message).toContain('number literals');
+    });
+
+    it('forbidden-expression: Query defaults with data values', () => {
+        const program =
+            'root = Stack([a])\nq = Query("get_report_data", {key: "leads.all"}, [{name: "x"}])\na = Table([Col("Name", q.name)])';
+        expect(codes(program)).toEqual(['forbidden-expression']);
+    });
+
+    it('invalid-query: another tool', () => {
+        const program =
+            'root = Stack([a])\nq = Query("fetch_url", {key: "leads.all"}, [])\na = Table([Col("Name", q.name)])';
+        expect(errors(program)).toEqual([
+            expect.objectContaining({ code: 'invalid-query', message: expect.stringContaining('get_report_data') }),
+        ]);
+    });
+
+    it('invalid-query: key that is not a literal', () => {
+        const program =
+            'root = Stack([a])\nk = Query("get_report_data", {key: "leads.notes"}, [])\nq = Query("get_report_data", {key: k.message}, [])\na = Table([Col("Name", q.name)])';
+        expect(codes(program)).toContain('invalid-query');
+    });
+
+    it('unknown-data-key: lists the available keys', () => {
+        const program =
+            'root = Stack([a])\nq = Query("get_report_data", {key: "leads.allz"}, [])\na = Table([Col("Name", q.name)])';
+        const [e] = errors(program);
+        expect(e?.code).toBe('unknown-data-key');
+        expect(e?.message).toContain('leads.all');
+        expect(e?.message).toContain('leads.metrics.leadCount');
+    });
+
+    it('unknown-placeholder: lists the allowed placeholders', () => {
+        const [e] = errors(withText('"{{leads.metrics.nope}} leads"'));
+        expect(e?.code).toBe('unknown-placeholder');
+        expect(e?.message).toContain('leads.metrics.leadCount');
+    });
+
+    it('non-numeric-placeholder: categories are not a number (US2.5)', () => {
+        expect(codes(withText('"Leads in {{leads.params.categories}}"'))).toEqual(['non-numeric-placeholder']);
+    });
+
+    it('digits-in-text: numbers written by the composer (SC-001)', () => {
+        const [e] = errors(withText('"40 attività su 100"'));
+        expect(e?.code).toBe('digits-in-text');
+        expect(e?.message).toContain('{{placeholder}}');
+    });
+
+    it('digits-in-text: any script and any free-text prop', () => {
+        expect(codes(withText('"٣ leads"'))).toEqual(['digits-in-text']);
+        expect(codes('root = Stack([a])\na = CardHeader("Top 5")')).toEqual(['digits-in-text']);
+        expect(
+            codes(
+                'root = Stack([a])\nq = Query("get_report_data", {key: "leads.all"}, [])\na = Table([Col("Top 5", q.name)])',
+            ),
+        ).toEqual(['digits-in-text']);
+    });
+
+    it('enum props are not text', () => {
+        expect(validateLayout('root = Stack([a], "column", "2xl")\na = TextContent("Leads")', store).ok).toBe(true);
+    });
+
+    it('too-large: more than MAX_STATEMENTS statements', () => {
+        const items = Array.from({ length: COMPOSE_CONFIG.MAX_STATEMENTS + 1 }, (_, i) => `t${'x'.repeat(i + 1)}`);
+        const program = [`root = Stack([${items.join(', ')}])`, ...items.map((id) => `${id} = Separator()`)].join('\n');
+        expect(codes(program)).toContain('too-large');
+    });
+
+    it('too-large: longer than MAX_PROGRAM_CHARS', () => {
+        const text = 'word '.repeat(COMPOSE_CONFIG.MAX_PROGRAM_CHARS / 4);
+        expect(codes(withText(JSON.stringify(text)))).toContain('too-large');
+    });
+
+    it('collects every error of one answer together (FR-016)', () => {
+        const program = [
+            'root = Stack([a, b, c])',
+            'a = TextContent("Top 5")',
+            'b = TextContent("{{leads.metrics.nope}}")',
+            'q = Query("get_report_data", {key: "leads.allz"}, [])',
+            'c = Table([Col("Name", q.name)])',
+        ].join('\n');
+        expect(new Set(codes(program))).toEqual(new Set(['digits-in-text', 'unknown-placeholder', 'unknown-data-key']));
+    });
+});

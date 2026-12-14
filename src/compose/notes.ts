@@ -9,7 +9,7 @@ const MESSAGES: Record<UserNoteCode, string> = {
     'module-unavailable': 'The analysis needed for the question cannot run on this dataset.',
     'selection-fallback': 'The question could not be turned into a valid analysis; the standard report is shown.',
     'layout-fallback': 'The custom layout could not be validated; a standard layout is shown.',
-    'llm-unavailable': 'The language model was not available; the standard report and layout are shown.',
+    'llm-unavailable': 'The language model was not available; the standard report or layout is shown.',
     'input-too-large': 'The request for the language model was too large; the standard report or layout is shown.',
 };
 

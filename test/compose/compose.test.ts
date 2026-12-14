@@ -1,0 +1,139 @@
+import { describe, expect, it } from 'vitest';
+import { compose, validateLayout, type ComposeInput } from '../../src/compose/index.js';
+import { createCatalog } from '../../src/modules/index.js';
+import { FakeLlm, selection, type Scripted } from './fake-llm.js';
+import { milano, newYork } from '../modules/helpers.js';
+import type { AcceptedResult } from '../../src/data/types.js';
+
+const mi = milano();
+const ny = newYork();
+const silent = { info: () => undefined };
+
+/** A valid layout for a run named `leads`. */
+export const GOOD_LAYOUT = `root = Stack([head, kpi, table])
+head = CardHeader("Farmacie senza sito web")
+kpi = TextContent("{{leads.metrics.leadCount}} farmacie da contattare")
+q = Query("get_report_data", {key: "leads.all"}, [])
+table = Table([Col("Nome", q.name), Col("Punteggio", q.score)])`;
+
+export const BAD_LAYOUT = `root = Stack([head])
+head = CardHeader("Le 5 migliori farmacie")`;
+
+async function run(
+    script: Scripted[],
+    question?: string,
+    data: AcceptedResult = mi,
+    extra: Partial<ComposeInput> = {},
+) {
+    const llm = new FakeLlm(script);
+    const composition = await compose({
+        ...(question === undefined ? {} : { question }),
+        places: data.places,
+        quality: data.quality,
+        llm,
+        logger: silent,
+        ...extra,
+    });
+    return { composition, llm };
+}
+
+const farmacie = selection([{ module: 'leads', params: { categories: ['Farmacia'], gaps: ['noWebsite'] } }], 'it');
+
+describe('compose (US2, contracts/compose.md)', () => {
+    it('question → select → layout accepted', async () => {
+        const { composition, llm } = await run([farmacie, GOOD_LAYOUT], 'farmacie senza sito web');
+        expect(llm.steps()).toEqual(['select', 'layout']);
+        expect(composition.origin).toEqual({ selection: 'llm', layout: 'llm' });
+        expect(composition.language).toBe('it');
+        expect(composition.runs.map((r) => r.runId)).toEqual(['leads']);
+        expect(composition.layout).toEqual({
+            program: GOOD_LAYOUT,
+            dataKeys: ['leads.all'],
+            placeholders: ['leads.metrics.leadCount'],
+        });
+        expect(composition.notes).toEqual([]);
+        expect(composition.usage.calls.map((c) => [c.step, c.attempt, c.outcome])).toEqual([
+            ['select', 1, 'accepted'],
+            ['layout', 1, 'accepted'],
+        ]);
+    });
+
+    it('sends the layout context: language, runs, data keys, placeholders and components', async () => {
+        const { llm } = await run([farmacie, GOOD_LAYOUT], 'farmacie senza sito web');
+        const request = llm.requests[1]!;
+        expect(request.step).toBe('layout');
+        expect(request.jsonSchema).toBeUndefined();
+        const [system, context, question] = request.messages;
+        expect(system?.content).toContain('get_report_data');
+        expect(system?.content).toContain('TextContent(');
+        const payload = JSON.parse(context!.content.slice(context!.content.indexOf('{')));
+        expect(payload.language).toBe('it');
+        expect(payload.runs[0]).toMatchObject({ runId: 'leads', module: 'leads', title: 'Lead priorities' });
+        expect(payload.runs[0].package.selection.length).toBeGreaterThan(0);
+        expect(payload.dataKeys).toContainEqual(
+            expect.objectContaining({ key: 'leads.all', type: 'table', columns: expect.arrayContaining(['name']) }),
+        );
+        expect(payload.placeholders).toContainEqual({ key: 'leads.metrics.leadCount', description: 'Leads found' });
+        expect(payload.placeholders).toContainEqual(expect.objectContaining({ key: 'leads.params.minReviews' }));
+        expect(question?.content).toContain('<user_question>"farmacie senza sito web"</user_question>');
+    });
+
+    it('corrects the layout once, sending back the answer and the errors', async () => {
+        const { composition, llm } = await run([farmacie, BAD_LAYOUT, GOOD_LAYOUT], 'farmacie senza sito web');
+        expect(composition.origin).toEqual({ selection: 'llm', layout: 'llm-corrected' });
+        const second = llm.requests[2]!.messages;
+        expect(second.at(-2)).toEqual({ role: 'assistant', content: BAD_LAYOUT });
+        expect(second.at(-1)?.content).toContain('digits');
+        expect(composition.usage.calls.map((c) => c.outcome)).toEqual(['accepted', 'rejected', 'accepted']);
+    });
+
+    it('falls back to the code layout after two wrong layouts (US2.4)', async () => {
+        const { composition, llm } = await run([farmacie, BAD_LAYOUT, BAD_LAYOUT], 'farmacie senza sito web');
+        expect(llm.requests).toHaveLength(3);
+        expect(composition.origin).toEqual({ selection: 'llm', layout: 'fallback' });
+        expect(composition.notes.map((n) => n.code)).toEqual(['layout-fallback']);
+        expect(composition.layout?.program).toContain('Lead priorities');
+    });
+
+    it.each([
+        ['accepted', [farmacie, GOOD_LAYOUT]],
+        ['corrected', [farmacie, BAD_LAYOUT, GOOD_LAYOUT]],
+        ['fallback', [farmacie, BAD_LAYOUT, BAD_LAYOUT]],
+        ['llm error', [farmacie, { error: 'http' }]],
+    ] as [string, Scripted[]][])(
+        'returns a layout that passes validateLayout on its store (%s)',
+        async (_n, script) => {
+            const { composition } = await run(script, 'farmacie senza sito web');
+            expect(composition.layout).toBeDefined();
+            const check = validateLayout(composition.layout!.program, composition.store);
+            expect(check).toEqual({ ok: true, ...composition.layout });
+        },
+    );
+
+    it('is deterministic with the same answers (contract guarantee 6)', async () => {
+        const strip = (c: Awaited<ReturnType<typeof compose>>) => ({
+            ...c,
+            store: c.store.keys().map((k) => [k, c.store.get(k)]),
+            usage: { ...c.usage, calls: c.usage.calls.map((x) => ({ ...x, durationMs: 0 })) },
+        });
+        const a = await run([farmacie, BAD_LAYOUT, GOOD_LAYOUT], 'farmacie senza sito web');
+        const b = await run([farmacie, BAD_LAYOUT, GOOD_LAYOUT], 'farmacie senza sito web');
+        expect(strip(a.composition)).toEqual(strip(b.composition));
+    });
+
+    it('works on the New York fixture with an English question', async () => {
+        const layout = GOOD_LAYOUT.replace('Farmacie senza sito web', 'Pizza places to call');
+        const { composition } = await run(
+            [selection([{ module: 'leads', params: { categories: ['pizza restaurant'] } }]), layout],
+            'pizza places without a website',
+            ny,
+        );
+        expect(composition.origin).toEqual({ selection: 'llm', layout: 'llm' });
+        expect(composition.runs[0]?.params).toMatchObject({ categories: ['Pizza restaurant'] });
+    });
+
+    it('uses the catalog it is given', async () => {
+        const { composition } = await run([farmacie, GOOD_LAYOUT], 'farmacie', mi, { catalog: createCatalog() });
+        expect(composition.origin.layout).toBe('llm');
+    });
+});

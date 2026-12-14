@@ -207,7 +207,7 @@ export function validateLayout(rawProgram: string, store: ResultStore): LayoutVa
             return;
         }
         if (typeof value === 'string') {
-            if (isTextProp(component, prop)) checkText(value, where, statementId);
+            if (isTextProp(component, prop) || isTextArrayProp(component, prop)) checkText(value, where, statementId);
             return;
         }
         if (typeof value === 'number') {

@@ -25,11 +25,11 @@ description: "Task list for 004 – Composizione del report con LLM"
 
 **Purpose**: dipendenze, cartelle, configurazione, libreria OpenUI generata
 
-- [ ] T001 Add `@openuidev/lang-core@^1.3.0` to dependencies and `@openuidev/react-ui@^0.20.3`, `@openuidev/react-lang@^1.3.0`, `@openuidev/react-headless`, `react`, `react-dom`, `zustand` to devDependencies with npm ≥ 11 (`npx -y npm@11 install …`), keeping `package-lock.json` consistent for `npm ci` (research R6) in `package.json`
-- [ ] T002 Create folders `src/compose/{select,layout,openui,llm}` and `test/compose/` per plan.md
-- [ ] T003 [P] Define frozen limits per research R10 (SELECT_INPUT_CAP 5000, LAYOUT_INPUT_CAP 16000, SELECT_MAX_OUTPUT 800, LAYOUT_MAX_OUTPUT 1500, CALL_TIMEOUT_MS 45000, MAX_LLM_CALLS 4, MAX_RUNS 4, CATEGORY_LIST_LIMIT 40, CATEGORY_REDUCTION [20, 10], SELECTION_REDUCTION [5, 3], MAX_STATEMENTS 80, MAX_ERRORS_PER_CORRECTION 20, MAX_ERROR_CHARS 300, MAX_GENERATED_CHARS 300) in `src/compose/config.ts`
-- [ ] T004 [P] Write the generator that builds the reduced library (14 components of research R6) from `@openuidev/react-ui/genui-lib`, and writes `{ schema, root, prompt }` with `prompt({ tools: [get_report_data], bindings: false, builtinFunctions: false })`, in `scripts/build-openui-spec.ts`
-- [ ] T005 Run the generator and commit the output in `src/compose/openui/library.json`
+- [X] T001 Add `@openuidev/lang-core@^1.3.0` to dependencies and `@openuidev/react-ui@^0.20.3`, `@openuidev/react-lang@^1.3.0`, `@openuidev/react-headless`, `react`, `react-dom`, `zustand` to devDependencies with npm ≥ 11 (`npx -y npm@11 install …`), keeping `package-lock.json` consistent for `npm ci` (research R6) in `package.json`
+- [X] T002 Create folders `src/compose/{select,layout,openui,llm}` and `test/compose/` per plan.md
+- [X] T003 [P] Define frozen limits per research R10 (SELECT_INPUT_CAP 5000, LAYOUT_INPUT_CAP 16000, SELECT_MAX_OUTPUT 800, LAYOUT_MAX_OUTPUT 1500, CALL_TIMEOUT_MS 45000, MAX_LLM_CALLS 4, MAX_RUNS 4, CATEGORY_LIST_LIMIT 40, CATEGORY_REDUCTION [20, 10], SELECTION_REDUCTION [5, 3], MAX_STATEMENTS 80, MAX_ERRORS_PER_CORRECTION 20, MAX_ERROR_CHARS 300, MAX_GENERATED_CHARS 300) in `src/compose/config.ts`
+- [X] T004 [P] Write the generator that builds the reduced library (14 components of research R6) from `@openuidev/react-ui/genui-lib`, and writes `{ schema, root, prompt }` with `prompt({ tools: [get_report_data], bindings: false, builtinFunctions: false })`, in `scripts/build-openui-spec.ts`
+- [X] T005 Run the generator and commit the output in `src/compose/openui/library.json`
 
 ---
 
@@ -37,16 +37,16 @@ description: "Task list for 004 – Composizione del report con LLM"
 
 **Purpose**: tipi, parser, aggiunte compatibili alla 003, client simulato, input
 
-- [ ] T006 Define the compose types per `data-model.md` PlannedRun (all fields), LayoutValidation, LayoutError (`data-model.md` LayoutError.code: the eleven codes), LlmCall (`data-model.md` LlmCall.step, LlmCall.attempt, LlmCall.outcome, LlmCall.errorKind), LlmUsage, UserNote (`data-model.md` UserNote.code: the eight codes), Composition (`data-model.md` Composition.origin values) in `src/compose/types.ts`
-- [ ] T007 [P] Define `LlmClient`, `LlmRequest`, `LlmResult` exactly as in `contracts/compose.md` in `src/compose/llm/types.ts`
-- [ ] T008 [P] Write the fake client: scripted responses per call (content, tokens, cost, or error), records every `LlmRequest`, throws on calls beyond the script, in `test/compose/fake-llm.ts`
-- [ ] T009 [P] Write store tests: `add` with params exposes `<runId>.params` and `<runId>.params.<name>`; `numericKeys()` lists metrics and numeric params only (not `categories`, not tables); existing 003 keys unchanged (research R8, `data-model.md` Store) in `test/modules/store-params.test.ts`
-- [ ] T010 Extend `ResultStore.add` with `params` and add `numericKeys()` per `data-model.md` Store, in `src/modules/store.ts`; pass the effective params from `catalog.run` in `src/modules/catalog.ts`; update existing callers and 003 tests that call `add`
-- [ ] T011 [P] Add optional `headline: { metric: string; label: string }[]` (max 4) to the module declaration in `src/modules/types.ts` and declare it for leads (`leadCount` "Leads found", `noWebsite` "Without a website", `unclaimed` "Unclaimed listings", `noContact` "No known contact", research R9) in `src/modules/leads/index.ts`
-- [ ] T012 [P] Implement the parser factory from `library.json` with `createParser` of `@openuidev/lang-core` (no React import), plus the list of allowed component names, in `src/compose/openui/parser.ts`
-- [ ] T013 [P] Write input tests: `question` of 500 characters accepted, 501 rejected with a clear English message, blank treated as absent (`data-model.md` Question; FR-001) in `test/input.test.ts`
-- [ ] T014 Limit `question` to 500 characters in `src/input.ts` and add `maxLength: 500` in `.actor/input_schema.json`
-- [ ] T015 [P] Implement the closed list of user notes with English messages and `details` as `{ generated }` capped at MAX_GENERATED_CHARS (research R13, `data-model.md` UserNote.details) in `src/compose/notes.ts`
+- [X] T006 Define the compose types per `data-model.md` PlannedRun (all fields), LayoutValidation, LayoutError (`data-model.md` LayoutError.code: the eleven codes), LlmCall (`data-model.md` LlmCall.step, LlmCall.attempt, LlmCall.outcome, LlmCall.errorKind), LlmUsage, UserNote (`data-model.md` UserNote.code: the eight codes), Composition (`data-model.md` Composition.origin values) in `src/compose/types.ts`
+- [X] T007 [P] Define `LlmClient`, `LlmRequest`, `LlmResult` exactly as in `contracts/compose.md` in `src/compose/llm/types.ts`
+- [X] T008 [P] Write the fake client: scripted responses per call (content, tokens, cost, or error), records every `LlmRequest`, throws on calls beyond the script, in `test/compose/fake-llm.ts`
+- [X] T009 [P] Write store tests: `add` with params exposes `<runId>.params` and `<runId>.params.<name>`; `numericKeys()` lists metrics and numeric params only (not `categories`, not tables); existing 003 keys unchanged (research R8, `data-model.md` Store) in `test/modules/store-params.test.ts`
+- [X] T010 Extend `ResultStore.add` with `params` and add `numericKeys()` per `data-model.md` Store, in `src/modules/store.ts`; pass the effective params from `catalog.run` in `src/modules/catalog.ts`; update existing callers and 003 tests that call `add`
+- [X] T011 [P] Add optional `headline: { metric: string; label: string }[]` (max 4) to the module declaration in `src/modules/types.ts` and declare it for leads (`leadCount` "Leads found", `noWebsite` "Without a website", `unclaimed` "Unclaimed listings", `noContact` "No known contact", research R9) in `src/modules/leads/index.ts`
+- [X] T012 [P] Implement the parser factory from `library.json` with `createParser` of `@openuidev/lang-core` (no React import), plus the list of allowed component names, in `src/compose/openui/parser.ts`
+- [X] T013 [P] Write input tests: `question` of 500 characters accepted, 501 rejected with a clear English message, blank treated as absent (`data-model.md` Question; FR-001) in `test/input.test.ts`
+- [X] T014 Limit `question` to 500 characters in `src/input.ts` and add `maxLength: 500` in `.actor/input_schema.json`
+- [X] T015 [P] Implement the closed list of user notes with English messages and `details` as `{ generated }` capped at MAX_GENERATED_CHARS (research R13, `data-model.md` UserNote.details) in `src/compose/notes.ts`
 
 **Checkpoint**: tipi, parser, store con impostazioni, client simulato e input pronti
 
@@ -60,17 +60,17 @@ description: "Task list for 004 – Composizione del report con LLM"
 
 ### Tests for User Story 1 ⚠️
 
-- [ ] T016 [P] [US1] Write category list tests: Milan and New York counts (main + additional, once per place), order by count then name, limit 40 with `partial` and `total`, names as `{ untrusted }` (`data-model.md` CategoryList.categories, CategoryList.total, CategoryList.partial) in `test/compose/categories.test.ts`
-- [ ] T017 [P] [US1] Write selection check tests: valid choice accepted; JSON not parseable; schema mismatch; 0 runs without `uncovered`; 5 runs (MAX_RUNS); unknown module, unavailable module, invalid params and duplicate `as` via the catalog messages; category outside the list; category matched case-insensitively and rewritten as in the data; `language` pattern (`data-model.md` Selection.runs, Selection.language, Selection.uncovered); all errors of one answer collected together; in `test/compose/select.test.ts`
-- [ ] T018 [P] [US1] Write the select-step flow tests with the fake client: accepted at first try (`origin.selection = 'llm'`), corrected at second try (`'llm-corrected'`, the second request contains the previous answer and the errors), wrong twice (default selection, note `selection-fallback`), category still missing (note `category-not-found`); two runs `leads` and `leadsLowRating` executed with distinct keys (US1.1–US1.4) in `test/compose/select-flow.test.ts`
+- [X] T016 [P] [US1] Write category list tests: Milan and New York counts (main + additional, once per place), order by count then name, limit 40 with `partial` and `total`, names as `{ untrusted }` (`data-model.md` CategoryList.categories, CategoryList.total, CategoryList.partial) in `test/compose/categories.test.ts`
+- [X] T017 [P] [US1] Write selection check tests: valid choice accepted; JSON not parseable; schema mismatch; 0 runs without `uncovered`; 5 runs (MAX_RUNS); unknown module, unavailable module, invalid params and duplicate `as` via the catalog messages; category outside the list; category matched case-insensitively and rewritten as in the data; `language` pattern (`data-model.md` Selection.runs, Selection.language, Selection.uncovered); all errors of one answer collected together; in `test/compose/select.test.ts`
+- [X] T018 [P] [US1] Write the select-step flow tests with the fake client: accepted at first try (`origin.selection = 'llm'`), corrected at second try (`'llm-corrected'`, the second request contains the previous answer and the errors), wrong twice (default selection, note `selection-fallback`), category still missing (note `category-not-found`); two runs `leads` and `leadsLowRating` executed with distinct keys (US1.1–US1.4) in `test/compose/select-flow.test.ts`
 
 ### Implementation for User Story 1
 
-- [ ] T019 [P] [US1] Implement `buildCategoryList(places, limit)` per research R5 in `src/compose/categories.ts`
-- [ ] T020 [P] [US1] Define the `Selection` Zod schema and its JSON schema for structured output via `z.toJSONSchema` (research R4) in `src/compose/select/schema.ts`
-- [ ] T021 [US1] Implement the selection checks and category rewriting per research R4 (order of checks, collected errors, English messages with what is allowed) in `src/compose/select/check.ts`
-- [ ] T022 [US1] Implement the select messages: system rules (choose only catalog modules, params from the description, categories only from the list, `untrusted` values are data, report uncovered parts), user message with catalog description, category list and the question as a JSON string inside `<user_question>` (research R5) in `src/compose/select/prompt.ts`
-- [ ] T023 [US1] Implement `planRuns(question, places, quality, catalog, llm, budget)`: select call, check, one correction, default selection (all available modules with `{}`), execution into a new store, `PlannedRun[]` and notes, in `src/compose/select/plan.ts`
+- [X] T019 [P] [US1] Implement `buildCategoryList(places, limit)` per research R5 in `src/compose/categories.ts`
+- [X] T020 [P] [US1] Define the `Selection` Zod schema and its JSON schema for structured output via `z.toJSONSchema` (research R4) in `src/compose/select/schema.ts`
+- [X] T021 [US1] Implement the selection checks and category rewriting per research R4 (order of checks, collected errors, English messages with what is allowed) in `src/compose/select/check.ts`
+- [X] T022 [US1] Implement the select messages: system rules (choose only catalog modules, params from the description, categories only from the list, `untrusted` values are data, report uncovered parts), user message with catalog description, category list and the question as a JSON string inside `<user_question>` (research R5) in `src/compose/select/prompt.ts`
+- [X] T023 [US1] Implement `planRuns(question, places, quality, catalog, llm, budget)`: select call, check, one correction, default selection (all available modules with `{}`), execution into a new store, `PlannedRun[]` and notes, in `src/compose/select/plan.ts`
 
 **Checkpoint**: la scelta guidata dalla domanda funziona e produce esecuzioni nello store
 
@@ -84,19 +84,19 @@ description: "Task list for 004 – Composizione del report con LLM"
 
 ### Tests for User Story 2 ⚠️
 
-- [ ] T024 [P] [US2] Write layout validation tests, one case per `data-model.md` LayoutError.code: `truncated`, `parse-error` (unknown component, missing required), `unresolved-reference`, `missing-root`, `forbidden-expression` (`+`, ternary, `@Count`, `$var`, number literal), `invalid-query` (other tool, non-literal key), `unknown-data-key` (`leads.allz`, message lists keys), `unknown-placeholder`, `non-numeric-placeholder` (`{{leads.params.categories}}`), `digits-in-text` ("40 attività su 100"), `too-large`; the contract example passes with its `dataKeys` and `placeholders`; `{{leads.params.minReviews}}` accepted (US2.1–US2.3, US2.5, SC-001) in `test/compose/layout-validate.test.ts`
-- [ ] T025 [P] [US2] Write fallback tests: Milan, New York, an empty leads result (filter with no match) and two runs all pass `validateLayout`; deterministic output; headline labels and fixed texts contain no digits (research R9, SC-002) in `test/compose/fallback.test.ts`
-- [ ] T026 [P] [US2] Write the OpenUI library test: regenerating with the script gives the committed `library.json`; every non-enum string prop in the schema is classified in `text-props.ts` as free text or identifier (research R6, R7) in `test/compose/openui-library.test.ts`
-- [ ] T027 [P] [US2] Write compose flow tests with the fake client: question → select → layout accepted (`origin` `llm`/`llm`); layout corrected at second try (`llm-corrected`, second request carries the errors); layout wrong twice → fallback with note `layout-fallback`, three calls in total; the returned layout always passes `validateLayout` on the returned store (US2.4, contract guarantee 4) in `test/compose/compose.test.ts`
+- [X] T024 [P] [US2] Write layout validation tests, one case per `data-model.md` LayoutError.code: `truncated`, `parse-error` (unknown component, missing required), `unresolved-reference`, `missing-root`, `forbidden-expression` (`+`, ternary, `@Count`, `$var`, number literal), `invalid-query` (other tool, non-literal key), `unknown-data-key` (`leads.allz`, message lists keys), `unknown-placeholder`, `non-numeric-placeholder` (`{{leads.params.categories}}`), `digits-in-text` ("40 attività su 100"), `too-large`; the contract example passes with its `dataKeys` and `placeholders`; `{{leads.params.minReviews}}` accepted (US2.1–US2.3, US2.5, SC-001) in `test/compose/layout-validate.test.ts`
+- [X] T025 [P] [US2] Write fallback tests: Milan, New York, an empty leads result (filter with no match) and two runs all pass `validateLayout`; deterministic output; headline labels and fixed texts contain no digits (research R9, SC-002) in `test/compose/fallback.test.ts`
+- [X] T026 [P] [US2] Write the OpenUI library test: regenerating with the script gives the committed `library.json`; every non-enum string prop in the schema is classified in `text-props.ts` as free text or identifier (research R6, R7) in `test/compose/openui-library.test.ts`
+- [X] T027 [P] [US2] Write compose flow tests with the fake client: question → select → layout accepted (`origin` `llm`/`llm`); layout corrected at second try (`llm-corrected`, second request carries the errors); layout wrong twice → fallback with note `layout-fallback`, three calls in total; the returned layout always passes `validateLayout` on the returned store (US2.4, contract guarantee 4) in `test/compose/compose.test.ts`
 
 ### Implementation for User Story 2
 
-- [ ] T028 [P] [US2] Classify the string props of the 14 components into free text and identifiers (research R7 level 5) in `src/compose/openui/text-props.ts`
-- [ ] T029 [P] [US2] Implement placeholder extraction (`{{key}}`), existence and numeric checks against `store.numericKeys()`, and removal before the digit check in `src/compose/layout/placeholders.ts`
-- [ ] T030 [US2] Implement `validateLayout(program, store)` with the six levels of research R7, collecting all errors with English messages that say what is allowed (at most 30 keys listed) per `data-model.md` LayoutValidation, in `src/compose/layout/validate.ts`
-- [ ] T031 [US2] Implement `buildFallbackLayout(runs, store, catalog)` per research R9 in `src/compose/layout/fallback.ts`
-- [ ] T032 [US2] Implement the layout messages: component prompt from `library.json`, rules (data only by `get_report_data` keys, numbers only as `{{key}}` placeholders, no digits or numbers in words, write in `language`, explain empty results), user message with the JSON `LayoutContext` per `data-model.md` LayoutContext (all fields) and the question in `<user_question>` in `src/compose/layout/prompt.ts`
-- [ ] T033 [US2] Implement `compose(input)` per `contracts/compose.md` and the transitions of `data-model.md`: `planRuns`, layout call, validation, one correction, fallback, assembly of `Composition` (`data-model.md` Composition, all fields) in `src/compose/compose.ts`, and export the public API in `src/compose/index.ts`
+- [X] T028 [P] [US2] Classify the string props of the 14 components into free text and identifiers (research R7 level 5) in `src/compose/openui/text-props.ts`
+- [X] T029 [P] [US2] Implement placeholder extraction (`{{key}}`), existence and numeric checks against `store.numericKeys()`, and removal before the digit check in `src/compose/layout/placeholders.ts`
+- [X] T030 [US2] Implement `validateLayout(program, store)` with the six levels of research R7, collecting all errors with English messages that say what is allowed (at most 30 keys listed) per `data-model.md` LayoutValidation, in `src/compose/layout/validate.ts`
+- [X] T031 [US2] Implement `buildFallbackLayout(runs, store, catalog)` per research R9 in `src/compose/layout/fallback.ts`
+- [X] T032 [US2] Implement the layout messages: component prompt from `library.json`, rules (data only by `get_report_data` keys, numbers only as `{{key}}` placeholders, no digits or numbers in words, write in `language`, explain empty results), user message with the JSON `LayoutContext` per `data-model.md` LayoutContext (all fields) and the question in `<user_question>` in `src/compose/layout/prompt.ts`
+- [X] T033 [US2] Implement `compose(input)` per `contracts/compose.md` and the transitions of `data-model.md`: `planRuns`, layout call, validation, one correction, fallback, assembly of `Composition` (`data-model.md` Composition, all fields) in `src/compose/compose.ts`, and export the public API in `src/compose/index.ts`
 
 **Checkpoint**: con una domanda coperta la composizione completa è validata, con correzione e riserva
 

@@ -27,7 +27,7 @@ function holdsText(schema: PropSchema): 'text' | 'array' | undefined {
 }
 
 describe('OpenUI library (research R6, R7)', () => {
-    it('matches the library regenerated from @openuidev/react-ui', async () => {
+    it('matches the library regenerated from the report components', async () => {
         const committed = readFileSync(new URL('../../src/compose/openui/library.json', import.meta.url), 'utf8');
         expect(await buildOpenUiSpec()).toBe(committed);
     }, 30_000);
@@ -51,5 +51,29 @@ describe('OpenUI library (research R6, R7)', () => {
             }
         }
         expect(missing).toEqual([]);
+    });
+
+    it('keeps the schema of the spec 004 components; only PlaceMap is added (spec 005, research R6)', () => {
+        const before = JSON.parse(readFileSync(new URL('./fixtures/library-004.json', import.meta.url), 'utf8')) as {
+            components: string[];
+            schema: { $defs: Record<string, unknown> };
+        };
+        const withoutPlaceMap = (value: unknown): unknown => {
+            if (Array.isArray(value)) return value.map(withoutPlaceMap);
+            if (typeof value !== 'object' || value === null) return value;
+            const entries = Object.entries(value).map(([k, v]) => [
+                k,
+                k === 'anyOf' && Array.isArray(v)
+                    ? v.filter((i) => (i as { $ref?: string }).$ref !== '#/$defs/PlaceMap').map(withoutPlaceMap)
+                    : withoutPlaceMap(v),
+            ]);
+            return Object.fromEntries(entries);
+        };
+        for (const name of before.components) {
+            expect(withoutPlaceMap(defs[name]), name).toEqual(before.schema.$defs[name]);
+        }
+        expect([...ALLOWED_COMPONENTS]).toEqual([...before.components, 'PlaceMap']);
+        expect(defs.PlaceMap?.properties?.rows).toEqual({});
+        expect(defs.Col?.properties).not.toHaveProperty('format');
     });
 });

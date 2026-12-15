@@ -35,9 +35,15 @@ export interface ModuleContext {
     profile: DatasetProfile;
 }
 
+/** How a number is shown in the report (spec 005, research R3). */
+export const NUMBER_FORMATS = ['count', 'rating', 'score', 'percent', 'decimal', 'coordinate'] as const;
+export type NumberFormat = (typeof NUMBER_FORMATS)[number];
+
 export interface ColumnDeclaration {
     name: string;
     description: string;
+    /** Numeric columns only; a column without format is shown as text. */
+    format?: NumberFormat;
 }
 
 export interface TableDeclaration {
@@ -49,6 +55,8 @@ export interface TableDeclaration {
 export interface MetricDeclaration {
     name: string;
     description: string;
+    /** Defaults to `decimal`. */
+    format?: NumberFormat;
 }
 
 export interface HeadlineMetric {

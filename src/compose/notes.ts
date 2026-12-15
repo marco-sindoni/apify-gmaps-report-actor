@@ -11,7 +11,14 @@ const MESSAGES: Record<UserNoteCode, string> = {
     'layout-fallback': 'The custom layout could not be validated; a standard layout is shown.',
     'llm-unavailable': 'The language model was not available; the standard report or layout is shown.',
     'input-too-large': 'The request for the language model was too large; the standard report or layout is shown.',
+    'render-fallback': 'The custom layout could not be displayed; a standard layout is shown.',
+    'map-basemap-unavailable': 'The street map could not be loaded; places are shown on a plain background.',
 };
+
+/** English base message of a note code (the page translates it, spec 005). */
+export function noteBaseMessage(code: UserNoteCode): string {
+    return MESSAGES[code];
+}
 
 const cap = (text: string, max: number) => (text.length > max ? `${text.slice(0, max - 1)}…` : text);
 

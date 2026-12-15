@@ -8,7 +8,7 @@ description: 'Task list for 005 – Rendering del report'
 
 **Prerequisites**: plan.md, spec.md, research.md, data-model.md, contracts/render.md, quickstart.md
 
-**Status**: Bozza
+**Status**: Approvati (2026-12-15)
 
 **Tests**: richiesti (costituzione, principio IV; FR-027). In ogni fase si scrivono prima i test, che devono fallire prima dell'implementazione. LLM, servizio di mappe e store del contatore sono sempre simulati; i test nel browser bloccano ogni richiesta. Nessuna rete, nessun costo.
 
@@ -25,12 +25,12 @@ description: 'Task list for 005 – Rendering del report'
 
 **Purpose**: dipendenze, cartelle, build del codice della pagina, test nel browser
 
-- [ ] T001 With npm ≥ 11 (`npx -y npm@11 install …`), add devDependencies `esbuild` and `playwright@1.63.0`, remove `@openuidev/react-ui`, `@openuidev/react-headless` and `zustand`, keep `package-lock.json` consistent for `npm ci`, with `DO_NOT_TRACK=1 OPENUI_TELEMETRY_DISABLED=1` set (research R1, R10, R11), in `package.json`
-- [ ] T002 Create folders `src/render/{map,browser/components}`, `test/render/{map,browser}` and `src/render/browser/tsconfig.json` (DOM, JSX react-jsx, ES2020); exclude `src/render/browser/` from `tsconfig.build.json` and include it in the typecheck (plan.md Structure Decision)
-- [ ] T003 [P] Write the browser bundle builder (esbuild, iife, minify, `NODE_ENV=production`, es2020, entry `src/render/browser/main.tsx`) writing `dist/report-app.js` and `dist/report-app.css`, and make `npm run build` run it before `tsc` (research R10), in `scripts/build-report-app.ts` and `package.json`
-- [ ] T004 [P] Add the Vitest browser project: `globalSetup` that builds the bundle once, `npm run test:browser`, and `check` running it; helper `openReport(html, { width })` that writes a temp file, opens it in Chromium with `page.route('**/*')` counting and aborting every request, and collects console errors and dialogs (research R11), in `vitest.config.ts`, `test/render/browser/helpers.ts`
-- [ ] T005 [P] Add `npx playwright install --with-deps chromium` and `npm run test:browser` to CI in `.github/workflows/ci.yml`; ignore `out/` in `.gitignore`
-- [ ] T006 [P] Add a lint rule forbidding `dangerouslySetInnerHTML` and `innerHTML` in `src/render/browser/` (research R5) in `eslint.config.js`
+- [X] T001 With npm ≥ 11 (`npx -y npm@11 install …`), add devDependencies `esbuild` and `playwright@1.63.0`, remove `@openuidev/react-ui`, `@openuidev/react-headless` and `zustand`, keep `package-lock.json` consistent for `npm ci`, with `DO_NOT_TRACK=1 OPENUI_TELEMETRY_DISABLED=1` set (research R1, R10, R11), in `package.json`
+- [X] T002 Create folders `src/render/{map,browser/components}`, `test/render/{map,browser}` and `src/render/browser/tsconfig.json` (DOM, JSX react-jsx, ES2020); exclude `src/render/browser/` from `tsconfig.build.json` and include it in the typecheck (plan.md Structure Decision)
+- [X] T003 [P] Write the browser bundle builder (esbuild, iife, minify, `NODE_ENV=production`, es2020, entry `src/render/browser/main.tsx`) writing `dist/report-app.js` and `dist/report-app.css`, and make `npm run build` run it before `tsc` (research R10), in `scripts/build-report-app.ts` and `package.json`
+- [X] T004 [P] Add the Vitest browser project: `globalSetup` that builds the bundle once, `npm run test:browser`, and `check` running it; helper `openReport(html, { width })` that writes a temp file, opens it in Chromium with `page.route('**/*')` counting and aborting every request, and collects console errors and dialogs (research R11), in `vitest.config.ts`, `test/render/browser/helpers.ts`
+- [X] T005 [P] Add `npx playwright install --with-deps chromium` and `npm run test:browser` to CI in `.github/workflows/ci.yml`; ignore `out/` in `.gitignore`
+- [X] T006 [P] Add a lint rule forbidding `dangerouslySetInnerHTML` and `innerHTML` in `src/render/browser/` (research R5) in `eslint.config.js`
 
 ---
 
@@ -38,18 +38,18 @@ description: 'Task list for 005 – Rendering del report'
 
 **Purpose**: tipi, formati, testi fissi, campi disponibili per chiave, libreria dei componenti e contratto con il compositore
 
-- [ ] T007 [P] Add `NumberFormat` (`data-model.md` NumberFormat) and optional `format` to `MetricDeclaration` and `ColumnDeclaration` in `src/modules/types.ts`; declare the formats for `leads` metrics and numeric columns as listed in `data-model.md` NumberFormat, in `src/modules/leads/index.ts`; extend the catalog description test so formats do not reach the composer prompt unless intended, in `test/modules/catalog.test.ts`
-- [ ] T008 [P] Define render types per `data-model.md` RunMetadata (all fields), ReportLocale, PreparedProgram, EmbeddedData, Basemap (`data-model.md` Basemap.kind, Basemap.reason values, max 24 tiles), MapConfig, MapUsage, RenderedReport (`data-model.md` RenderedReport.layoutOrigin) in `src/render/types.ts`
-- [ ] T009 [P] Add `render-fallback` and `map-basemap-unavailable` to `USER_NOTE_CODES` and `unknown-field` and `invalid-map` to `LAYOUT_ERROR_CODES` (`data-model.md` UserNoteCode, LayoutErrorCode) in `src/compose/types.ts`
-- [ ] T010 [P] Write format tests: each `NumberFormat` in `it-IT` and `en-US` (1250 → `1.250`/`1,250`; rating 4.25 → `4,3`/`4.3`; percent 0.37 → `37%`; coordinate five decimals), locale derivation per `data-model.md` ReportLocale (it, en, de, unknown tag), null/NaN → `—`, in `test/render/format.test.ts`
-- [ ] T011 Implement `formatNumber(value, format, numberLocale)` and `reportLocale(language)` shared by Node and the browser (no Node-only imports) in `src/render/format.ts`
-- [ ] T012 [P] Write texts tests: every key exists in `it` and `en`, no digits in fixed texts, note codes of `data-model.md` UserNoteCode all covered, in `test/render/texts.test.ts`
-- [ ] T013 Implement the closed list of fixed page texts and note messages in Italian and English (`data-model.md` Testi fissi) in `src/render/texts.ts`
-- [ ] T014 [P] Write fields tests: available fields per data key from the store and catalog (table → declared columns; aggregate → `key`, `label`, `count`; `<run>.metrics` → metric names; `<run>.notes` → `code`, `message`; `<run>.params` → param names) on the Milan fixture, in `test/compose/fields.test.ts`
-- [ ] T015 Implement `availableFields(key, store, catalog)` and `columnFormat(key, field, catalog)` in `src/compose/layout/fields.ts`
-- [ ] T016 Write the component library for the page with `createLibrary`/`defineComponent` of `@openuidev/react-lang`: the 14 components of research R1 with the same names, positional props, enums, required fields and descriptions as the current `library.json`, plus `PlaceMap(rows, caption?)` (contracts/render.md) and the render-only optional `Col.format`; components may be stubs rendering children/text at this stage, in `src/render/browser/library.ts`
-- [ ] T017 Switch the generator to the new library: composer schema and prompt without `Col.format`, with `PlaceMap`; regenerate `src/compose/openui/library.json`; update `ALLOWED_COMPONENTS` and text props (`PlaceMap.caption` is text) in `scripts/build-openui-spec.ts`, `src/compose/openui/text-props.ts`
-- [ ] T018 Update the library test: schema of the 14 existing components identical to the previous one (snapshot taken before T017), `PlaceMap` present, generated file current; existing compose tests still green, in `test/compose/openui-library.test.ts`
+- [X] T007 [P] Add `NumberFormat` (`data-model.md` NumberFormat) and optional `format` to `MetricDeclaration` and `ColumnDeclaration` in `src/modules/types.ts`; declare the formats for `leads` metrics and numeric columns as listed in `data-model.md` NumberFormat, in `src/modules/leads/index.ts`; extend the catalog description test so formats do not reach the composer prompt unless intended, in `test/modules/catalog.test.ts`
+- [X] T008 [P] Define render types per `data-model.md` RunMetadata (all fields), ReportLocale, PreparedProgram, EmbeddedData, Basemap (`data-model.md` Basemap.kind, Basemap.reason values, max 24 tiles), MapConfig, MapUsage, RenderedReport (`data-model.md` RenderedReport.layoutOrigin) in `src/render/types.ts`
+- [X] T009 [P] Add `render-fallback` and `map-basemap-unavailable` to `USER_NOTE_CODES` and `unknown-field` and `invalid-map` to `LAYOUT_ERROR_CODES` (`data-model.md` UserNoteCode, LayoutErrorCode) in `src/compose/types.ts`
+- [X] T010 [P] Write format tests: each `NumberFormat` in `it-IT` and `en-US` (1250 → `1.250`/`1,250`; rating 4.25 → `4,3`/`4.3`; percent 0.37 → `37%`; coordinate five decimals), locale derivation per `data-model.md` ReportLocale (it, en, de, unknown tag), null/NaN → `—`, in `test/render/format.test.ts`
+- [X] T011 Implement `formatNumber(value, format, numberLocale)` and `reportLocale(language)` shared by Node and the browser (no Node-only imports) in `src/render/format.ts`
+- [X] T012 [P] Write texts tests: every key exists in `it` and `en`, no digits in fixed texts, note codes of `data-model.md` UserNoteCode all covered, in `test/render/texts.test.ts`
+- [X] T013 Implement the closed list of fixed page texts and note messages in Italian and English (`data-model.md` Testi fissi) in `src/render/texts.ts`
+- [X] T014 [P] Write fields tests: available fields per data key from the store and catalog (table → declared columns; aggregate → `key`, `label`, `count`; `<run>.metrics` → metric names; `<run>.notes` → `code`, `message`; `<run>.params` → param names) on the Milan fixture, in `test/compose/fields.test.ts`
+- [X] T015 Implement `availableFields(key, store, catalog)` and `columnFormat(key, field, catalog)` in `src/compose/layout/fields.ts`
+- [X] T016 Write the component library for the page with `createLibrary`/`defineComponent` of `@openuidev/react-lang`: the 14 components of research R1 with the same names, positional props, enums, required fields and descriptions as the current `library.json`, plus `PlaceMap(rows, caption?)` (contracts/render.md) and the render-only optional `Col.format`; components may be stubs rendering children/text at this stage, in `src/render/browser/library.ts`
+- [X] T017 Switch the generator to the new library: composer schema and prompt without `Col.format`, with `PlaceMap`; regenerate `src/compose/openui/library.json`; update `ALLOWED_COMPONENTS` and text props (`PlaceMap.caption` is text) in `scripts/build-openui-spec.ts`, `src/compose/openui/text-props.ts`
+- [X] T018 Update the library test: schema of the 14 existing components identical to the previous one (snapshot taken before T017), `PlaceMap` present, generated file current; existing compose tests still green, in `test/compose/openui-library.test.ts`
 
 **Checkpoint**: formati, testi, campi per chiave e libreria nuova; il compositore della 004 funziona come prima
 

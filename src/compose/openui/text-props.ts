@@ -24,6 +24,7 @@ export const TEXT_PROPS: Readonly<
     PieChart: { textArrays: ['labels'] },
     Tabs: {},
     TabItem: { text: ['trigger'], identifiers: ['value'] },
+    PlaceMap: { text: ['caption'], textArrays: ['rows'] },
 });
 
 export function isTextProp(component: string, prop: string): boolean {

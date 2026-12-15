@@ -1,0 +1,99 @@
+import type { LayoutOrigin, UserNote } from '../compose/types.js';
+
+/** Data of the run shown in the page header (data-model.md RunMetadata). */
+export interface RunMetadata {
+    source: { kind: 'search'; terms: string[]; location: string } | { kind: 'dataset'; datasetId: string };
+    placeCount: number;
+    /** ISO date-time of the run: the only source of time, so rendering stays deterministic. */
+    generatedAt: string;
+}
+
+export type TextsLanguage = 'it' | 'en';
+
+/** data-model.md ReportLocale. */
+export interface ReportLocale {
+    language: string;
+    numberLocale: string;
+    texts: TextsLanguage;
+}
+
+/** data-model.md PreparedProgram. */
+export interface PreparedProgram {
+    program: string;
+    dataKeys: string[];
+    missingPlaceholders: string[];
+    prunedStatements: string[];
+    maps: { statementId: string; dataKey: string }[];
+}
+
+export type EmbeddedData = Record<string, unknown>;
+
+export const BASEMAP_NEUTRAL_REASONS = [
+    'disabled',
+    'not-configured',
+    'no-points',
+    'area-too-large',
+    'daily-cap',
+    'usage-unavailable',
+    'provider-error',
+] as const;
+export type BasemapNeutralReason = (typeof BASEMAP_NEUTRAL_REASONS)[number];
+
+/** Reasons that the reader is told about (data-model.md Basemap). */
+export const BASEMAP_NOTED_REASONS: ReadonlySet<BasemapNeutralReason> = new Set([
+    'provider-error',
+    'daily-cap',
+    'usage-unavailable',
+]);
+
+export interface BasemapTile {
+    x: number;
+    y: number;
+    dataUri: string;
+}
+
+/** data-model.md Basemap. */
+export type Basemap =
+    | {
+          kind: 'tiles';
+          zoom: number;
+          /** Global pixel of the top-left corner of the first tile at `zoom`. */
+          origin: { x: number; y: number };
+          /** Sorted by (x, y), at most MAP_MAX_TILES. */
+          tiles: BasemapTile[];
+          attribution: string;
+          credits: number;
+      }
+    | { kind: 'neutral'; reason: BasemapNeutralReason; credits: number };
+
+/** data-model.md MapConfig. */
+export interface MapConfig {
+    enabled: boolean;
+    apiKey?: string;
+    dailyCredits: number;
+    usageToken?: string;
+}
+
+/** data-model.md MapUsage. */
+export interface MapUsage {
+    credits: number;
+    runs: number;
+}
+
+/** contracts/render.md MapDeps. */
+export interface MapDeps {
+    config: MapConfig;
+    fetchTile(z: number, x: number, y: number, signal: AbortSignal): Promise<Uint8Array>;
+    usage: { reserve(day: string, credits: number, cap: number): Promise<boolean> };
+}
+
+/** data-model.md RenderedReport. */
+export interface RenderedReport {
+    html: string;
+    bytes: number;
+    layoutOrigin: LayoutOrigin | 'render-fallback';
+    locale: ReportLocale;
+    basemap: { kind: 'tiles' | 'neutral'; reason?: BasemapNeutralReason; credits: number };
+    notes: UserNote[];
+    warnings: string[];
+}

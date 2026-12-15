@@ -198,9 +198,9 @@ In testa alla pagina il lettore trova titolo, ricerca o dataset di origine, nume
 - **SC-003**: Il 100% dei numeri visibili nei testi della pagina corrisponde a un valore dei risultati, formattato secondo lingua e tipo; nessuna cifra scritta dall'LLM compare nella pagina.
 - **SC-004**: Il documento pesa meno di 2 MB con 100 attività e meno di 5 MB con 2.000.
 - **SC-005**: La generazione del documento richiede meno di 2 secondi con 2.000 attività, e la pagina diventa leggibile in meno di 3 secondi su un computer portatile comune.
-- **SC-008**: Con lo sfondo della mappa, il documento resta entro i pesi di SC-004, e con il servizio di mappe in errore la run produce comunque il report con la mappa su sfondo neutro.
 - **SC-006**: A larghezza da telefono (360 px) e da desktop (1.280 px) nessun contenuto esce dalla pagina e ogni grafico è leggibile senza scorrimento interno.
 - **SC-007**: Il 100% delle impaginazioni di prova che leggono campi inesistenti viene intercettato dalla validazione.
+- **SC-008**: Con lo sfondo della mappa, il documento resta entro i pesi di SC-004, e con il servizio di mappe in errore la run produce comunque il report con la mappa su sfondo neutro.
 
 ## Assumptions
 

@@ -11,9 +11,18 @@ export default tseslint.config(
         rules: {
             'no-restricted-syntax': [
                 'error',
-                { selector: "JSXAttribute[name.name='dangerouslySetInnerHTML']", message: 'Raw HTML is forbidden in the report page.' },
-                { selector: "MemberExpression[property.name=/^(innerHTML|outerHTML)$/]", message: 'Raw HTML is forbidden in the report page.' },
-                { selector: "CallExpression[callee.property.name='insertAdjacentHTML']", message: 'Raw HTML is forbidden in the report page.' },
+                {
+                    selector: "JSXAttribute[name.name='dangerouslySetInnerHTML']",
+                    message: 'Raw HTML is forbidden in the report page.',
+                },
+                {
+                    selector: 'MemberExpression[property.name=/^(innerHTML|outerHTML)$/]',
+                    message: 'Raw HTML is forbidden in the report page.',
+                },
+                {
+                    selector: "CallExpression[callee.property.name='insertAdjacentHTML']",
+                    message: 'Raw HTML is forbidden in the report page.',
+                },
             ],
         },
     },

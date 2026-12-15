@@ -123,59 +123,29 @@
           },
           "variant": {
             "type": "string",
-            "enum": [
-              "card",
-              "sunk",
-              "clear"
-            ]
+            "enum": ["card", "sunk", "clear"]
           },
           "direction": {
             "type": "string",
-            "enum": [
-              "row",
-              "column"
-            ]
+            "enum": ["row", "column"]
           },
           "gap": {
             "type": "string",
-            "enum": [
-              "none",
-              "xs",
-              "s",
-              "m",
-              "l",
-              "xl",
-              "2xl"
-            ]
+            "enum": ["none", "xs", "s", "m", "l", "xl", "2xl"]
           },
           "align": {
             "type": "string",
-            "enum": [
-              "start",
-              "center",
-              "end",
-              "stretch",
-              "baseline"
-            ]
+            "enum": ["start", "center", "end", "stretch", "baseline"]
           },
           "justify": {
             "type": "string",
-            "enum": [
-              "start",
-              "center",
-              "end",
-              "between",
-              "around",
-              "evenly"
-            ]
+            "enum": ["start", "center", "end", "between", "around", "evenly"]
           },
           "wrap": {
             "type": "boolean"
           }
         },
-        "required": [
-          "children"
-        ],
+        "required": ["children"],
         "additionalProperties": false,
         "description": "Styled container. variant: \"card\" (default, elevated) | \"sunk\" (recessed) | \"clear\" (transparent). Always full width. Accepts all Stack flex params (default: direction \"column\"). Cards flex to share space in row/wrap layouts."
       },
@@ -187,18 +157,10 @@
           },
           "size": {
             "type": "string",
-            "enum": [
-              "small",
-              "default",
-              "large",
-              "small-heavy",
-              "large-heavy"
-            ]
+            "enum": ["small", "default", "large", "small-heavy", "large-heavy"]
           }
         },
-        "required": [
-          "text"
-        ],
+        "required": ["text"],
         "additionalProperties": false,
         "description": "Text block. Supports markdown. Optional size: \"small\" | \"default\" | \"large\" | \"small-heavy\" | \"large-heavy\"."
       },
@@ -220,13 +182,7 @@
         "properties": {
           "variant": {
             "type": "string",
-            "enum": [
-              "info",
-              "warning",
-              "error",
-              "success",
-              "neutral"
-            ]
+            "enum": ["info", "warning", "error", "success", "neutral"]
           },
           "title": {
             "type": "string"
@@ -238,11 +194,7 @@
             "type": "boolean"
           }
         },
-        "required": [
-          "variant",
-          "title",
-          "description"
-        ],
+        "required": ["variant", "title", "description"],
         "additionalProperties": false,
         "description": "Callout banner. Optional visible is a reactive $boolean — auto-dismisses after 3s by setting $visible to false."
       },
@@ -251,10 +203,7 @@
         "properties": {
           "orientation": {
             "type": "string",
-            "enum": [
-              "horizontal",
-              "vertical"
-            ]
+            "enum": ["horizontal", "vertical"]
           },
           "decorative": {
             "type": "boolean"
@@ -280,10 +229,7 @@
           },
           "variant": {
             "type": "string",
-            "enum": [
-              "grouped",
-              "stacked"
-            ]
+            "enum": ["grouped", "stacked"]
           },
           "xLabel": {
             "type": "string"
@@ -292,10 +238,7 @@
             "type": "string"
           }
         },
-        "required": [
-          "labels",
-          "series"
-        ],
+        "required": ["labels", "series"],
         "additionalProperties": false,
         "description": "Horizontal bars; prefer when category labels are long or for ranked lists"
       },
@@ -308,17 +251,11 @@
           "values": {
             "type": "array",
             "items": {
-              "type": [
-                "number",
-                "null"
-              ]
+              "type": ["number", "null"]
             }
           }
         },
-        "required": [
-          "category",
-          "values"
-        ],
+        "required": ["category", "values"],
         "additionalProperties": false,
         "description": "One data series; use null for a missing value"
       },
@@ -339,23 +276,14 @@
           },
           "variant": {
             "type": "string",
-            "enum": [
-              "pie",
-              "donut"
-            ]
+            "enum": ["pie", "donut"]
           },
           "appearance": {
             "type": "string",
-            "enum": [
-              "circular",
-              "semiCircular"
-            ]
+            "enum": ["circular", "semiCircular"]
           }
         },
-        "required": [
-          "labels",
-          "values"
-        ],
+        "required": ["labels", "values"],
         "additionalProperties": false,
         "description": "Circular slices; use plucked arrays: PieChart(data.categories, data.values)"
       },
@@ -376,10 +304,7 @@
           },
           "variant": {
             "type": "string",
-            "enum": [
-              "grouped",
-              "stacked"
-            ]
+            "enum": ["grouped", "stacked"]
           },
           "xLabel": {
             "type": "string"
@@ -391,10 +316,7 @@
             "type": "number"
           }
         },
-        "required": [
-          "labels",
-          "series"
-        ],
+        "required": ["labels", "series"],
         "additionalProperties": false,
         "description": "Vertical bars; use for comparing values across categories with one or more series"
       },
@@ -408,9 +330,7 @@
             }
           }
         },
-        "required": [
-          "columns"
-        ],
+        "required": ["columns"],
         "additionalProperties": false,
         "description": "Data table — column-oriented. Each Col holds its own data array."
       },
@@ -423,17 +343,10 @@
           "data": {},
           "type": {
             "type": "string",
-            "enum": [
-              "string",
-              "number",
-              "action"
-            ]
+            "enum": ["string", "number", "action"]
           }
         },
-        "required": [
-          "label",
-          "data"
-        ],
+        "required": ["label", "data"],
         "additionalProperties": false,
         "description": "Column definition — holds label + data array"
       },
@@ -447,9 +360,7 @@
             }
           }
         },
-        "required": [
-          "items"
-        ],
+        "required": ["items"],
         "additionalProperties": false,
         "description": "Tabbed container"
       },
@@ -494,11 +405,7 @@
             }
           }
         },
-        "required": [
-          "value",
-          "trigger",
-          "content"
-        ],
+        "required": ["value", "trigger", "content"],
         "additionalProperties": false,
         "description": "value is unique id, trigger is tab label, content is array of components"
       },
@@ -511,51 +418,25 @@
           },
           "direction": {
             "type": "string",
-            "enum": [
-              "row",
-              "column"
-            ]
+            "enum": ["row", "column"]
           },
           "gap": {
             "type": "string",
-            "enum": [
-              "none",
-              "xs",
-              "s",
-              "m",
-              "l",
-              "xl",
-              "2xl"
-            ]
+            "enum": ["none", "xs", "s", "m", "l", "xl", "2xl"]
           },
           "align": {
             "type": "string",
-            "enum": [
-              "start",
-              "center",
-              "end",
-              "stretch",
-              "baseline"
-            ]
+            "enum": ["start", "center", "end", "stretch", "baseline"]
           },
           "justify": {
             "type": "string",
-            "enum": [
-              "start",
-              "center",
-              "end",
-              "between",
-              "around",
-              "evenly"
-            ]
+            "enum": ["start", "center", "end", "between", "around", "evenly"]
           },
           "wrap": {
             "type": "boolean"
           }
         },
-        "required": [
-          "children"
-        ],
+        "required": ["children"],
         "additionalProperties": false,
         "description": "Flex container. direction: \"row\"|\"column\" (default \"column\"). gap: \"none\"|\"xs\"|\"s\"|\"m\"|\"l\"|\"xl\"|\"2xl\" (default \"m\"). align: \"start\"|\"center\"|\"end\"|\"stretch\"|\"baseline\". justify: \"start\"|\"center\"|\"end\"|\"between\"|\"around\"|\"evenly\"."
       }

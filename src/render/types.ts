@@ -97,3 +97,20 @@ export interface RenderedReport {
     notes: UserNote[];
     warnings: string[];
 }
+
+/** The notes as shown in the page: message in the report language, generated text apart (FR-018). */
+export interface PageNote {
+    code: string;
+    message: string;
+    generated: string[];
+}
+
+/** Content of the `report-config` block read by the page. */
+export interface PageConfig {
+    language: string;
+    numberLocale: string;
+    texts: Record<string, string>;
+    header: { title: string; source: string; places: string; generated: string };
+    notes: PageNote[];
+    basemap: Basemap | null;
+}

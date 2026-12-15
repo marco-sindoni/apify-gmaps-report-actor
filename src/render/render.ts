@@ -149,7 +149,7 @@ export async function renderReport(
         ? result.basemap.kind === 'neutral'
             ? { kind: 'neutral' as const, reason: result.basemap.reason, credits: result.basemap.credits }
             : { kind: 'tiles' as const, credits: result.basemap.credits }
-        : { kind: 'neutral' as const, reason: 'no-points' as const, credits: 0 };
+        : { kind: 'neutral' as const, reason: 'no-map' as const, credits: 0 };
     return {
         html: result.html,
         bytes: Buffer.byteLength(result.html, 'utf8'),

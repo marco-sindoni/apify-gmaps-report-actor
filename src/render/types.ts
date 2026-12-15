@@ -29,6 +29,7 @@ export interface PreparedProgram {
 export type EmbeddedData = Record<string, unknown>;
 
 export const BASEMAP_NEUTRAL_REASONS = [
+    'no-map',
     'disabled',
     'not-configured',
     'no-points',

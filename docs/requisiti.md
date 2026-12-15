@@ -61,11 +61,12 @@ Priorità: **MVP** = necessario al primo lancio · **Dopo** = successivo al lanc
 | O2 | Riepilogo JSON compatto come risultato principale del dataset (per Claude e agenti) | Deciso | MVP |
 | O3 | Output schema che mostra il report nella scheda Output della console | Deciso | MVP |
 | O4 | Dettaglio completo (`places.json`) nel key-value store, collegato dal riepilogo | Proposto | MVP |
-| O5 | Libreria di componenti OpenUI ridotta (≈17 componenti) più componenti nostri (mappa a cluster, mappa di calore); bundle esbuild nostro, inline (spike 001) | Deciso | MVP |
+| O5 | Libreria di 15 componenti nostri con gli schemi di OpenUI (renderer `@openuidev/react-lang`, senza `react-ui`), compresa la mappa a cluster `PlaceMap`; bundle esbuild nostro (~0,8 MB), inline (spike 001, spec 005) | Fatto (005) | MVP |
 | O8 | Dati per riferimento tramite un unico strumento `get_report_data(key)` servito dai dati incorporati nella pagina (spike 001) | Deciso | MVP |
-| O9 | Controllo che le chiavi usate dalle `Query` esistano nei risultati dei moduli | Deciso | MVP |
-| O10 | Numeri formattati in italiano/locale, tema grafico, altezza dei grafici con molte categorie, riduzione del peso del bundle | Proposto | MVP |
-| O6 | Sicurezza: escape di tutti i valori (XSS), dati estratti trattati come dati (prompt injection) | Proposto | MVP |
+| O9 | Controllo che le chiavi usate dalle `Query` e i campi letti esistano nei risultati dei moduli; istruzioni non raggiungibili rimosse | Fatto (004, 005) | MVP |
+| O10 | Numeri formattati in italiano/locale, tema grafico, altezza dei grafici con molte categorie, riduzione del peso del bundle | Fatto (005) | MVP |
+| O11 | Mappa con sfondo stradale vero (tessere Geoapify incorporate nella pagina), spenta per impostazione; interruttore `REPORT_MAP_TILES` e tetto giornaliero di crediti `REPORT_MAP_DAILY_CREDITS` (2.500) su tutte le run, oltre il tetto sfondo neutro; nessun costo finché il servizio non ha entrate stabili. Da confermare con Geoapify la licenza per le tessere incorporate prima di accenderla | Fatto (005), spento | MVP |
+| O6 | Sicurezza: escape di tutti i valori (XSS), dati estratti trattati come dati (prompt injection), CSP senza rete, collegamenti solo http/https | Fatto (005) | MVP |
 | O7 | Esportazione CSV dalla tabella dei lead | Proposto | Dopo |
 
 ## 5. Monetizzazione

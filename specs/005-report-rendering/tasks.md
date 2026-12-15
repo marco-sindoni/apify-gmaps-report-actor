@@ -155,8 +155,8 @@ description: 'Task list for 005 – Rendering del report'
 
 **Independent Test**: composizione con note → intestazione e note visibili nella lingua giusta, testo generato riconoscibile.
 
-- [ ] T058 [P] [US6] Write browser tests: header with search terms and location (or dataset id), place count and date formatted in the report locale; notes box with fixed texts in Italian for an Italian report and English otherwise; generated explanation shown in a distinct style; fallback note present when the layout is the fallback; provenance line, in `test/render/browser/notes.test.ts`
-- [ ] T059 [US6] Implement header and footer from the config block (`data-model.md` RunMetadata.source, RunMetadata.placeCount, RunMetadata.generatedAt) in `src/render/browser/components/Frame.tsx` and the config block content in `src/render/document.ts`
+- [X] T058 [P] [US6] Write browser tests: header with search terms and location (or dataset id), place count and date formatted in the report locale; notes box with fixed texts in Italian for an Italian report and English otherwise; generated explanation shown in a distinct style; fallback note present when the layout is the fallback; provenance line, in `test/render/browser/notes.test.ts`
+- [X] T059 [US6] Implement header and footer from the config block (`data-model.md` RunMetadata.source, RunMetadata.placeCount, RunMetadata.generatedAt) in `src/render/browser/components/Frame.tsx` and the config block content in `src/render/document.ts`
 
 **Checkpoint**: tutte le storie complete
 
@@ -164,11 +164,11 @@ description: 'Task list for 005 – Rendering del report'
 
 ## Phase 9: Polish & Cross-Cutting Concerns
 
-- [ ] T060 Wire stage 7 into the pipeline: build `RunMetadata`, call `renderReport` with the map dependencies from `readMapConfig(process.env)`, log the line of contracts/render.md, keep the "not implemented yet" warning only for stage 8; extend the pipeline test (fake gateway, fake LLM, map off: no fetch, report rendered, no charge, nothing stored) in `src/pipeline.ts`, `src/main.ts`, `test/compose/pipeline.test.ts`
-- [ ] T061 [P] Write the preview script producing the four files of quickstart.md §2 into `out/` with the fake LLM, and `--real-tiles <fixture>` reading the map variables (never run in CI, never without Marco's ok) in `scripts/render-preview.ts`
-- [ ] T062 [P] Write the performance and size tests: `renderReport` < 2 s with 2,000 places without map; document < 2 MB with 100 places and < 5 MB with 2,000; `dist/report-app.js` ≤ 1 MB (SC-004, SC-005) in `test/render/performance.test.ts`
-- [ ] T063 [P] Update docs: requirements O5, O6, O9, O10 and the map decision in `docs/requisiti.md`; layout, commands (`build-report-app`, `render-preview`, `test:browser`) and map variables in `CLAUDE.md`; table, pending items (Geoapify confirmation, real map test) in `docs/stato-progetto.md`; map variables in the README if present
-- [ ] T064 Run `npm run check`, `npm run build`, `prettier --check` and the quickstart scenarios, mark the tasks done and record any deviation at the end of this file
+- [X] T060 Wire stage 7 into the pipeline: build `RunMetadata`, call `renderReport` with the map dependencies from `readMapConfig(process.env)`, log the line of contracts/render.md, keep the "not implemented yet" warning only for stage 8; extend the pipeline test (fake gateway, fake LLM, map off: no fetch, report rendered, no charge, nothing stored) in `src/pipeline.ts`, `src/main.ts`, `test/compose/pipeline.test.ts`
+- [X] T061 [P] Write the preview script producing the four files of quickstart.md §2 into `out/` with the fake LLM, and `--real-tiles <fixture>` reading the map variables (never run in CI, never without Marco's ok) in `scripts/render-preview.ts`
+- [X] T062 [P] Write the performance and size tests: `renderReport` < 2 s with 2,000 places without map; document < 2 MB with 100 places and < 5 MB with 2,000; `dist/report-app.js` ≤ 1 MB (SC-004, SC-005) in `test/render/performance.test.ts`
+- [X] T063 [P] Update docs: requirements O5, O6, O9, O10 and the map decision in `docs/requisiti.md`; layout, commands (`build-report-app`, `render-preview`, `test:browser`) and map variables in `CLAUDE.md`; table, pending items (Geoapify confirmation, real map test) in `docs/stato-progetto.md`; map variables in the README if present
+- [X] T064 Run `npm run check`, `npm run build`, `prettier --check` and the quickstart scenarios, mark the tasks done and record any deviation at the end of this file
 - [ ] T065 Open the PR to `main` with `gh api` (attribution lines, assignee `marco-sindoni`), attach the review files and the preview pages in the thread; never merge without Marco's approval
 
 ---
@@ -197,3 +197,20 @@ description: 'Task list for 005 – Rendering del report'
 4. **Incremento 4**: US6 + Phase 9, cioè intestazione e note, pipeline, anteprima, documenti, verifica e PR.
 
 Commit a fine fase, con `npm run check` verde a ogni commit.
+
+## Deviazioni dall'implementazione (T064)
+
+1. **Gruppi dei componenti nel prompt**: `library.json` usa gruppi nostri (layout, testo, dati, grafici, mappa) invece di quelli di `react-ui`; lo schema dei 14 componenti della 004 resta identico (test con lo snapshot `test/compose/fixtures/library-004.json`).
+2. **Collegamenti nelle tabelle**: diventano cliccabili tutte le celle con un URL `http(s)`, non solo le colonne del sito; `javascript:` e gli altri schemi restano testo.
+3. **Etichette delle lacune**: le etichette dei valori prodotti dai moduli (per esempio "No website") restano in inglese anche nei report italiani; solo i testi fissi della pagina sono tradotti. Da riprendere con le traduzioni (014).
+4. **Test di FR-010**: l'errore di un componente si provoca con una lingua dei numeri non valida iniettata nel test, perché nessun dato valido fa fallire i componenti.
+5. **Grafici a barre**: `BarChart` passa da solo alle barre orizzontali sopra le 8 etichette, oltre a `HorizontalBarChart`.
+6. **Istruzioni non raggiungibili**: vengono rimosse anche le `Query` non usate, che il parser di OpenUI non segnala come orfane.
+7. **`validateLayout`**: nuovo parametro facoltativo `catalog` (predefinito il catalogo MVP) per controllare i campi letti.
+8. **Error boundary**: il renderer di OpenUI ha già un suo boundary interno che nasconde il componente; ogni componente nostro è quindi avvolto in un boundary proprio (`guarded()`) che mostra "Sezione non disponibile".
+9. **`MapConfig.requested`**: campo in più per distinguere `disabled` (interruttore spento) da `not-configured` (acceso ma senza chiave o token).
+10. **Prenotazione dei crediti**: `usage.reserve` restituisce `'reserved' | 'over-cap' | 'unavailable'` invece di un booleano, per distinguere le note `daily-cap` e `usage-unavailable` (contratto aggiornato).
+11. **Motivo `no-map`**: nuovo motivo di sfondo neutro quando l'impaginazione non contiene mappe, solo nel log.
+12. **Data del report**: `RunMetadata.generatedAt` è l'ora dell'acquisizione dei dati (`provenance.acquiredAt`), così il rendering resta deterministico.
+13. **Tessere controllate**: una risposta del fornitore che non è un PNG conta come errore del fornitore (sfondo neutro, crediti contati).
+14. **Anteprime**: `scripts/render-preview.ts` riusa le fixture e il finto LLM dei test (`test/render/helpers.ts`).

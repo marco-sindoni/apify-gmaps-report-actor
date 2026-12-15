@@ -45,14 +45,14 @@ Risultato di `program.ts`, prima dell'assemblaggio.
 | Campo | Tipo | Note |
 |---|---|---|
 | `kind` | `'tiles' \| 'neutral'` | |
-| `reason` | `'disabled' \| 'not-configured' \| 'no-points' \| 'area-too-large' \| 'daily-cap' \| 'usage-unavailable' \| 'provider-error'` | Solo per `neutral` |
+| `reason` | `'no-map' \| 'disabled' \| 'not-configured' \| 'no-points' \| 'area-too-large' \| 'daily-cap' \| 'usage-unavailable' \| 'provider-error'` | Solo per `neutral` |
 | `zoom` | number | Solo per `tiles` |
 | `origin` | `{ x: number; y: number }` | Pixel globali dell'angolo in alto a sinistra a quello zoom |
 | `tiles` | `{ x: number; y: number; dataUri: string }[]` | Ordinate per (x, y), al massimo 24 |
 | `attribution` | string | Testo fisso (R7) |
 | `credits` | number | Crediti prenotati |
 
-Uno sfondo per documento, calcolato sull'unione dei punti di tutte le `PlaceMap` (di solito una sola). `reason` `provider-error`, `daily-cap` e `usage-unavailable` aggiungono la nota `map-basemap-unavailable`; `disabled`, `not-configured`, `no-points` e `area-too-large` vanno solo nel log.
+Uno sfondo per documento, calcolato sull'unione dei punti di tutte le `PlaceMap` (di solito una sola). `reason` `provider-error`, `daily-cap` e `usage-unavailable` aggiungono la nota `map-basemap-unavailable`; `no-map` (impaginazione senza mappa), `disabled`, `not-configured`, `no-points` e `area-too-large` vanno solo nel log.
 
 ## MapConfig (`map/config.ts`)
 

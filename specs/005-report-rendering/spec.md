@@ -4,7 +4,7 @@
 
 **Created**: 2026-12-15
 
-**Status**: Draft
+**Status**: Approved (2026-12-15)
 
 **Input**: User description: "005 Rendering del report: dal programma OpenUI Lang validato (spec 004) e dai risultati dei moduli, generare un report HTML autosufficiente (bundle esbuild inline, React + renderer OpenUI + libreria ridotta + componenti nostri come mappa a cluster), dati incorporati serviti da get_report_data(key), segnaposto numerici risolti dal renderer, numeri formattati nella lingua del report, tema grafico, altezza dei grafici con molte categorie, riduzione del peso del bundle, escape di tutto (XSS), CSP senza rete; include i due punti aperti della 004 (controllo dei campi letti dalle Query, istruzioni non raggiungibili). Il salvataggio nel key-value store, il riepilogo JSON e l'addebito sono della 006."
 

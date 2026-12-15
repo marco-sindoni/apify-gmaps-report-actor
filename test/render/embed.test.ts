@@ -40,3 +40,22 @@ describe('encodeJsonForScript (FR-016, research R5)', () => {
         expect(JSON.parse(encodeJsonForScript(hostile))).toEqual(hostile);
     });
 });
+
+describe('hostile scraped data in the document (US3, T036)', () => {
+    it('keeps the document intact and the values identical', async () => {
+        const { hostileData, HOSTILE_NAMES, HOSTILE_LAYOUT } = await import('./hostile.js');
+        const { composeWith, metaFor, render } = await import('./helpers.js');
+        const data = hostileData();
+        const composition = await composeWith(data, { layout: HOSTILE_LAYOUT });
+        expect(composition.origin.layout).toBe('llm');
+        const { html } = await render(composition, metaFor(data));
+        const app = (await import('../../src/render/document.js')).loadAppCode().js;
+        const outsideApp = html.replace(app, '');
+        expect(outsideApp.match(/<\/script/gi)).toHaveLength(4);
+        expect(outsideApp).not.toContain('<!--');
+        expect(outsideApp).not.toContain('<img');
+        const block = /<script type="application\/json" id="report-data">(.*?)<\/script>/s.exec(html)![1]!;
+        const names = (JSON.parse(block)['leads.all'] as { name: string }[]).map((r) => r.name);
+        for (const name of HOSTILE_NAMES) expect(names).toContain(name);
+    });
+});

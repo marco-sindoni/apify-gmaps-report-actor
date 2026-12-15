@@ -99,11 +99,11 @@ description: 'Task list for 005 – Rendering del report'
 
 **Independent Test**: dataset ostile → nessuno script eseguito, nessun elemento iniettato, `javascript:` non cliccabile, testi identici all'originale, zero richieste.
 
-- [ ] T035 [P] [US3] Build the hostile fixture helper (names with `<img onerror>`, `</script><script>`, `<!--`, U+2028, `{{x}}`; categories with markup; websites `javascript:`, `data:`, `http://ok.example`; markdown text with images, raw HTML and links) on top of `test/modules/helpers.ts` in `test/render/hostile.ts`
-- [ ] T036 [P] [US3] Write embed tests on the hostile data: blocks parse back to the original values, no `</script` or `<!--` in the HTML outside the app code, in `test/render/embed.test.ts`
-- [ ] T037 [US3] Implement the reduced markdown (bold, italic, lists, paragraphs, http/https links with `target="_blank" rel="noopener noreferrer nofollow"`; images, raw HTML and code shown as text) used by TextContent and Callout (research R5) in `src/render/browser/markdown.tsx`
-- [ ] T038 [US3] Implement safe links in table cells (only http/https strings in `website`-like columns) in `src/render/browser/components/Table.tsx`
-- [ ] T039 [US3] Write browser tests on the hostile page: zero dialogs, zero extra `img`/`script` elements, hostile strings visible verbatim, `javascript:`/`data:` not links, http links with the right `rel`/`target`, zero requests (SC-002) in `test/render/browser/hostile.test.ts`
+- [X] T035 [P] [US3] Build the hostile fixture helper (names with `<img onerror>`, `</script><script>`, `<!--`, U+2028, `{{x}}`; categories with markup; websites `javascript:`, `data:`, `http://ok.example`; markdown text with images, raw HTML and links) on top of `test/modules/helpers.ts` in `test/render/hostile.ts`
+- [X] T036 [P] [US3] Write embed tests on the hostile data: blocks parse back to the original values, no `</script` or `<!--` in the HTML outside the app code, in `test/render/embed.test.ts`
+- [X] T037 [US3] Implement the reduced markdown (bold, italic, lists, paragraphs, http/https links with `target="_blank" rel="noopener noreferrer nofollow"`; images, raw HTML and code shown as text) used by TextContent and Callout (research R5) in `src/render/browser/markdown.tsx`
+- [X] T038 [US3] Implement safe links in table cells (only http/https strings in `website`-like columns) in `src/render/browser/components/Table.tsx`
+- [X] T039 [US3] Write browser tests on the hostile page: zero dialogs, zero extra `img`/`script` elements, hostile strings visible verbatim, `javascript:`/`data:` not links, http links with the right `rel`/`target`, zero requests (SC-002) in `test/render/browser/hostile.test.ts`
 
 **Checkpoint**: pagina sicura
 

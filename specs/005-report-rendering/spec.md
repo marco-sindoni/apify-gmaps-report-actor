@@ -82,16 +82,17 @@ Su New York ci sono 38 categorie principali; su un dataset grande, 1.000 lead. I
 
 ### User Story 5 - Dove sono i lead: la mappa (Priority: P2)
 
-Il lettore vuole vedere dove si trovano le attività con priorità alta. Una mappa mostra i punti delle attività per latitudine e longitudine, evidenziando quelle con punteggio alto, con il nome al passaggio del mouse o al tocco.
+Il lettore vuole vedere dove si trovano le attività con priorità alta. Una mappa con strade e quartieri mostra i punti delle attività, evidenziando quelle con punteggio alto, con il nome al passaggio del mouse o al tocco. Lo sfondo della mappa viene scaricato dall'actor durante la run e incorporato nella pagina, che resta senza rete.
 
 **Why this priority**: la posizione è il dato che un elenco non dà, ed è il componente nostro previsto dallo spike (O5); la mappa di calore della densità resta alla 007.
 
-**Independent Test**: si genera la pagina con un'impaginazione che usa la mappa sui lead della fixture di Milano e si verifica che ogni attività con coordinate compaia come punto nella posizione relativa corretta, senza sfondo cartografico scaricato dalla rete.
+**Independent Test**: con il servizio di mappe simulato si genera la pagina con un'impaginazione che usa la mappa sui lead della fixture di Milano e si verifica che lo sfondo sia incorporato, che ogni attività con coordinate compaia come punto nella posizione corretta sullo sfondo, che l'attribuzione richiesta dal servizio sia visibile e che aprendo la pagina non parta nessuna richiesta di rete.
 
 **Acceptance Scenarios**:
 
-1. **Given** i lead della fixture di Milano, **When** la mappa li mostra, **Then** ogni attività con coordinate è un punto, la mappa inquadra tutti i punti e i punti evidenziati si distinguono dagli altri.
-2. **Given** molti punti vicini, **When** la mappa li mostra, **Then** quelli sovrapposti sono raggruppati in un indicatore con il loro numero, che si espande avvicinando la vista.
+1. **Given** i lead della fixture di Milano, **When** la mappa li mostra, **Then** lo sfondo mostra strade e nomi dei quartieri della zona, ogni attività con coordinate è un punto nella sua posizione, la mappa inquadra tutti i punti e i punti evidenziati si distinguono dagli altri.
+2. **Given** molti punti vicini, **When** la mappa li mostra, **Then** quelli sovrapposti sono raggruppati in un indicatore con il loro numero, che si espande avvicinando la vista entro i livelli di dettaglio incorporati.
+4. **Given** il servizio di mappe non raggiungibile, in errore o oltre la quota durante la run, **When** il renderer prepara la mappa, **Then** la mappa mostra i punti su sfondo neutro con una nota che lo dichiara, e la run prosegue senza errori.
 3. **Given** il compositore della 004, **When** riceve l'elenco dei componenti ammessi, **Then** la mappa ne fa parte con la descrizione dei dati che accetta, e l'impaginazione di riserva la usa per le tabelle che hanno coordinate.
 
 ---
@@ -120,6 +121,7 @@ In testa alla pagina il lettore trova titolo, ricerca o dataset di origine, nume
 - **Errore del renderer nel codice con l'impaginazione dell'LLM**: si rigenera la pagina con l'impaginazione di riserva e lo si dichiara nelle note; se fallisce anche la riserva, la run termina con un errore chiaro (nessun addebito, che è della 006 e 010).
 - **Composizione senza impaginazione** (nessun modulo eseguibile): la pagina mostra intestazione e note con i motivi, senza sezioni di analisi.
 - **Dataset grande** (2.000 righe, massimo della 002): la pagina contiene solo i dati effettivamente usati dall'impaginazione; il peso resta entro il limite fissato.
+- **Attività sparse su un'area molto grande** (dataset di più città): lo sfondo copre l'area con un livello di dettaglio minore, entro il limite di peso; se nemmeno così ci sta, la mappa usa lo sfondo neutro e lo dichiara.
 - **Coordinate mancanti o fuori intervallo**: l'attività non compare sulla mappa; la mappa dichiara quante attività non sono mostrate.
 - **Lingua del report diversa da italiano e inglese**: numeri formattati secondo quella lingua se il browser la conosce; testi fissi in inglese.
 - **Testi molto lunghi** (nomi, indirizzi): vengono troncati con i puntini nelle celle e mostrati per intero al passaggio del mouse.
@@ -166,7 +168,9 @@ In testa alla pagina il lettore trova titolo, ricerca o dataset di origine, nume
 - **FR-020**: Le tabelle DEVONO essere paginate e ordinabili per colonna, ordinando sul valore e non sul testo formattato, con i valori nulli in fondo.
 - **FR-021**: La pagina DEVE avere un tema grafico proprio (card distinte dallo sfondo, colori dei grafici coerenti e accessibili) e adattarsi alle larghezze da telefono a desktop; deve anche stamparsi in modo leggibile.
 - **FR-022**: Tabelle e aggregati vuoti DEVONO mostrare un messaggio "nessun dato" invece di un componente vuoto.
-- **FR-023**: La mappa DEVE mostrare i punti per latitudine e longitudine senza sfondo cartografico dalla rete, inquadrare tutti i punti, raggruppare quelli sovrapposti, evidenziare quelli indicati e dichiarare quante righe non hanno coordinate valide.
+- **FR-023**: La mappa DEVE mostrare i punti per latitudine e longitudine su uno sfondo cartografico con strade e nomi dei luoghi, inquadrare tutti i punti, raggruppare quelli sovrapposti, evidenziare quelli indicati, mostrare l'attribuzione richiesta dal fornitore dello sfondo e dichiarare quante righe non hanno coordinate valide.
+- **FR-023a**: Lo sfondo della mappa DEVE essere scaricato dall'actor durante la run, solo per l'area dei punti, e incorporato nella pagina, così che aprendo il report non parta nessuna richiesta (FR-002). Il fornitore DEVE consentire per licenza questo uso commerciale con incorporamento; scelta, costo per report e credenziali si fissano nel piano. Al fornitore si inviano solo l'area e il livello di dettaglio, mai dati delle attività.
+- **FR-023b**: Lo sfondo DEVE avere un peso massimo per report fissato nel piano dentro il limite di FR-004; se il servizio non risponde, va in errore, supera la quota o il peso, la mappa usa uno sfondo neutro e lo dichiara, senza far fallire la run.
 - **FR-024**: La pagina DEVE avere un'intestazione fissa (titolo, origine dei dati, numero di attività, data) e un riquadro finale con le note della composizione e la provenienza dei dati (Google Maps tramite Apify).
 
 **Pipeline e verifica**
@@ -182,7 +186,8 @@ In testa alla pagina il lettore trova titolo, ricerca o dataset di origine, nume
 - **Formato di un numero**: il tipo dichiarato per metrica o colonna (conteggio, voto, punteggio, percentuale, coordinata, decimale), che con la lingua determina come il numero appare.
 - **Testi fissi della pagina**: elenco chiuso in italiano e inglese (intestazione, note, messaggi di vuoto e di errore).
 - **Metadati della run**: origine dei dati, numero di attività, data, forniti dalla pipeline.
-- **Mappa**: componente nostro con punti, evidenziazione e raggruppamento.
+- **Mappa**: componente nostro con sfondo incorporato, punti, evidenziazione, raggruppamento e attribuzione.
+- **Sfondo della mappa**: immagine o dati cartografici dell'area dei punti, scaricati durante la run dal fornitore scelto, con area, livelli di dettaglio, peso e attribuzione.
 
 ## Success Criteria *(mandatory)*
 
@@ -193,6 +198,7 @@ In testa alla pagina il lettore trova titolo, ricerca o dataset di origine, nume
 - **SC-003**: Il 100% dei numeri visibili nei testi della pagina corrisponde a un valore dei risultati, formattato secondo lingua e tipo; nessuna cifra scritta dall'LLM compare nella pagina.
 - **SC-004**: Il documento pesa meno di 2 MB con 100 attività e meno di 5 MB con 2.000.
 - **SC-005**: La generazione del documento richiede meno di 2 secondi con 2.000 attività, e la pagina diventa leggibile in meno di 3 secondi su un computer portatile comune.
+- **SC-008**: Con lo sfondo della mappa, il documento resta entro i pesi di SC-004, e con il servizio di mappe in errore la run produce comunque il report con la mappa su sfondo neutro.
 - **SC-006**: A larghezza da telefono (360 px) e da desktop (1.280 px) nessun contenuto esce dalla pagina e ogni grafico è leggibile senza scorrimento interno.
 - **SC-007**: Il 100% delle impaginazioni di prova che leggono campi inesistenti viene intercettato dalla validazione.
 
@@ -200,7 +206,7 @@ In testa alla pagina il lettore trova titolo, ricerca o dataset di origine, nume
 
 - **Confine con la 006**: questa specifica produce il documento in memoria e il comando di anteprima locale; il salvataggio nel key-value store, il link pubblico, il riepilogo JSON, `places.json`, l'output schema, la verifica nella console Apify (T5) e la prova reale sono della 006. La prova reale con l'LLM (SC-005 della 004) si propone a Marco nella 006, quando il report si può salvare e aprire.
 - La tecnologia di interfaccia è quella dello spike 001 (OpenUI con React, codice costruito dal progetto); l'interfaccia viene costruita in fase di build dell'actor, non a ogni run.
-- La mappa è un diagramma dei punti su sfondo neutro, senza tessere cartografiche: una mappa con strade richiederebbe la rete o un peso eccessivo. La mappa di calore della densità è della 007.
+- Mappa (decisione di Marco, 2026-12-15): sfondo vero con strade, scaricato durante la run e incorporato, invece di punti su sfondo neutro, poco comprensibili, o di una mappa che carica le tessere all'apertura, che violerebbe il report senza risorse esterne. Il fornitore (licenza che consenta l'incorporamento commerciale, prezzo, quota gratuita, attribuzione) si sceglie nel piano dopo una verifica delle condizioni correnti; l'eventuale costo entra nel calcolo del prezzo (M3). Nei test il servizio è sempre simulato. La mappa di calore della densità è della 007.
 - I testi fissi in italiano e inglese bastano per l'MVP; le altre lingue sono della 014. I testi fissi dell'impaginazione di riserva restano quelli della 004 (inglese).
 - Il tipo di formato dei numeri viene aggiunto alle dichiarazioni dei moduli esistenti (`leads`) in modo compatibile; i moduli futuri lo dichiarano fin dall'inizio.
 - La data della pagina è quella della run, fornita dalla pipeline, così il documento resta deterministico nei test.

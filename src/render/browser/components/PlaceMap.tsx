@@ -126,7 +126,7 @@ export function PlaceMap({ props }: ComponentRenderProps<{ rows: unknown; captio
     const clusters = cluster(points, unit);
     const r = 6 / factor;
 
-    const toFrame = (e: PointerEvent) => {
+    const toFrame = () => {
         const rect = svgRef.current?.getBoundingClientRect();
         return rect ? { sx: viewW / rect.width, sy: viewH / rect.height } : { sx: 1, sy: 1 };
     };
@@ -136,7 +136,7 @@ export function PlaceMap({ props }: ComponentRenderProps<{ rows: unknown; captio
     const onMove = (e: PointerEvent<SVGSVGElement>) => {
         const d = drag.current;
         if (!d || factor === 1) return;
-        const { sx, sy } = toFrame(e);
+        const { sx, sy } = toFrame();
         const dx = (e.clientX - d.x) * sx;
         const dy = (e.clientY - d.y) * sy;
         if (Math.abs(dx) + Math.abs(dy) > 2) d.moved = true;

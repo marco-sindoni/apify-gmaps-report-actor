@@ -83,11 +83,11 @@ description: 'Task list for 005 – Rendering del report'
 
 **Independent Test**: composizioni con testi in italiano e in inglese: ogni segnaposto è sostituito e formattato; tabelle e grafici seguono lo stesso formato; ordinare per voto ordina numericamente.
 
-- [ ] T030 [P] [US2] Write placeholder tests: `{{leads.metrics.leadCount}}` 1250 → `1.250` (it) / `1,250` (en); rating → one decimal; params placeholders; missing/non-numeric value → `—` listed in `data-model.md` PreparedProgram.missingPlaceholders; replacement only in text literals; no `{{` left; `Col(…, q.reviewsCount)` annotated with `format` `count`, `Col(…, q.name)` not annotated, in `test/render/program.test.ts`
-- [ ] T031 [US2] Implement placeholder replacement on string literals of text props and `Col` format annotation from `columnFormat` (research R2, R3) in `src/render/program.ts`
-- [ ] T032 [US2] Implement number formatting in the page: `Col.format` cells, chart axes and tooltips with `formatNumber` and the report locale; header sort on the raw value, nulls last (FR-020) in `src/render/browser/components/Table.tsx`, `src/render/browser/components/charts.tsx`
-- [ ] T033 [US2] Write browser tests: Italian Milan page shows `4,3` and thousands with `.`; English New York page `4.3` and `,`; sorting the rating column orders 3.9 < 4.1 < 4.5 and puts nulls last, in `test/render/browser/table.test.ts`
-- [ ] T034 [US2] Write the SC-003 test: on every page of T028 the visible text digits of generated texts all come from resolved placeholders (compare the prepared program with the layout: no digit outside replaced spans) in `test/render/numbers.test.ts`
+- [X] T030 [P] [US2] Write placeholder tests: `{{leads.metrics.leadCount}}` 1250 → `1.250` (it) / `1,250` (en); rating → one decimal; params placeholders; missing/non-numeric value → `—` listed in `data-model.md` PreparedProgram.missingPlaceholders; replacement only in text literals; no `{{` left; `Col(…, q.reviewsCount)` annotated with `format` `count`, `Col(…, q.name)` not annotated, in `test/render/program.test.ts`
+- [X] T031 [US2] Implement placeholder replacement on string literals of text props and `Col` format annotation from `columnFormat` (research R2, R3) in `src/render/program.ts`
+- [X] T032 [US2] Implement number formatting in the page: `Col.format` cells, chart axes and tooltips with `formatNumber` and the report locale; header sort on the raw value, nulls last (FR-020) in `src/render/browser/components/Table.tsx`, `src/render/browser/components/charts.tsx`
+- [X] T033 [US2] Write browser tests: Italian Milan page shows `4,3` and thousands with `.`; English New York page `4.3` and `,`; sorting the rating column orders 3.9 < 4.1 < 4.5 and puts nulls last, in `test/render/browser/table.test.ts`
+- [X] T034 [US2] Write the SC-003 test: on every page of T028 the visible text digits of generated texts all come from resolved placeholders (compare the prepared program with the layout: no digit outside replaced spans) in `test/render/numbers.test.ts`
 
 **Checkpoint**: numeri corretti e localizzati
 

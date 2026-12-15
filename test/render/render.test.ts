@@ -4,6 +4,7 @@ import { composeWith, metaFor, recordingLogger, render, RICH_LAYOUT_IT, SIMPLE_L
 import { renderReport } from '../../src/render/index.js';
 import * as program from '../../src/render/program.js';
 import { vi } from 'vitest';
+import type { Composition } from '../../src/compose/types.js';
 
 const mi = milano();
 const ny = newYork();
@@ -38,16 +39,14 @@ describe('renderReport (contracts/render.md)', () => {
 
     it('renders header and notes only when no analysis ran', async () => {
         const composition = await composeWith(mi);
-        const empty = {
+        const empty: Composition = {
             ...composition,
             layout: undefined,
             runs: [],
             origin: { selection: 'none', layout: 'none' },
-        } as const;
-        const report = await render(
-            { ...empty, notes: [{ code: 'no-module-available', message: 'No analysis can run on this dataset.' }] },
-            metaFor(mi),
-        );
+            notes: [{ code: 'no-module-available', message: 'No analysis can run on this dataset.' }],
+        };
+        const report = await render(empty, metaFor(mi));
         expect(programOf(report.html)).toBe('');
         expect(config(report.html).notes[0].message).toBe('No analysis can run on this dataset.');
     });

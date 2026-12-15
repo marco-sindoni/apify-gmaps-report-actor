@@ -5,6 +5,7 @@ import { createCatalog } from '../../src/modules/index.js';
 import { renderReport, type RenderDeps } from '../../src/render/index.js';
 import type { RenderedReport, RunMetadata } from '../../src/render/types.js';
 import { FakeLlm, selection, type Scripted } from '../compose/fake-llm.js';
+import { milano, newYork } from '../modules/helpers.js';
 
 export const catalog = createCatalog();
 
@@ -88,4 +89,15 @@ export function render(
     deps: Partial<RenderDeps> = {},
 ): Promise<RenderedReport> {
     return renderReport(composition, meta, { catalog, logger: silentLogger, ...deps });
+}
+
+/** Places repeated from the real fixtures with unique ids and names (spec 004 performance test). */
+export function manyPlaces(count: number): AcceptedResult {
+    const mi = milano();
+    const base = [...mi.places, ...newYork().places];
+    const places = Array.from({ length: count }, (_, i) => {
+        const p = base[i % base.length]!;
+        return { ...p, id: `${p.id}-${i}`, name: `${p.name} ${i}` };
+    });
+    return { ...mi, places, quality: { ...mi.quality, profile: { ...mi.quality.profile, placeCount: count } } };
 }

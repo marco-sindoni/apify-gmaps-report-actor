@@ -115,11 +115,11 @@ description: 'Task list for 005 – Rendering del report'
 
 **Independent Test**: 38 categorie, 1.000 righe, larghezze 360 e 1.280 px: niente scorrimento interno dei grafici, niente contenuto fuori pagina, tabella a pagine, vuoti con messaggio.
 
-- [ ] T040 [P] [US4] Write chart grouping unit tests: single series sorted desc, top 15 + "Other (23)" with the summed value; pie 7 + other; multi-series unchanged order, in `test/render/charts.test.ts`
-- [ ] T041 [US4] Implement grouping and adaptive height (rows × 28 px + margins) in bar and pie charts (research R4) in `src/render/browser/components/charts.tsx`
-- [ ] T042 [US4] Implement table pagination (25 rows), truncation with full text on hover, horizontal scroll inside the card, and empty messages for tables and charts (FR-022) in `src/render/browser/components/Table.tsx`, `src/render/browser/components/charts.tsx`
-- [ ] T043 [US4] Implement the responsive layout: rows wrap to columns under 640 px, nothing wider than the viewport, print styles, in `src/render/browser/theme.css`
-- [ ] T044 [US4] Write browser tests at 360 and 1,280 px with New York (38 categories) and the fixture repeated to 1,000 rows: `scrollWidth ≤ clientWidth` for the page, no chart with inner scroll, 25 rows per page, empty aggregate shows the fixed text (SC-006) in `test/render/browser/layout.test.ts`
+- [X] T040 [P] [US4] Write chart grouping unit tests: single series sorted desc, top 15 + "Other (23)" with the summed value; pie 7 + other; multi-series unchanged order, in `test/render/charts.test.ts`
+- [X] T041 [US4] Implement grouping and adaptive height (rows × 28 px + margins) in bar and pie charts (research R4) in `src/render/browser/components/charts.tsx`
+- [X] T042 [US4] Implement table pagination (25 rows), truncation with full text on hover, horizontal scroll inside the card, and empty messages for tables and charts (FR-022) in `src/render/browser/components/Table.tsx`, `src/render/browser/components/charts.tsx`
+- [X] T043 [US4] Implement the responsive layout: rows wrap to columns under 640 px, nothing wider than the viewport, print styles, in `src/render/browser/theme.css`
+- [X] T044 [US4] Write browser tests at 360 and 1,280 px with New York (38 categories) and the fixture repeated to 1,000 rows: `scrollWidth ≤ clientWidth` for the page, no chart with inner scroll, 25 rows per page, empty aggregate shows the fixed text (SC-006) in `test/render/browser/layout.test.ts`
 
 **Checkpoint**: report presentabile
 

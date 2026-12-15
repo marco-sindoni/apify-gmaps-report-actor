@@ -2,7 +2,7 @@
 
 **Branch**: `005-report-rendering` | **Date**: 2026-12-15 | **Spec**: [spec.md](./spec.md)
 
-**Status**: Bozza
+**Status**: Approvato (2026-12-15)
 
 ## Summary
 

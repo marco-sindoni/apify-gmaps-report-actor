@@ -138,6 +138,13 @@ export async function renderReport(
         ...(result.prepared?.prunedStatements ?? []).map((s) => `Unreachable statement removed: ${s}`),
     ];
     for (const w of warnings) deps.logger.warning(w);
+    if (result.basemap) {
+        deps.logger.info('Map background prepared', {
+            kind: result.basemap.kind,
+            ...(result.basemap.kind === 'neutral' ? { reason: result.basemap.reason } : {}),
+            credits: result.basemap.credits,
+        });
+    }
     const basemap = result.basemap
         ? result.basemap.kind === 'neutral'
             ? { kind: 'neutral' as const, reason: result.basemap.reason, credits: result.basemap.credits }

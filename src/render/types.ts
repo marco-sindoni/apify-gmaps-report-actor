@@ -68,6 +68,8 @@ export type Basemap =
 
 /** data-model.md MapConfig. */
 export interface MapConfig {
+    /** The operator turned the switch on (REPORT_MAP_TILES=on), even if something else is missing. */
+    requested: boolean;
     enabled: boolean;
     apiKey?: string;
     dailyCredits: number;
@@ -80,11 +82,18 @@ export interface MapUsage {
     runs: number;
 }
 
+/** Outcome of a credit reservation (research R9). */
+export type ReserveResult = 'reserved' | 'over-cap' | 'unavailable';
+
 /** contracts/render.md MapDeps. */
 export interface MapDeps {
     config: MapConfig;
     fetchTile(z: number, x: number, y: number, signal: AbortSignal): Promise<Uint8Array>;
-    usage: { reserve(day: string, credits: number, cap: number): Promise<boolean> };
+    usage: { reserve(day: string, credits: number, cap: number): Promise<ReserveResult> };
+    /** UTC day of the reservation, `YYYY-MM-DD`; defaults to today. */
+    today?: () => string;
+    /** Tests only: shorter download limits. */
+    limits?: { perTileMs: number; totalMs: number };
 }
 
 /** data-model.md RenderedReport. */

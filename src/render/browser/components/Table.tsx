@@ -5,8 +5,7 @@ import { formatNumber } from '../../format.js';
 import { fillText } from '../../texts.js';
 import { asArray, textOf, useReport } from '../context.js';
 import { ExternalLink, safeHref } from '../markdown.js';
-
-export const PAGE_SIZE = 25;
+import { PAGE_SIZE } from './chart-data.js';
 
 interface ColNode {
     props?: { label?: string; data?: unknown; type?: string; format?: NumberFormat };

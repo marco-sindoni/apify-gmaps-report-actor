@@ -1,8 +1,10 @@
+import { createCatalog, type Catalog } from '../../modules/catalog.js';
 import type { ResultStore } from '../../modules/store.js';
 import { COMPOSE_CONFIG, DATA_TOOL } from '../config.js';
 import { getParser } from '../openui/parser.js';
 import { isTextArrayProp, isTextProp } from '../openui/text-props.js';
 import type { LayoutError, LayoutValidation } from '../types.js';
+import { availableFields } from './fields.js';
 import { DIGIT, extractPlaceholders, stripPlaceholders } from './placeholders.js';
 
 interface AstNode {
@@ -29,6 +31,9 @@ export function normalizeProgram(program: string): string {
     return (fenced?.[1] ?? trimmed).trim();
 }
 
+let sharedCatalog: Catalog | undefined;
+const defaultCatalog = () => (sharedCatalog ??= createCatalog());
+
 function listKeys(keys: string[]): string {
     const max = COMPOSE_CONFIG.MAX_KEYS_IN_MESSAGE;
     const shown = keys.slice(0, max).join(', ');
@@ -40,7 +45,11 @@ function listKeys(keys: string[]): string {
  * syntax and components, allowed expressions, Query keys (O9), placeholders, digits in text, size.
  * Collects every error, each with what is allowed (FR-016).
  */
-export function validateLayout(rawProgram: string, store: ResultStore): LayoutValidation {
+export function validateLayout(
+    rawProgram: string,
+    store: ResultStore,
+    catalog: Catalog = defaultCatalog(),
+): LayoutValidation {
     const program = normalizeProgram(rawProgram);
     const errors: LayoutError[] = [];
     const dataKeys = new Set<string>();
@@ -79,6 +88,7 @@ export function validateLayout(rawProgram: string, store: ResultStore): LayoutVa
 
     // Query statements: only get_report_data with a literal, existing key (O9).
     const available = store.keys();
+    const queryKeys = new Map<string, string>();
     for (const q of result.queryStatements) {
         const tool = q.toolAST as AstNode | null;
         if (!tool || tool.k !== 'Str' || tool.v !== DATA_TOOL) {
@@ -99,6 +109,7 @@ export function validateLayout(rawProgram: string, store: ResultStore): LayoutVa
             );
             continue;
         }
+        if (store.has(key)) queryKeys.set(q.statementId, key);
         if (!store.has(key)) {
             push(
                 'unknown-data-key',
@@ -149,6 +160,40 @@ export function validateLayout(rawProgram: string, store: ResultStore): LayoutVa
         }
     };
 
+    // Fields read from a Query result must exist (spec 005, research R6; first open point of spec 004).
+    const checkField = (queryId: string, field: string, where: string, statementId?: string) => {
+        const key = queryKeys.get(queryId);
+        if (!key) return; // unknown key: already reported
+        const fields = availableFields(key, store, catalog);
+        if (!fields || fields.fields.includes(field)) return;
+        push(
+            'unknown-field',
+            fields.fields.length > 0
+                ? `${where}: "${key}" has no field "${field}". Available fields: ${listKeys([...fields.fields])}.`
+                : `${where}: "${key}" is a single value without fields: use it in a placeholder {{${key}}} instead.`,
+            statementId,
+        );
+    };
+
+    // PlaceMap needs a whole table with lat and lng (spec 005).
+    const checkMap = (element: ElementNode, statementId?: string) => {
+        const rows = element.props.rows;
+        const ref = isAst(rows) && rows.k === 'RuntimeRef' && rows.refType === 'query' ? String(rows.n) : undefined;
+        const key = ref ? queryKeys.get(ref) : undefined;
+        if (ref && !key) return; // unknown key: already reported
+        const fields = key ? availableFields(key, store, catalog) : undefined;
+        if (fields?.kind === 'table' && fields.fields.includes('lat') && fields.fields.includes('lng')) return;
+        const tables = available.filter((k) => {
+            const f = availableFields(k, store, catalog);
+            return f?.kind === 'table' && f.fields.includes('lat') && f.fields.includes('lng');
+        });
+        push(
+            'invalid-map',
+            `PlaceMap needs a whole table Query with lat and lng columns, e.g. PlaceMap(q) with q reading one of: ${listKeys(tables)}.`,
+            statementId,
+        );
+    };
+
     // Expressions: only literals, components and Query data references (member access on a Query result).
     const checkAst = (node: AstNode, where: string, textMode: boolean, statementId?: string): void => {
         switch (node.k) {
@@ -166,8 +211,15 @@ export function validateLayout(rawProgram: string, store: ResultStore): LayoutVa
                 return;
             case 'Member': {
                 let base: unknown = node;
-                while (isAst(base) && base.k === 'Member') base = base.obj;
-                if (isAst(base) && base.k === 'RuntimeRef' && base.refType === 'query') return;
+                let firstField: unknown = node.field;
+                while (isAst(base) && base.k === 'Member') {
+                    firstField = base.field;
+                    base = base.obj;
+                }
+                if (isAst(base) && base.k === 'RuntimeRef' && base.refType === 'query') {
+                    checkField(String(base.n), String(firstField), where, statementId);
+                    return;
+                }
                 push(
                     'forbidden-expression',
                     `${where}: only fields of a Query result are allowed (e.g. q.name).`,
@@ -226,6 +278,7 @@ export function validateLayout(rawProgram: string, store: ResultStore): LayoutVa
 
     const visitElement = (element: ElementNode, parentStatement?: string): void => {
         const statementId = element.statementId ?? parentStatement;
+        if (element.typeName === 'PlaceMap') checkMap(element, statementId);
         for (const [prop, value] of Object.entries(element.props))
             visitValue(value, element.typeName, prop, statementId);
     };

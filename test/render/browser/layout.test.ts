@@ -1,6 +1,5 @@
 import { afterAll, describe, expect, it } from 'vitest';
-import { PAGE_SIZE } from '../../../src/render/browser/components/Table.js';
-import { MAX_BARS } from '../../../src/render/browser/components/chart-data.js';
+import { MAX_BARS, PAGE_SIZE } from '../../../src/render/browser/components/chart-data.js';
 import { composeWith, manyPlaces, metaFor, render } from '../helpers.js';
 import { closeBrowser, openReport } from './helpers.js';
 import { encodeJsonForScript } from '../../../src/render/embed.js';
@@ -46,7 +45,7 @@ describe('large data and small screens (US4, SC-006)', async () => {
             expect(composition.origin.layout).toBe('llm');
             const r = await openReport(report.html, { width });
             const { page } = r;
-            const overflow = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
+            const overflow = await page.evaluate<number>('document.documentElement.scrollWidth - window.innerWidth');
             expect(overflow).toBeLessThanOrEqual(0);
             // the chart shows at most MAX_BARS bars and has no inner scroll
             const bars = await page.locator('.r-hbar-row').count();

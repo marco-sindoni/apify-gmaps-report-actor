@@ -11,7 +11,7 @@ const mi = milano();
 const store = createResultStore();
 catalog.run({ module: 'leads', params: { categories: ['Farmacia'], minReviews: 10 } }, mi.places, mi.quality, store);
 
-/** The example of contracts/compose.md. */
+/** The example of contracts/compose.md, with the column name fixed by spec 005 (`reviewsCount`). */
 export const CONTRACT_EXAMPLE = `root = Stack([header, kpis, table])
 header = CardHeader("Farmacie senza sito web", "Chi contattare per primo")
 m = Query("get_report_data", {key: "leads.metrics"}, {})
@@ -19,7 +19,7 @@ kpis = Stack([k1, k2], "row", "m")
 k1 = Card([TextContent("Farmacie senza sito", "small"), TextContent("{{leads.metrics.leadCount}}", "large-heavy")])
 k2 = Card([TextContent("Attività analizzate", "small"), TextContent("{{leads.metrics.placesAnalyzed}}", "large-heavy")])
 leads = Query("get_report_data", {key: "leads.all"}, [])
-table = Card([CardHeader("Lead in ordine di priorità"), Table([Col("Attività", leads.name), Col("Punteggio", leads.score, "number"), Col("Recensioni", leads.reviews, "number")])])`;
+table = Card([CardHeader("Lead in ordine di priorità"), Table([Col("Attività", leads.name), Col("Punteggio", leads.score, "number"), Col("Recensioni", leads.reviewsCount, "number")])])`;
 
 /** A one-card program around `body` (a TextContent argument or a full statement list). */
 const withText = (text: string) => `root = Stack([a])\na = TextContent(${text})`;
@@ -176,5 +176,41 @@ describe('validateLayout (FR-015, research R7)', () => {
             'c = Table([Col("Name", q.name)])',
         ].join('\n');
         expect(new Set(codes(program))).toEqual(new Set(['digits-in-text', 'unknown-placeholder', 'unknown-data-key']));
+    });
+
+    describe('fields and maps (spec 005, research R6)', () => {
+        const program = (body: string) =>
+            `root = Stack([a])\nq = Query("get_report_data", {key: "leads.all"}, [])\n${body}`;
+
+        it('unknown-field: the contract example of spec 004 read leads.reviews', () => {
+            const [e] = errors(CONTRACT_EXAMPLE.replace('leads.reviewsCount', 'leads.reviews'));
+            expect(e?.code).toBe('unknown-field');
+            expect(e?.message).toContain('"leads.all" has no field "reviews"');
+            expect(e?.message).toContain('reviewsCount');
+            expect(e?.statementId).toBe('table');
+        });
+        it('unknown-field: aggregates, metrics and scalars', () => {
+            const agg = `root = Stack([a])\nc = Query("get_report_data", {key: "leads.byGap"}, [])\na = HorizontalBarChart(c.name, [Series("N", c.count)])`;
+            expect(codes(agg)).toEqual(['unknown-field']);
+            const metrics = `root = Stack([a])\nm = Query("get_report_data", {key: "leads.metrics"}, {})\na = Table([Col("N", m.leadCountz)])`;
+            expect(codes(metrics)).toEqual(['unknown-field']);
+            const scalar = `root = Stack([a])\nm = Query("get_report_data", {key: "leads.metrics.leadCount"}, null)\na = Table([Col("N", m.value)])`;
+            expect(errors(scalar)[0]?.message).toContain('single value');
+        });
+        it('accepts existing fields', () => {
+            expect(
+                validateLayout(program('a = Table([Col("Name", q.name), Col("Reviews", q.reviewsCount)])'), store).ok,
+            ).toBe(true);
+        });
+        it('PlaceMap on a table with lat and lng is accepted', () => {
+            expect(validateLayout(program('a = PlaceMap(q, "Where")'), store).ok).toBe(true);
+        });
+        it('invalid-map: PlaceMap on an aggregate or a literal', () => {
+            const agg = `root = Stack([a])\nc = Query("get_report_data", {key: "leads.byGap"}, [])\na = PlaceMap(c)`;
+            const [e] = errors(agg);
+            expect(e?.code).toBe('invalid-map');
+            expect(e?.message).toContain('leads.all');
+            expect(codes('root = Stack([a])\na = PlaceMap([])')).toContain('invalid-map');
+        });
     });
 });

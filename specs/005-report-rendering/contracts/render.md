@@ -16,7 +16,7 @@ renderReport(
 interface MapDeps {
   config: MapConfig;
   fetchTile(z: number, x: number, y: number, signal: AbortSignal): Promise<Uint8Array>;   // simulato nei test
-  usage: { reserve(day: string, credits: number, cap: number): Promise<boolean> };       // simulato nei test
+  usage: { reserve(day: string, credits: number, cap: number): Promise<'reserved' | 'over-cap' | 'unavailable'> }; // simulato nei test
 }
 ```
 

@@ -1,4 +1,7 @@
-/** Category grouping for charts (research R4): pure, tested in Node. */
+/** Limits and category grouping for charts and tables (research R4, FR-020): pure, tested in Node. */
+
+/** Rows per table page. */
+export const PAGE_SIZE = 25;
 
 export const MAX_BARS = 15;
 export const MAX_SLICES = 7;

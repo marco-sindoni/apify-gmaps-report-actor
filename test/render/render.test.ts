@@ -84,3 +84,37 @@ describe('renderReport (contracts/render.md)', () => {
         expect(a.html).toBe(b.html);
     });
 });
+
+describe('renderReport with the map background (US5)', () => {
+    it('embeds the tiles and logs the credits', async () => {
+        const { fakeMapDeps } = await import('./map/fakes.js');
+        const composition = await composeWith(mi, { layout: RICH_LAYOUT_IT, question: 'chi contattare' });
+        const rec = recordingLogger();
+        const map = fakeMapDeps();
+        const report = await render(composition, metaFor(mi), { map, logger: rec.logger });
+        expect(report.basemap.kind).toBe('tiles');
+        expect(report.basemap.credits).toBeGreaterThan(0);
+        const cfg = config(report.html);
+        expect(cfg.basemap.kind).toBe('tiles');
+        expect(cfg.basemap.tiles[0].dataUri).toMatch(/^data:image\/png;base64,/);
+        expect(report.notes.map((n) => n.code)).not.toContain('map-basemap-unavailable');
+        expect(rec.infos).toContain('Map background prepared');
+    });
+
+    it('over the daily cap: neutral background and a note for the reader', async () => {
+        const { fakeMapDeps, memoryBackend } = await import('./map/fakes.js');
+        const composition = await composeWith(mi, { layout: RICH_LAYOUT_IT, question: 'chi contattare' });
+        const map = fakeMapDeps({}, memoryBackend({ 'map-credits-2026-12-15': { credits: 2500, runs: 1 } }));
+        const report = await render(composition, metaFor(mi), { map });
+        expect(report.basemap).toEqual({ kind: 'neutral', reason: 'daily-cap', credits: 0 });
+        expect(report.notes.map((n) => n.code)).toContain('map-basemap-unavailable');
+        expect(map.requests).toEqual([]);
+    });
+
+    it('switch off: neutral background without a note', async () => {
+        const composition = await composeWith(mi, { layout: RICH_LAYOUT_IT, question: 'chi contattare' });
+        const report = await render(composition, metaFor(mi));
+        expect(report.basemap).toEqual({ kind: 'neutral', reason: 'disabled', credits: 0 });
+        expect(report.notes.map((n) => n.code)).not.toContain('map-basemap-unavailable');
+    });
+});

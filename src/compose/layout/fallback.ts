@@ -75,6 +75,13 @@ export function buildFallbackLayout(runs: readonly ExecutedRun[], store: ResultS
                 `${card} = Card([CardHeader(${str(humanize(table.name === 'all' ? 'details' : table.name))}), Table([${columns}])])`,
             );
             parts.push(card);
+            // A map for every table with coordinates (spec 005, FR-008).
+            const names = table.columns.map((c) => c.name);
+            if (names.includes('lat') && names.includes('lng')) {
+                const mapCard = `${id}Map${String.fromCharCode(65 + k)}`;
+                lines.push(`${mapCard} = Card([CardHeader("Map"), PlaceMap(${q})])`);
+                parts.push(mapCard);
+            }
         });
 
         const notes = store.get(`${run.runId}.notes`);

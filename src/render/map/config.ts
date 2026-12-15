@@ -42,6 +42,7 @@ export function readMapConfig(env: Record<string, string | undefined>): MapConfi
     const enabled = wanted && !!apiKey && !!usageToken && creditsValid;
     return {
         config: {
+            requested: wanted,
             enabled,
             dailyCredits,
             ...(apiKey ? { apiKey } : {}),

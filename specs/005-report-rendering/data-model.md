@@ -56,7 +56,7 @@ Uno sfondo per documento, calcolato sull'unione dei punti di tutte le `PlaceMap`
 
 ## MapConfig (`map/config.ts`)
 
-`{ enabled: boolean; apiKey?: string; dailyCredits: number; usageToken?: string }` dalle variabili di R8; `enabled` vale solo con tutti i campi validi.
+`{ requested: boolean; enabled: boolean; apiKey?: string; dailyCredits: number; usageToken?: string }` dalle variabili di R8; `requested` dice se l'interruttore è acceso (distingue `disabled` da `not-configured`); `enabled` vale solo con tutti i campi validi.
 
 ## MapUsage (store `gmaps-report-usage`, chiave `map-credits-AAAA-MM-GG`)
 

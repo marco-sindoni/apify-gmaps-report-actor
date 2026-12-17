@@ -33,6 +33,13 @@ describe('buildFallbackLayout (FR-017, research R9, SC-002)', () => {
         expect(result.ok ? [] : result.errors).toEqual([]);
     });
 
+    it('adds a map for tables with lat and lng (spec 005, FR-008)', () => {
+        const { store, runs } = runAll(milano(), [{ params: {} }]);
+        const program = buildFallbackLayout(runs, store, catalog);
+        expect(program).toContain('raMapA = Card([CardHeader("Map"), PlaceMap(raTableAData)])');
+        expect(program).toMatch(/^ra = Card\(\[.*raMapA.*\]\)$/m);
+    });
+
     it('shows the headline metrics, the declared tables and the non-empty aggregates', () => {
         const { store, runs } = runAll(milano(), [{ params: {} }]);
         const result = validateLayout(buildFallbackLayout(runs, store, catalog), store);

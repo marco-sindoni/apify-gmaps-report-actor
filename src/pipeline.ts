@@ -2,6 +2,9 @@ import { acquire, toAcquisitionRequest, type ApifyGateway } from './acquire/inde
 import { compose, type Composition, type LlmClient } from './compose/index.js';
 import { validateAndNormalize } from './data/index.js';
 import { parseInputOrError } from './input.js';
+import { createCatalog } from './modules/catalog.js';
+import { renderReport, type MapDeps, type RenderedReport, type RunMetadata } from './render/index.js';
+import type { DataProvenance } from './acquire/types.js';
 
 export interface PipelineLogger {
     info(message: string, data?: Record<string, unknown>): void;
@@ -13,18 +16,34 @@ export interface PipelineDeps {
     gateway: ApifyGateway;
     llm: LlmClient;
     logger: PipelineLogger;
+    /** Map background; absent = neutral background, no download (spec 005 FR-023c). */
+    map?: MapDeps;
 }
 
-/** Outcome of stages 1–6. `failed` ends the run with Actor.fail and no charge. */
-export type PipelineOutcome = { status: 'failed'; message: string } | { status: 'composed'; composition: Composition };
+/** Outcome of stages 1–7. `failed` ends the run with Actor.fail and no charge. */
+export type PipelineOutcome =
+    { status: 'failed'; message: string } | { status: 'rendered'; composition: Composition; report: RenderedReport };
+
+/** Header data of the report, from the acquisition (data-model.md RunMetadata). */
+export function runMetadata(provenance: DataProvenance, placeCount: number): RunMetadata {
+    return {
+        source:
+            provenance.mode === 'search'
+                ? { kind: 'search', terms: provenance.searchTerms ?? [], location: provenance.location ?? '' }
+                : { kind: 'dataset', datasetId: provenance.datasetId },
+        placeCount,
+        generatedAt: provenance.acquiredAt,
+    };
+}
 
 /**
- * Stages 1–6 of the actor (input → acquire → validate → normalize → analyze → compose), without Apify globals:
- * the gateway, the LLM and the logger are injected, so the whole flow runs in tests. Nothing here charges or
- * stores output: render, output and charge are stages 7–8 (specs 005, 006).
+ * Stages 1–7 of the actor (input → acquire → validate → normalize → analyze → compose → render), without Apify
+ * globals: the gateway, the LLM, the map and the logger are injected, so the whole flow runs in tests. Nothing
+ * here charges or stores output: output and charge are stage 8 (spec 006).
  */
 export async function runPipeline(rawInput: unknown, deps: PipelineDeps): Promise<PipelineOutcome> {
     const { gateway, llm, logger } = deps;
+    const catalog = createCatalog();
     const parsed = parseInputOrError(rawInput);
     if (!parsed.ok) return { status: 'failed', message: parsed.message };
 
@@ -57,6 +76,7 @@ export async function runPipeline(rawInput: unknown, deps: PipelineDeps): Promis
         ...(parsed.input.question ? { question: parsed.input.question } : {}),
         places: validation.places,
         quality: validation.quality,
+        catalog,
         llm,
         logger,
     });
@@ -70,5 +90,19 @@ export async function runPipeline(rawInput: unknown, deps: PipelineDeps): Promis
         outputTokens: composition.usage.totalOutputTokens,
         cost: composition.usage.totalCost,
     });
-    return { status: 'composed', composition };
+
+    // Stage 7: self-contained HTML report (spec 005).
+    const report = await renderReport(composition, runMetadata(acquired.provenance, validation.places.length), {
+        catalog,
+        logger,
+        ...(deps.map ? { map: deps.map } : {}),
+    });
+    const placeholders = report.warnings.filter((w) => w.startsWith('Placeholder')).length;
+    const pruned = report.warnings.filter((w) => w.startsWith('Unreachable')).length;
+    const basemap = report.basemap.reason ? `${report.basemap.kind} (${report.basemap.reason})` : report.basemap.kind;
+    logger.info(
+        `Report rendered: ${report.bytes} bytes, layout ${report.layoutOrigin}, language ${report.locale.language}, ` +
+            `basemap ${basemap}, ${placeholders} placeholders missing, ${pruned} statements pruned.`,
+    );
+    return { status: 'rendered', composition, report };
 }

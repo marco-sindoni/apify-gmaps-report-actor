@@ -2,7 +2,7 @@
 
 Documento di passaggio: chi riprende il lavoro (anche una nuova sessione di Claude) parte da qui, dopo `CLAUDE.md`.
 
-Ultimo aggiornamento: 2026-12-14
+Ultimo aggiornamento: 2026-12-15
 
 ## Il prodotto
 
@@ -24,6 +24,8 @@ Actor Apify "Google Maps Market Report": dai dati del Google Maps Scraper (compa
 - OpenUI adottato (spike in `docs/spikes/001-openui.md`): dati per riferimento con `Query("get_report_data", {key})`, libreria ridotta, bundle esbuild nostro.
 - Composizione (spec 004): due chiamate all'LLM (scelta dei moduli con output strutturato, impaginazione in OpenUI Lang), ciascuna con una correzione; poi scelta predefinita o impaginazione di riserva costruita dal codice. Al massimo quattro chiamate per run. Modelli `anthropic/claude-haiku-5.5` e riserva `deepseek/deepseek-v4.1-flash` tramite il proxy OpenRouter di Apify. A runtime solo `@openuidev/lang-core`; la libreria dei componenti è generata in `src/compose/openui/library.json`. Telemetria di OpenUI spenta (`DO_NOT_TRACK`, `OPENUI_TELEMETRY_DISABLED`).
 - Catalogo dei moduli (spec 003): moduli con impostazioni e risultati in Zod, descrizione per l'LLM senza dati estratti, risultati sotto chiavi stabili (`leads.all`, `leads.metrics.<nome>`). Modulo `leads`: punteggio 0–100, metà domanda (recensioni in scala logaritmica) e metà lacune (sito, scheda, voto basso, orari, telefono), catene −15; pesi in `src/modules/leads/config.ts`.
+- Rendering (spec 005): `renderReport` produce un HTML autosufficiente (bundle esbuild con React e il renderer di OpenUI, dati e programma incorporati, CSP senza rete). Numeri formattati nel codice con `Intl` secondo la lingua del report; testi fissi in italiano o inglese. Se l'impaginazione dell'LLM non si visualizza, impaginazione di riserva con nota.
+- Mappa: tessere Geoapify (stile `positron`, dati OSM) scaricate durante la run e incorporate, al massimo 24 tessere (6 crediti). Spenta per impostazione. Variabili d'ambiente dell'actor: `REPORT_MAP_TILES=on|off`, `GEOAPIFY_API_KEY`, `REPORT_MAP_USAGE_TOKEN` (token Apify del gestore per il contatore), `REPORT_MAP_DAILY_CREDITS` (tetto giornaliero, 2.500). Contatore nello store `gmaps-report-usage`, prenotazione prima del download; se il contatore non risponde o il tetto è raggiunto, sfondo neutro.
 - Moduli MVP: `leads`, `density`, `hours`, più il modulo generico. L'analisi della concorrenza sulle recensioni non è prioritaria: la offre già lo scraper di compass.
 
 ## Specifiche
@@ -33,8 +35,8 @@ Actor Apify "Google Maps Market Report": dai dati del Google Maps Scraper (compa
 | 001 | Validazione e normalizzazione | Fatta, su `main` (PR 1) |
 | 002 | Acquisizione dati (modalità autonoma e da dataset) | Fatta, su `main` (PR 3) |
 | 003 | Catalogo moduli + modulo `leads` | Fatta, su `main` (PR 4) |
-| 004 | Composizione con LLM | Implementata sul branch `004-llm-composition`; PR verso `main` in attesa di approvazione |
-| 005 | Rendering del report | Da fare |
+| 004 | Composizione con LLM | Fatta, su `main` (PR 5) |
+| 005 | Rendering del report | PR in revisione |
 | 006 | Output e pipeline completa | Da fare |
 | 007 | Modulo `density` | Da fare |
 | 008 | Modulo `hours` | Da fare |
@@ -45,8 +47,8 @@ Dopo il lancio: 011 registrazione domande, 012 modulo `quality`, 013 esportazion
 
 ## In sospeso
 
-- Revisione e merge della PR della 004.
-- Prova reale della composizione (SC-005): `npx tsx scripts/compose-eval.ts --confirm-paid-run`, a pagamento, solo con l'ok di Marco, al più tardi nella 006.
+- Prova reale della composizione (SC-005): `npx tsx scripts/compose-eval.ts --confirm-paid-run`, a pagamento, solo con l'ok di Marco, al più tardi nella 006. Marco va avvisato a ogni merge di PR finché non è fatta.
 - **Calcolo del prezzo di vendita** (richiesta di Marco, 2026-12-13): stabilire a quanto vendere il servizio partendo dai costi reali misurati di scraper, LLM e calcolo. Dati già raccolti: scraper 0,50 $ per 100 attività (prova della 002); LLM ≈ 0,0014 $ per report tipico e ≈ 0,0055 $ nel caso peggiore, ×10 per gli account Free (stima in `specs/004-llm-composition/research.md`, R3). Da completare con i costi di calcolo misurati e da fissare nella 010 (requisiti M1–M3).
 - Dati reali in inglese (fixture `test/fixtures/new-york-restaurants.json`, su `main` con la PR 2): nessun testo delle recensioni (il modulo sui temi delle recensioni non è eseguibile), lo stato compare sia come "New York" sia come "NY", il campo città contiene il quartiere o il distretto. Da tenere presente per la 007 (`density`).
+- **Mappa Geoapify**: prima di accenderla in produzione, chiedere a Geoapify conferma che le tessere incorporate in file consegnati ai clienti siano permesse dal piano gratuito; creare l'account (gratuito, senza metodo di pagamento) e provare `npx tsx scripts/render-preview.ts --real-tiles milano` (gratis, 6 crediti) con l'ok di Marco.
 - Il lavoro si fa nell'ambiente cloud (richiesta di Marco, 2026-12-14); le PR si aprono da lì con `gh api`.

@@ -43,13 +43,36 @@ describe('pipeline: input → acquire → validate → compose (spec 004 T044)',
                 logger,
             },
         );
-        expect(outcome.status).toBe('composed');
-        if (outcome.status !== 'composed') return;
+        expect(outcome.status).toBe('rendered');
+        if (outcome.status !== 'rendered') return;
         expect(outcome.composition.origin).toEqual({ selection: 'llm', layout: 'llm' });
         expect(outcome.composition.runs[0]?.params).toMatchObject({ categories: ['Pizza restaurant'] });
         expect(llm.steps()).toEqual(['select', 'layout']);
         expect(lines).toContain('info Composition summary');
         expect(gateway.calls.runScraper).toEqual([]);
+        // Stage 7 (spec 005): rendered with the map off, no download.
+        expect(outcome.report.html.startsWith('<!DOCTYPE html>')).toBe(true);
+        expect(outcome.report.locale.texts).toBe('en');
+        expect(outcome.report.html).toContain('Dataset: ny');
+        expect(lines.some((l) => /^info Report rendered: \d+ bytes, layout llm, language en, basemap /.test(l))).toBe(
+            true,
+        );
+    });
+
+    it('renders the map background when the map dependencies are given', async () => {
+        const { fakeMapDeps } = await import('../render/map/fakes.js');
+        const gateway = createFakeGateway({ datasets: { ny: newYorkRows() } });
+        const map = fakeMapDeps();
+        const { logger, lines } = recordingLogger();
+        const outcome = await runPipeline(
+            { datasetId: 'ny' },
+            { gateway, llm: new FakeLlm([{ error: 'http' }]), logger, map },
+        );
+        expect(outcome.status).toBe('rendered');
+        if (outcome.status !== 'rendered') return;
+        expect(outcome.report.basemap).toEqual({ kind: 'tiles', credits: expect.any(Number) });
+        expect(map.requests.length).toBeGreaterThan(0);
+        expect(lines.some((l) => /basemap tiles,/.test(l))).toBe(true);
     });
 
     it('rejects a 501-character question before any acquisition or LLM call', async () => {
@@ -64,8 +87,13 @@ describe('pipeline: input → acquire → validate → compose (spec 004 T044)',
         expect(llm.requests).toEqual([]);
     });
 
-    it('never charges and never stores output before stages 7–8', () => {
-        const files = [join(SRC, 'pipeline.ts'), join(SRC, 'main.ts'), ...tsFiles(join(SRC, 'compose'))];
+    it('never charges and never stores output before stage 8', () => {
+        const files = [
+            join(SRC, 'pipeline.ts'),
+            join(SRC, 'main.ts'),
+            ...tsFiles(join(SRC, 'compose')),
+            ...tsFiles(join(SRC, 'render')),
+        ];
         for (const file of files) {
             expect(readFileSync(file, 'utf8'), file).not.toMatch(
                 /\.charge\s*\(|ChargingManager|pushData|setValue|openDataset|openKeyValueStore/,

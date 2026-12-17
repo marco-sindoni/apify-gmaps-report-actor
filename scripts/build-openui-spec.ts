@@ -1,5 +1,5 @@
 /**
- * Regenerates src/compose/openui/library.json from the OpenUI React library (research R6):
+ * Regenerates src/compose/openui/library.json from the report component library (spec 005, research R6):
  * the JSON schema of the reduced component library, its root and the component prompt for the LLM.
  * The actor only needs @openuidev/lang-core at runtime; React stays a dev dependency.
  *
@@ -8,27 +8,13 @@
  */
 import { writeFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
+import { buildReportLibrary, REPORT_COMPONENTS } from '../src/render/components-spec.js';
 
 process.env.DO_NOT_TRACK = '1';
 process.env.OPENUI_TELEMETRY_DISABLED = '1';
 
-/** Components the composer may use (research R6). Update text-props.ts when this list changes. */
-export const ALLOWED_COMPONENTS = [
-    'Stack',
-    'Card',
-    'CardHeader',
-    'TextContent',
-    'Callout',
-    'Separator',
-    'Table',
-    'Col',
-    'BarChart',
-    'HorizontalBarChart',
-    'Series',
-    'PieChart',
-    'Tabs',
-    'TabItem',
-] as const;
+/** Components the composer may use (research R6 of spec 004, extended by spec 005). */
+export const ALLOWED_COMPONENTS = REPORT_COMPONENTS;
 
 export const DATA_TOOL_SPEC = {
     name: 'get_report_data',
@@ -42,10 +28,12 @@ export const DATA_TOOL_SPEC = {
 };
 
 export async function buildOpenUiSpec(): Promise<string> {
-    const { openuiLibrary } = await import('@openuidev/react-ui/genui-lib');
-    const keep = new Set<string>(ALLOWED_COMPONENTS);
-    const remove = Object.keys(openuiLibrary.components).filter((name) => !keep.has(name));
-    const library = openuiLibrary.extend({ components: { remove } });
+    // Composer view of the library: no React components, no render-only Col.format (spec 005, research R6).
+    const placeholders = Object.fromEntries(REPORT_COMPONENTS.map((name) => [name, null])) as Record<
+        (typeof REPORT_COMPONENTS)[number],
+        null
+    >;
+    const library = buildReportLibrary(placeholders, false);
     const spec = {
         components: [...ALLOWED_COMPONENTS],
         root: library.root,

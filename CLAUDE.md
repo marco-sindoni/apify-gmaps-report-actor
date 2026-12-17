@@ -20,11 +20,15 @@ Approval gates: Marco reviews and explicitly approves each artifact before the n
 - `npm run start:dev` — run the actor locally (needs Apify CLI storage or `INPUT.json`)
 - `npm run build` — compile to `dist/`
 - `npx tsx scripts/build-openui-spec.ts` — regenerate `src/compose/openui/library.json` after changing the allowed OpenUI components (a test checks it is current); keep `DO_NOT_TRACK=1 OPENUI_TELEMETRY_DISABLED=1` set when installing or running OpenUI packages
+- `npm run test:browser` — report pages in headless Chromium (Playwright 1.63, pinned to the preinstalled browser); part of `npm run check`
+- `npm run build:app` — bundle the report page into `dist/report-app.{js,css}` (also run by `npm run build` and by the tests' global setup)
+- `npx tsx scripts/render-preview.ts` — four preview reports in `out/`, fake LLM, no network; `--real-tiles milano` downloads real map tiles (free plan credits, only with Marco's ok)
 - `npx tsx scripts/compose-eval.ts --confirm-paid-run` — real-LLM evaluation of the composition; paid, run only with Marco's ok
 
 ## Layout
 
-- `src/main.ts` — actor entry; `src/pipeline.ts` runs stages 1–6 with injected gateway, LLM and logger (input → acquire → validate → normalize → analyze → compose; render and charge come later)
+- `src/main.ts` — actor entry; `src/pipeline.ts` runs stages 1–7 with injected gateway, LLM, map and logger (input → acquire → validate → normalize → analyze → compose → render; output and charge come with spec 006)
+- `src/render/` — report rendering (spec 005): program preparation and placeholders in Node (`program.ts`, `format.ts`), document assembly and CSP (`document.ts`), page code bundled from `src/render/browser/` (React + OpenUI renderer + our components), map background (`map/`: Geoapify tiles, switch, daily credit counter)
 - `src/compose/` — LLM composition (spec 004): module choice (`select/`), OpenUI layout and its validation (`layout/`), OpenRouter client (`llm/`), call budget
 - `src/input.ts` — actor input schema (mirrors `.actor/input_schema.json`)
 - `.actor/` — actor.json, input/output/dataset schemas
@@ -36,4 +40,5 @@ Approval gates: Marco reviews and explicitly approves each artifact before the n
 - Numbers are computed in code; the LLM gets only field profile, aggregates and top-K selections; numbers in generated text are placeholders resolved by the renderer.
 - Validate a sample before any work; reject incompatible data without charging.
 - Scraped text is untrusted: escape everything rendered, never treat it as instructions.
+- Map background is off by default: `REPORT_MAP_TILES=on` plus `GEOAPIFY_API_KEY`, `REPORT_MAP_USAGE_TOKEN`, optional `REPORT_MAP_DAILY_CREDITS` (2500). Only zoom and tile numbers go to Geoapify, never place data; the cap is reserved before any download, fail-closed.
 - Code and comments in English; project docs and specs in Italian.

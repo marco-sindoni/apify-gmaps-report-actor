@@ -49,7 +49,7 @@ async function composeLayout(
 ): Promise<LayoutOutcome> {
     const fallback = (notes: UserNote[]): LayoutOutcome => {
         const program = buildFallbackLayout(runs, store, catalog);
-        const checked = validateLayout(program, store);
+        const checked = validateLayout(program, store, catalog);
         // The fallback is valid by construction (tested); a failure here is a bug.
         if (!checked.ok) throw new Error(`Fallback layout is invalid: ${checked.errors.map(formatError).join(' ')}`);
         return { layout: toLayout(checked), origin: 'fallback', notes };
@@ -69,7 +69,7 @@ async function composeLayout(
     const first = await budget.call({ ...spec, attempt: 1, candidates });
     if (first.kind === 'too-large') return fallback([note('input-too-large')]);
     if (first.kind !== 'ok') return fallback([note('llm-unavailable')]);
-    const firstCheck = validateLayout(first.content, store);
+    const firstCheck = validateLayout(first.content, store, catalog);
     if (firstCheck.ok) {
         budget.accept(first.index);
         return { layout: toLayout(firstCheck), origin: 'llm', notes: [] };
@@ -81,7 +81,7 @@ async function composeLayout(
         candidates: [correctionMessages(first.messages, first.content, firstCheck.errors.map(formatError))],
     });
     if (second.kind !== 'ok') return fallback([note('layout-fallback')]);
-    const secondCheck = validateLayout(second.content, store);
+    const secondCheck = validateLayout(second.content, store, catalog);
     if (secondCheck.ok) {
         budget.accept(second.index);
         return { layout: toLayout(secondCheck), origin: 'llm-corrected', notes: [] };

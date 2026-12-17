@@ -23,6 +23,9 @@ export const LAYOUT_ERROR_CODES = [
     'non-numeric-placeholder',
     'digits-in-text',
     'too-large',
+    // spec 005
+    'unknown-field',
+    'invalid-map',
 ] as const;
 export type LayoutErrorCode = (typeof LAYOUT_ERROR_CODES)[number];
 
@@ -70,6 +73,9 @@ export const USER_NOTE_CODES = [
     'layout-fallback',
     'llm-unavailable',
     'input-too-large',
+    // spec 005
+    'render-fallback',
+    'map-basemap-unavailable',
 ] as const;
 export type UserNoteCode = (typeof USER_NOTE_CODES)[number];
 

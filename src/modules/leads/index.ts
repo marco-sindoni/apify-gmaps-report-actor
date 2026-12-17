@@ -1,5 +1,5 @@
 import type { Place } from '../../data/types.js';
-import { defineModule, type ModuleContext, type ModuleResult, type Note } from '../types.js';
+import { defineModule, type ModuleContext, type ModuleResult, type Note, type NumberFormat } from '../types.js';
 import * as aggregate from './aggregate.js';
 import { chainKey, findChainKeys } from './chains.js';
 import { findGaps, GAP_LABELS, gapFieldOf, splitEvaluable } from './gaps.js';
@@ -84,6 +84,22 @@ export function runLeads(places: readonly Place[], params: LeadsParams, ctx: Mod
     };
 }
 
+const METRIC_FORMATS: Record<(typeof LEADS_METRICS)[number], NumberFormat> = {
+    placesAnalyzed: 'count',
+    leadCount: 'count',
+    noWebsite: 'count',
+    unclaimed: 'count',
+    noPhone: 'count',
+    noHours: 'count',
+    lowRating: 'count',
+    withoutWebsiteShare: 'percent',
+    noContact: 'count',
+    possibleChains: 'count',
+    excludedByCategory: 'count',
+    excludedByMinReviews: 'count',
+    topScore: 'score',
+};
+
 const METRIC_DESCRIPTIONS: Record<(typeof LEADS_METRICS)[number], string> = {
     placesAnalyzed: 'Places analyzed',
     leadCount: 'Leads found',
@@ -119,25 +135,29 @@ export const leadsModule = defineModule<LeadsParams>({
             name: 'all',
             description: 'All leads in priority order',
             columns: [
-                { name: 'rank', description: 'Position, 1 = first' },
+                { name: 'rank', description: 'Position, 1 = first', format: 'count' },
                 { name: 'name', description: 'Business name' },
                 { name: 'category', description: 'Primary category' },
-                { name: 'score', description: 'Priority 0-100' },
+                { name: 'score', description: 'Priority 0-100', format: 'score' },
                 { name: 'gaps', description: 'Gaps with labels' },
                 { name: 'contact', description: 'phone, website or none' },
-                { name: 'reviewsCount', description: 'Reviews' },
-                { name: 'rating', description: 'Rating 1-5' },
+                { name: 'reviewsCount', description: 'Reviews', format: 'count' },
+                { name: 'rating', description: 'Rating 1-5', format: 'rating' },
                 { name: 'phone', description: 'Phone or null' },
                 { name: 'website', description: 'Website or null' },
                 { name: 'possibleChain', description: 'Same name repeated in the dataset' },
-                { name: 'lat', description: 'Latitude' },
-                { name: 'lng', description: 'Longitude' },
+                { name: 'lat', description: 'Latitude', format: 'coordinate' },
+                { name: 'lng', description: 'Longitude', format: 'coordinate' },
                 { name: 'id', description: 'Google place id' },
             ],
         },
     ],
     aggregates: ['byGap', 'byCategory'],
-    metrics: LEADS_METRICS.map((name) => ({ name, description: METRIC_DESCRIPTIONS[name] })),
+    metrics: LEADS_METRICS.map((name) => ({
+        name,
+        description: METRIC_DESCRIPTIONS[name],
+        format: METRIC_FORMATS[name],
+    })),
     headline: [
         { metric: 'leadCount', label: 'Leads found' },
         { metric: 'noWebsite', label: 'Without a website' },

@@ -4,7 +4,7 @@
 
 **Created**: 2026-12-18
 
-**Status**: Draft
+**Status**: Approved (2026-12-18)
 
 **Input**: User description: "006 Output e pipeline completa: salvataggio del report HTML nel key-value store con link pubblico (O1), riepilogo JSON compatto come risultato del dataset (O2), output schema per la console (O3), dettaglio `places.json` nel key-value store (O4), addebito pay-per-event solo dopo la validazione (M1, M2), prima run reale su Apify che include la prova reale con l'LLM (SC-005 della 004), perché il proxy OpenRouter di Apify accetta solo chiamate da dentro una run."
 

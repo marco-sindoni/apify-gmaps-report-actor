@@ -8,7 +8,7 @@ description: 'Task list for 007 – Modulo density (zone poco servite)'
 
 **Prerequisites**: plan.md, spec.md, research.md, data-model.md, contracts/density.md, quickstart.md
 
-**Status**: Bozza, in attesa dell'approvazione di Marco
+**Status**: Approvati (2026-12-18)
 
 **Tests**: richiesti (costituzione, principio IV). In ogni fase si scrivono prima i test, che devono fallire prima dell'implementazione. LLM sempre simulato; nessuna rete, nessun costo. L'unico passo a pagamento (T052, prova con l'LLM vero) è facoltativo e parte solo con l'ok di Marco.
 

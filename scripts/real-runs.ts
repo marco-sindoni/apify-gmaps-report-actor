@@ -1,0 +1,247 @@
+/**
+ * First real runs on the Apify platform (spec 006, US5; research R8). PAID: builds the private actor on the account of
+ * APIFY_TOKEN, runs the 12 questions of the real-LLM test (spec 004 SC-005) in dataset mode on the two fixtures
+ * uploaded as datasets, plus one small search, and writes docs/run-reali.md. Run only with Marco's ok.
+ *
+ *   NODE_USE_ENV_PROXY=1 npx tsx scripts/real-runs.ts --confirm-paid-run [--skip-push] [questionNumber ...]
+ *
+ * Needs api.apify.com reachable and APIFY_TOKEN. Writes the raw results to out/real-runs.json too.
+ */
+import { execFileSync } from 'node:child_process';
+import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { ApifyClient } from 'apify-client';
+import { QUESTIONS } from './compose-eval.js';
+
+process.env.DO_NOT_TRACK = '1';
+process.env.OPENUI_TELEMETRY_DISABLED = '1';
+
+const ACTOR_NAME = 'google-maps-market-report';
+const FIXTURE_DATASETS = {
+    milano: { name: 'gmaps-report-fixture-milano', file: 'milano-ristoranti-farmacie' },
+    newYork: { name: 'gmaps-report-fixture-new-york', file: 'new-york-restaurants' },
+} as const;
+const SEARCH = { searchTerms: ['pizza'], location: 'Bergamo, Italy', maxPlaces: 20 };
+const RUN_OPTIONS = { memory: 1024, timeout: 1800 };
+
+/** What the actor logged in the `Composition summary` line (src/pipeline.ts). */
+export interface CompositionLog {
+    runs: { runId: string; module: string; source: string }[];
+    origin: { selection: string; layout: string };
+    notes: string[];
+    calls: number;
+    inputTokens: number;
+    outputTokens: number;
+    cost: number;
+}
+
+/** JSON data of the first log line whose message is `message` (Apify log: `<time> INFO  <message> {json}`). */
+export function logData(log: string, message: string): Record<string, unknown> | undefined {
+    for (const line of log.split('\n')) {
+        const at = line.indexOf(`${message} {`);
+        if (at < 0) continue;
+        try {
+            return JSON.parse(line.slice(at + message.length + 1)) as Record<string, unknown>;
+        } catch {
+            continue;
+        }
+    }
+    return undefined;
+}
+
+/** The summary fields the comparison needs (src/output/summary.ts). */
+export interface SummaryView {
+    modules: { runId: string; module: string; params: Record<string, unknown> }[];
+    layout: string;
+    notes: { code: string }[];
+}
+
+const list = (v: unknown): unknown[] => (Array.isArray(v) ? v : []);
+const leadsRuns = (s: SummaryView) => s.modules.filter((m) => m.module === 'leads');
+const hasNote = (s: SummaryView, ...codes: string[]) => s.notes.some((n) => codes.includes(n.code));
+const firstParams = (s: SummaryView) => leadsRuns(s)[0]?.params ?? {};
+
+/** Expected choice of each of the 12 questions, as a check on the summary (quickstart of spec 004). */
+export const EXPECTED_CHECKS: ((s: SummaryView, selection: string) => boolean)[] = [
+    (s) => list(firstParams(s).categories).includes('Farmacia') && list(firstParams(s).gaps).includes('noWebsite'),
+    (s) => list(firstParams(s).categories).some((c) => /ristorante|restaurant|pizzeria|trattoria/i.test(String(c))),
+    (s) => list(firstParams(s).gaps).includes('unclaimed'),
+    (s) => firstParams(s).topK === 5 && firstParams(s).minReviews === 100,
+    (s) => hasNote(s, 'category-not-found', 'question-not-covered'),
+    (s, selection) => hasNote(s, 'question-not-covered') || selection === 'default',
+    (s) =>
+        list(firstParams(s).categories).includes('Pizza restaurant') && list(firstParams(s).gaps).includes('unclaimed'),
+    (s) => list(firstParams(s).categories).includes('Steak house') && list(firstParams(s).gaps).includes('noWebsite'),
+    (s) => leadsRuns(s).length === 1 && list(firstParams(s).categories).length === 0,
+    (s) => leadsRuns(s).length === 2,
+    (s, selection) => hasNote(s, 'question-not-covered') || selection === 'default',
+    (s) => s.modules.every((m) => m.module === 'leads'),
+];
+
+export interface RealRunOutcome {
+    label: string;
+    question?: string;
+    expected?: string;
+    asExpected?: boolean;
+    status: string;
+    modules: string;
+    layout: string;
+    llmCalls: number;
+    inputTokens: number;
+    outputTokens: number;
+    llmCostUsd: number;
+    runCostUsd: number;
+    scraperCostUsd: number;
+    durationSecs: number;
+    memMaxMb: number;
+    reportUrl: string;
+}
+
+const usd = (n: number) => `${n.toFixed(4)} $`;
+
+/** Markdown of the results (data-model.md RealRunOutcome), with the SC-005 verdict of spec 004. */
+export function resultsMarkdown(rows: RealRunOutcome[], date: string): string {
+    const evalRows = rows.filter((r) => r.question !== undefined && r.label.startsWith('#'));
+    const asExpected = evalRows.filter((r) => r.asExpected).length;
+    const noFallback = evalRows.filter((r) => r.layout === 'llm' || r.layout === 'llm-corrected').length;
+    const avgLlm = evalRows.length > 0 ? evalRows.reduce((s, r) => s + r.llmCostUsd, 0) / evalRows.length : 0;
+    const avgRun = evalRows.length > 0 ? evalRows.reduce((s, r) => s + r.runCostUsd, 0) / evalRows.length : 0;
+    const lines = [
+        '# Run reali sulla piattaforma Apify',
+        '',
+        `Data: ${date}. Actor privato sull'account del gestore, memoria ${RUN_OPTIONS.memory} MB, scritto da \`scripts/real-runs.ts\` (spec 006, US5).`,
+        '',
+        '| Run | Domanda | Attesa | Esito | Moduli | Impaginazione | Chiamate LLM | Token (in/out) | Costo LLM | Costo run | Costo scraper | Durata | Memoria max |',
+        '|---|---|---|---|---|---|---|---|---|---|---|---|---|',
+        ...rows.map(
+            (r) =>
+                `| ${r.label} | ${r.question ?? ''} | ${r.expected ?? ''} | ${r.asExpected === undefined ? r.status : r.asExpected ? '✅' : '❌'} | ` +
+                `${r.modules} | ${r.layout} | ${r.llmCalls} | ${r.inputTokens}/${r.outputTokens} | ${usd(r.llmCostUsd)} | ` +
+                `${usd(r.runCostUsd)} | ${usd(r.scraperCostUsd)} | ${r.durationSecs} s | ${r.memMaxMb} MB |`,
+        ),
+        '',
+        '## Prova reale della composizione (SC-005 della 004)',
+        '',
+        `- Scelte attese: ${asExpected} su ${evalRows.length} (soglia 10) ${asExpected >= 10 ? '✅' : '❌'}`,
+        `- Impaginazioni senza riserva: ${noFallback} su ${evalRows.length} (soglia 10) ${noFallback >= 10 ? '✅' : '❌'}`,
+        `- Costo medio della composizione: ${usd(avgLlm)} per report (soglia 0,05 $) ${avgLlm < 0.05 ? '✅' : '❌'}`,
+        '',
+        '## Costo per report',
+        '',
+        `- Modalità dataset (100 attività): costo medio della run ${usd(avgRun)}, di cui LLM ${usd(avgLlm)}.`,
+        ...rows
+            .filter((r) => r.label === 'search')
+            .map(
+                (r) =>
+                    `- Modalità autonoma (${SEARCH.maxPlaces} attività): run ${usd(r.runCostUsd)}, scraper ${usd(r.scraperCostUsd)}.`,
+            ),
+        '',
+    ];
+    return lines.join('\n');
+}
+
+function fixtureRows(file: string): unknown[] {
+    return JSON.parse(readFileSync(new URL(`../test/fixtures/${file}.json`, import.meta.url), 'utf8')) as unknown[];
+}
+
+async function main(argv: string[]): Promise<number> {
+    if (!argv.includes('--confirm-paid-run')) {
+        console.error(
+            'This script runs the actor on the Apify platform and costs money. Run it only with the ok of the owner:',
+        );
+        console.error('  NODE_USE_ENV_PROXY=1 npx tsx scripts/real-runs.ts --confirm-paid-run [--skip-push] [n ...]');
+        return 2;
+    }
+    const token = process.env.APIFY_TOKEN;
+    if (!token) {
+        console.error('Set APIFY_TOKEN.');
+        return 2;
+    }
+    const client = new ApifyClient({ token });
+    const me = await client.user('me').get();
+    if (!me?.username) {
+        console.error('Cannot read the account of APIFY_TOKEN.');
+        return 2;
+    }
+    const actorId = `${me.username}/${ACTOR_NAME}`;
+
+    if (!argv.includes('--skip-push')) {
+        console.log(`Building ${actorId} on the platform…`);
+        execFileSync('npx', ['-y', 'apify-cli@latest', 'push', '--force'], {
+            stdio: 'inherit',
+            env: { ...process.env, APIFY_TOKEN: token },
+        });
+    }
+
+    const datasetIds: Record<string, string> = {};
+    for (const [key, { name, file }] of Object.entries(FIXTURE_DATASETS)) {
+        const dataset = await client.datasets().getOrCreate(name);
+        if (dataset.itemCount === 0)
+            await client.dataset(dataset.id).pushItems(fixtureRows(file) as Record<string, unknown>[]);
+        datasetIds[key] = dataset.id;
+    }
+
+    const picked = argv.filter((a) => /^\d+$/.test(a)).map(Number);
+    const jobs: { label: string; input: Record<string, unknown>; n?: number }[] = [
+        ...QUESTIONS.map((q, i) => ({
+            label: `#${i + 1}`,
+            n: i,
+            input: { datasetId: datasetIds[q.fixture], question: q.question, maxPlaces: 100 },
+        })).filter((j) => picked.length === 0 || picked.includes(j.n + 1)),
+        ...(picked.length === 0 || picked.includes(13) ? [{ label: 'search', input: SEARCH }] : []),
+    ];
+
+    const results: RealRunOutcome[] = [];
+    for (const job of jobs) {
+        console.log(`Run ${job.label}…`);
+        const run = await client
+            .actor(actorId)
+            .call(job.input, { memory: RUN_OPTIONS.memory, runTimeoutSecs: RUN_OPTIONS.timeout, log: null });
+        const full = await client.run(run.id).get();
+        const log = (await client.log(run.id).get()) ?? '';
+        const { items } = await client.dataset(run.defaultDatasetId).listItems({ limit: 1 });
+        const summary = (items[0] ?? { modules: [], layout: '-', notes: [] }) as unknown as SummaryView & {
+            reportUrl?: string;
+        };
+        const composition = logData(log, 'Composition summary') as CompositionLog | undefined;
+        const acquired = logData(log, 'Data acquired');
+        let scraperCostUsd = 0;
+        if (typeof acquired?.scraperRunId === 'string') {
+            scraperCostUsd = (await client.run(acquired.scraperRunId).get())?.usageTotalUsd ?? 0;
+        }
+        const q = job.n === undefined ? undefined : QUESTIONS[job.n];
+        const check = job.n === undefined ? undefined : EXPECTED_CHECKS[job.n];
+        const stats = (full?.stats ?? {}) as { durationMillis?: number; memMaxBytes?: number };
+        results.push({
+            label: job.label,
+            ...(q
+                ? { question: q.question, expected: q.expected }
+                : { question: `${SEARCH.searchTerms.join(', ')} @ ${SEARCH.location}` }),
+            ...(check
+                ? { asExpected: run.status === 'SUCCEEDED' && check(summary, composition?.origin.selection ?? '') }
+                : {}),
+            status: run.status,
+            modules: summary.modules.map((m) => `${m.module} ${JSON.stringify(m.params)}`).join('; '),
+            layout: summary.layout,
+            llmCalls: composition?.calls ?? 0,
+            inputTokens: composition?.inputTokens ?? 0,
+            outputTokens: composition?.outputTokens ?? 0,
+            llmCostUsd: composition?.cost ?? 0,
+            runCostUsd: full?.usageTotalUsd ?? 0,
+            scraperCostUsd,
+            durationSecs: Math.round((stats.durationMillis ?? 0) / 1000),
+            memMaxMb: Math.round((stats.memMaxBytes ?? 0) / 1_048_576),
+            reportUrl: summary.reportUrl ?? '',
+        });
+        console.log(`  ${run.status}, ${results.at(-1)?.layout}, run ${usd(results.at(-1)?.runCostUsd ?? 0)}`);
+    }
+
+    mkdirSync('out', { recursive: true });
+    writeFileSync('out/real-runs.json', JSON.stringify(results, null, 2));
+    writeFileSync('docs/run-reali.md', resultsMarkdown(results, new Date().toISOString().slice(0, 10)));
+    console.log('Written docs/run-reali.md and out/real-runs.json');
+    return 0;
+}
+
+if (process.argv[1]?.endsWith('real-runs.ts')) {
+    process.exitCode = await main(process.argv.slice(2));
+}

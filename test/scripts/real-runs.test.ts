@@ -1,0 +1,77 @@
+import { describe, expect, it } from 'vitest';
+import { QUESTIONS } from '../../scripts/compose-eval.js';
+import {
+    EXPECTED_CHECKS,
+    logData,
+    resultsMarkdown,
+    type RealRunOutcome,
+    type SummaryView,
+} from '../../scripts/real-runs.js';
+
+const LOG = [
+    '2026-12-20T10:00:00.000Z ACTOR: Pulling container image of build abc from registry.',
+    '2026-12-20T10:00:05.000Z INFO  Data acquired {"mode":"search","scraperRunId":"run42","datasetId":"d1","rowsReceived":20}',
+    '2026-12-20T10:00:09.000Z INFO  Composition summary {"runs":[{"runId":"leads","module":"leads","source":"llm"}],"refusedRuns":[],"origin":{"selection":"llm","layout":"llm"},"notes":[],"calls":2,"inputTokens":5400,"outputTokens":700,"cost":0.0016}',
+].join('\n');
+
+const summary = (modules: SummaryView['modules'], notes: string[] = [], layout = 'llm'): SummaryView => ({
+    modules,
+    layout,
+    notes: notes.map((code) => ({ code })),
+});
+const leads = (params: Record<string, unknown>) => ({ runId: 'leads', module: 'leads', params });
+
+describe('real runs script helpers (T039)', () => {
+    it('reads the JSON data of a log line by message', () => {
+        expect(logData(LOG, 'Composition summary')).toMatchObject({
+            calls: 2,
+            cost: 0.0016,
+            origin: { layout: 'llm' },
+        });
+        expect(logData(LOG, 'Data acquired')?.scraperRunId).toBe('run42');
+        expect(logData(LOG, 'Missing line')).toBeUndefined();
+    });
+
+    it('has one check per question of the spec 004 test', () => {
+        expect(EXPECTED_CHECKS).toHaveLength(QUESTIONS.length);
+    });
+
+    it('recognizes the expected choices', () => {
+        expect(EXPECTED_CHECKS[0]?.(summary([leads({ categories: ['Farmacia'], gaps: ['noWebsite'] })]), 'llm')).toBe(
+            true,
+        );
+        expect(EXPECTED_CHECKS[0]?.(summary([leads({ categories: [], gaps: ['noWebsite'] })]), 'llm')).toBe(false);
+        expect(EXPECTED_CHECKS[3]?.(summary([leads({ topK: 5, minReviews: 100 })]), 'llm')).toBe(true);
+        expect(EXPECTED_CHECKS[4]?.(summary([leads({})], ['category-not-found']), 'llm')).toBe(true);
+        expect(EXPECTED_CHECKS[5]?.(summary([leads({})]), 'default')).toBe(true);
+        expect(EXPECTED_CHECKS[9]?.(summary([leads({}), { ...leads({}), runId: 'leads2' }]), 'llm')).toBe(true);
+        expect(EXPECTED_CHECKS[11]?.(summary([leads({})]), 'llm')).toBe(true);
+    });
+
+    it('writes the results table with the SC-005 verdict', () => {
+        const row = (n: number, ok: boolean, layout = 'llm'): RealRunOutcome => ({
+            label: `#${n}`,
+            question: `q${n}`,
+            expected: 'e',
+            asExpected: ok,
+            status: 'SUCCEEDED',
+            modules: 'leads {}',
+            layout,
+            llmCalls: 2,
+            inputTokens: 5000,
+            outputTokens: 600,
+            llmCostUsd: 0.002,
+            runCostUsd: 0.01,
+            scraperCostUsd: 0,
+            durationSecs: 40,
+            memMaxMb: 300,
+            reportUrl: 'https://x',
+        });
+        const rows = [...Array.from({ length: 11 }, (_, i) => row(i + 1, true)), row(12, false, 'fallback')];
+        const md = resultsMarkdown(rows, '2026-12-20');
+        expect(md).toContain('Scelte attese: 11 su 12 (soglia 10) ✅');
+        expect(md).toContain('Impaginazioni senza riserva: 11 su 12 (soglia 10) ✅');
+        expect(md).toContain('Costo medio della composizione: 0.0020 $ per report (soglia 0,05 $) ✅');
+        expect(md.split('\n').filter((l) => l.startsWith('| #'))).toHaveLength(12);
+    });
+});

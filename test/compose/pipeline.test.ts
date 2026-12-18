@@ -82,7 +82,11 @@ describe('pipeline: input → acquire → validate → compose (spec 004 T044)',
             { datasetId: 'ny', question: 'x'.repeat(501) },
             { gateway, llm, logger: recordingLogger().logger },
         );
-        expect(outcome).toEqual({ status: 'failed', reason: 'input', message: expect.stringContaining('at most 500 characters') });
+        expect(outcome).toEqual({
+            status: 'failed',
+            reason: 'input',
+            message: expect.stringContaining('at most 500 characters'),
+        });
         expect(gateway.calls).toEqual({ runScraper: [], getDataset: [], listItems: [] });
         expect(llm.requests).toEqual([]);
     });

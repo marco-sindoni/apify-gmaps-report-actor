@@ -24,39 +24,77 @@ export const SelectionSchema = z.object({
 });
 export type Selection = z.infer<typeof SelectionSchema>;
 
-/** JSON schema sent as structured output (not strict: `params` is a free object checked by the catalog). */
-export const SELECTION_JSON_SCHEMA = {
-    name: 'module_selection',
-    strict: false,
-    schema: {
+type JsonNode = Record<string, unknown>;
+
+/** Keeps the parts of a JSON schema node that structured output supports; drops defaults and length limits. */
+function plainNode(node: JsonNode): JsonNode {
+    const out: JsonNode = {};
+    for (const key of ['type', 'enum', 'description', 'minimum', 'maximum', 'minItems', 'maxItems']) {
+        if (node[key] !== undefined) out[key] = node[key];
+    }
+    if (node.items && typeof node.items === 'object') out.items = plainNode(node.items as JsonNode);
+    return out;
+}
+
+/**
+ * Typed `params` for structured output: every setting of every module of the catalog, none required. A free
+ * `{ type: "object" }` came back always empty from the real model (spec 006, first real runs): structured output
+ * closes objects without properties, so the model could never set categories, gaps or limits.
+ */
+export function paramsJsonSchema(paramsSchemas: readonly z.ZodType[]): JsonNode {
+    const properties: Record<string, JsonNode> = {};
+    for (const schema of paramsSchemas) {
+        const json = z.toJSONSchema(schema, { io: 'input' }) as { properties?: Record<string, JsonNode> };
+        for (const [name, node] of Object.entries(json.properties ?? {})) {
+            const plain = plainNode(node);
+            const known = properties[name];
+            if (known === undefined) properties[name] = plain;
+            else if (JSON.stringify(known) !== JSON.stringify(plain)) properties[name] = { anyOf: [known, plain] };
+        }
+    }
+    return {
         type: 'object',
+        description: 'Settings of the module, as in the catalog; omit a setting to use its default',
         additionalProperties: false,
-        required: ['runs', 'language', 'uncovered'],
-        properties: {
-            runs: {
-                type: 'array',
-                maxItems: COMPOSE_CONFIG.MAX_RUNS,
-                items: {
-                    type: 'object',
-                    additionalProperties: false,
-                    required: ['module', 'params'],
-                    properties: {
-                        module: { type: 'string', description: 'Module id from the catalog' },
-                        params: { type: 'object', description: 'Settings of the module, as in the catalog' },
-                        as: { type: 'string', description: 'Run name, only for a second run of the same module' },
+        properties,
+    };
+}
+
+/** JSON schema sent as structured output, with `params` typed from the catalog (not strict: none is required). */
+export function selectionJsonSchema(paramsSchemas: readonly z.ZodType[]) {
+    return {
+        name: 'module_selection',
+        strict: false,
+        schema: {
+            type: 'object',
+            additionalProperties: false,
+            required: ['runs', 'language', 'uncovered'],
+            properties: {
+                runs: {
+                    type: 'array',
+                    maxItems: COMPOSE_CONFIG.MAX_RUNS,
+                    items: {
+                        type: 'object',
+                        additionalProperties: false,
+                        required: ['module', 'params'],
+                        properties: {
+                            module: { type: 'string', description: 'Module id from the catalog' },
+                            params: paramsJsonSchema(paramsSchemas),
+                            as: { type: 'string', description: 'Run name, only for a second run of the same module' },
+                        },
+                    },
+                },
+                language: { type: 'string', description: 'ISO 639-1 code of the language of the question' },
+                uncovered: {
+                    type: 'array',
+                    items: {
+                        type: 'object',
+                        additionalProperties: false,
+                        required: ['part', 'reason'],
+                        properties: { part: { type: 'string' }, reason: { type: 'string' } },
                     },
                 },
             },
-            language: { type: 'string', description: 'ISO 639-1 code of the language of the question' },
-            uncovered: {
-                type: 'array',
-                items: {
-                    type: 'object',
-                    additionalProperties: false,
-                    required: ['part', 'reason'],
-                    properties: { part: { type: 'string' }, reason: { type: 'string' } },
-                },
-            },
         },
-    },
-} as const;
+    } as const;
+}

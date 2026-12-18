@@ -118,3 +118,35 @@ describe('selection check (FR-008, research R4)', () => {
         expect(errors.map((e) => e.code).sort()).toEqual(['category-not-found', 'invalid-params', 'unknown-module']);
     });
 });
+
+describe('typed params in the structured output schema (spec 006, first real runs)', () => {
+    it('lists every leads setting with its type, without defaults, none required', async () => {
+        const { selectionJsonSchema } = await import('../../src/compose/select/schema.js');
+        const { leadsModule } = await import('../../src/modules/index.js');
+        const params = selectionJsonSchema([leadsModule.paramsSchema]).schema.properties.runs.items.properties
+            .params as {
+            additionalProperties: boolean;
+            properties: Record<string, Record<string, unknown>>;
+            required?: string[];
+        };
+        expect(Object.keys(params.properties).sort()).toEqual(['categories', 'gaps', 'minReviews', 'topK']);
+        expect(params.properties.gaps).toMatchObject({
+            type: 'array',
+            items: { type: 'string', enum: expect.arrayContaining(['noWebsite']) },
+        });
+        expect(params.properties.topK).toMatchObject({ type: 'integer', minimum: 1, maximum: 25 });
+        expect(JSON.stringify(params)).not.toContain('"default"');
+        expect(params.required).toBeUndefined();
+        expect(params.additionalProperties).toBe(false);
+    });
+
+    it('merges a setting declared differently by two modules with anyOf', async () => {
+        const { paramsJsonSchema } = await import('../../src/compose/select/schema.js');
+        const { z } = await import('zod');
+        const merged = paramsJsonSchema([z.object({ k: z.number() }), z.object({ k: z.string(), j: z.boolean() })]) as {
+            properties: Record<string, unknown>;
+        };
+        expect(merged.properties.k).toEqual({ anyOf: [{ type: 'number' }, { type: 'string' }] });
+        expect(merged.properties.j).toEqual({ type: 'boolean' });
+    });
+});

@@ -4,7 +4,7 @@
 
 **Created**: 2026-12-18
 
-**Status**: Draft
+**Status**: Approved (2026-12-18)
 
 **Input**: User description: "Spec 007: modulo di analisi `density` (zone poco servite) nel catalogo dei moduli. Requisiti A2, A1.1, A1.3–A1.5, D9 (popolazione: Dopo); costituzione principi I, II, III, IV, V. Dati reali: Milano 100 attività (ristoranti e farmacie, CAP sempre presente, quartiere assente), New York 100 ristoranti sparsi su quattro distretti (stato scritto 'New York' e 'NY', città = quartiere o distretto)."
 

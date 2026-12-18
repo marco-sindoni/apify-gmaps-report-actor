@@ -1,6 +1,6 @@
 /**
  * First real runs on the Apify platform (spec 006, US5; research R8). PAID: builds the private actor on the account of
- * APIFY_TOKEN, runs the 12 questions of the real-LLM test (spec 004 SC-005) in dataset mode on the two fixtures
+ * APIFY_TOKEN, runs the questions of the real-LLM test (spec 004 SC-005, 14 with spec 007) in dataset mode on the two fixtures
  * uploaded as datasets, plus one small search, and writes docs/run-reali.md. Run only with Marco's ok.
  *
  *   NODE_USE_ENV_PROXY=1 npx tsx scripts/real-runs.ts --confirm-paid-run [--skip-push] [questionNumber ...]
@@ -59,8 +59,10 @@ const list = (v: unknown): unknown[] => (Array.isArray(v) ? v : []);
 const leadsRuns = (s: SummaryView) => s.modules.filter((m) => m.module === 'leads');
 const hasNote = (s: SummaryView, ...codes: string[]) => s.notes.some((n) => codes.includes(n.code));
 const firstParams = (s: SummaryView) => leadsRuns(s)[0]?.params ?? {};
+const densityRuns = (s: SummaryView) => s.modules.filter((m) => m.module === 'density');
+const densityCategories = (s: SummaryView) => list(densityRuns(s)[0]?.params.categories);
 
-/** Expected choice of each of the 12 questions, as a check on the summary (quickstart of spec 004). */
+/** Expected choice of each question, as a check on the summary (quickstart of specs 004 and 007). */
 export const EXPECTED_CHECKS: ((s: SummaryView, selection: string) => boolean)[] = [
     (s) => list(firstParams(s).categories).includes('Farmacia') && list(firstParams(s).gaps).includes('noWebsite'),
     (s) => list(firstParams(s).categories).some((c) => /ristorante|restaurant|pizzeria|trattoria/i.test(String(c))),
@@ -73,8 +75,10 @@ export const EXPECTED_CHECKS: ((s: SummaryView, selection: string) => boolean)[]
     (s) => list(firstParams(s).categories).includes('Steak house') && list(firstParams(s).gaps).includes('noWebsite'),
     (s) => leadsRuns(s).length === 1 && list(firstParams(s).categories).length === 0,
     (s) => leadsRuns(s).length === 2,
-    (s, selection) => hasNote(s, 'question-not-covered') || selection === 'default',
-    (s) => s.modules.every((m) => m.module === 'leads'),
+    (s) => densityRuns(s).length >= 1,
+    (s) => s.modules.every((m) => m.module === 'leads' || m.module === 'density'),
+    (s) => densityCategories(s).some((c) => /farmaci/i.test(String(c))),
+    (s) => densityCategories(s).includes('Steak house'),
 ];
 
 export interface RealRunOutcome {

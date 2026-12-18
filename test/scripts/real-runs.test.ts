@@ -46,6 +46,13 @@ describe('real runs script helpers (T039)', () => {
         expect(EXPECTED_CHECKS[5]?.(summary([leads({})]), 'default')).toBe(true);
         expect(EXPECTED_CHECKS[9]?.(summary([leads({}), { ...leads({}), runId: 'leads2' }]), 'llm')).toBe(true);
         expect(EXPECTED_CHECKS[11]?.(summary([leads({})]), 'llm')).toBe(true);
+        const density = (params: Record<string, unknown>) => ({ runId: 'density', module: 'density', params });
+        expect(EXPECTED_CHECKS[10]?.(summary([density({})]), 'llm')).toBe(true);
+        expect(EXPECTED_CHECKS[10]?.(summary([leads({})], ['question-not-covered']), 'llm')).toBe(false);
+        expect(EXPECTED_CHECKS[11]?.(summary([leads({}), density({})]), 'default')).toBe(true);
+        expect(EXPECTED_CHECKS[12]?.(summary([density({ categories: ['Farmacia'] })]), 'llm')).toBe(true);
+        expect(EXPECTED_CHECKS[12]?.(summary([leads({ categories: ['Farmacia'] })]), 'llm')).toBe(false);
+        expect(EXPECTED_CHECKS[13]?.(summary([density({ categories: ['Steak house'] })]), 'llm')).toBe(true);
     });
 
     it('writes the results table with the SC-005 verdict', () => {

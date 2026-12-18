@@ -30,6 +30,9 @@ export type ReportComponentName = (typeof REPORT_COMPONENTS)[number];
 /** Rows shown highlighted on the map: tables are in priority order (contracts/render.md). */
 export const MAP_HIGHLIGHTED_ROWS = 10;
 
+/** ZoneMap palette, light to dark: 5 equal-interval classes (spec 007, research R7). */
+export const ZONE_COLORS: readonly string[] = ['#dbeafe', '#93c5fd', '#60a5fa', '#2563eb', '#1e3a8a'];
+
 const FlexProps = {
     direction: z.enum(['row', 'column']).optional(),
     gap: z.enum(['none', 'xs', 's', 'm', 'l', 'xl', '2xl']).optional(),

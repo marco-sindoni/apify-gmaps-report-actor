@@ -24,7 +24,7 @@ Approval gates: Marco reviews and explicitly approves each artifact before the n
 - `npm run build:app` — bundle the report page into `dist/report-app.{js,css}` (also run by `npm run build` and by the tests' global setup)
 - `npx tsx scripts/render-preview.ts` — four preview reports in `out/`, fake LLM, no network; `--real-tiles milano` downloads real map tiles (free plan credits, only with Marco's ok)
 - `npx tsx scripts/compose-eval.ts --confirm-paid-run` — real-LLM evaluation of the composition outside Apify (the Apify LLM proxy only answers inside runs); paid, run only with Marco's ok
-- `NODE_USE_ENV_PROXY=1 npx tsx scripts/real-runs.ts --confirm-paid-run` — builds the private actor, runs the 12 real-LLM questions and one search on the platform, writes `docs/run-reali.md`; paid, needs `api.apify.com` reachable, run only with Marco's ok
+- `NODE_USE_ENV_PROXY=1 npx tsx scripts/real-runs.ts --confirm-paid-run` — builds the private actor, runs the 14 real-LLM questions and one search on the platform, writes `docs/run-reali.md`; paid, needs `api.apify.com` reachable, run only with Marco's ok
 
 ## Layout
 

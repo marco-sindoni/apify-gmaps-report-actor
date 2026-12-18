@@ -1,14 +1,13 @@
 import type { ComponentRenderProps } from '@openuidev/react-lang';
 import { useId, useMemo, useState } from 'react';
 import type { NumberFormat } from '../../../modules/types.js';
+import { ZONE_COLORS } from '../../components-spec.js';
 import { formatNumber } from '../../format.js';
 import { isValidPoint } from '../../map/projection.js';
 import { fillText } from '../../texts.js';
 import { asArray, textOf, useReport } from '../context.js';
 import { MapStage, toFrame, useFrame } from './MapStage.js';
 
-/** Sequential palette, light to dark (5 equal-interval classes, spec 007 research R7). */
-export const ZONE_COLORS = ['#dbeafe', '#93c5fd', '#60a5fa', '#2563eb', '#1e3a8a'];
 
 interface ZoneCell {
     label: string;

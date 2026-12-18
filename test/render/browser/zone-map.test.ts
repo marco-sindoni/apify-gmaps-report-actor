@@ -1,6 +1,6 @@
 import { afterAll, describe, expect, it } from 'vitest';
 import type { AcceptedResult } from '../../../src/data/types.js';
-import { ZONE_COLORS } from '../../../src/render/browser/components/ZoneMap.js';
+import { ZONE_COLORS } from '../../../src/render/components-spec.js';
 import { milanoRows } from '../../data/helpers.js';
 import { accepted, milano } from '../../modules/helpers.js';
 import { composeWith, metaFor, render } from '../helpers.js';

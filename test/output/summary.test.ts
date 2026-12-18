@@ -155,3 +155,32 @@ describe('hostile and large data (FR-009, research R5)', () => {
         expect(summary.query?.length).toBe(500);
     });
 });
+
+describe('density in the summary (spec 007)', () => {
+    it('has the density headline and its first ranked zones with reason codes', async () => {
+        const { summary, outcome } = await summaryOf({ datasetId: 'ny' });
+        if (outcome.status !== 'delivered') throw new Error('not delivered');
+        expect(summary.keyFindings.filter((k) => k.runId === 'density').map((k) => k.metric)).toEqual([
+            'underservedZones',
+            'judgeableZones',
+            'possibleGaps',
+            'cellSizeMeters',
+        ]);
+        const top = summary.topRows.find((t) => t.runId === 'density');
+        expect(top?.table).toBe('ranking');
+        expect(top?.rows.length).toBeGreaterThan(0);
+        for (const row of top?.rows ?? []) {
+            expect(Object.keys(row)).toEqual([
+                'rank',
+                'ref',
+                'label',
+                'score',
+                'reasons',
+                'offer',
+                'context',
+                'reviewsPerPlace',
+            ]);
+            expect((row.reasons as unknown[]).every((r) => typeof r === 'string')).toBe(true);
+        }
+    });
+});

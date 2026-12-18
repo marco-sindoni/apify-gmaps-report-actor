@@ -215,3 +215,44 @@ describe('zone and internal tables (spec 007)', () => {
         expect(availableFields('leads.metrics', store, internal)).toBeDefined();
     });
 });
+
+describe('density in the catalog (spec 007, contracts/density.md)', () => {
+    it('is available with coordinates and described without rows or scraped text', () => {
+        const description = catalog.describe(mi.quality);
+        const density = description.modules.find((m) => m.id === 'density');
+        expect(density?.available).toBe(true);
+        expect(Object.keys(density?.params ?? {})).toEqual(['categories', 'cellSizeMeters', 'topK']);
+        expect(density?.params.cellSizeMeters).toEqual(expect.objectContaining({ min: 200, max: 10_000 }));
+        expect(density?.tables.map((t) => t.key)).toEqual(['density.ranking', 'density.zones', 'density.gaps']);
+        expect(density?.aggregates).toEqual(['density.byZone']);
+        expect(Object.keys(density?.metrics ?? {})).toContain('underservedZones');
+        const json = JSON.stringify(density);
+        for (const p of mi.places) if (p.postalCode) expect(json).not.toContain(p.postalCode);
+    });
+
+    it('is unavailable with the 001 reason when coordinates are missing', () => {
+        const reason = 'Coordinates are available for 50% of places; at least 90% is required.';
+        const quality = { ...mi.quality, modules: { ...mi.quality.modules, density: { available: false, reason } } };
+        expect(catalog.describe(quality).modules.find((m) => m.id === 'density')).toEqual(
+            expect.objectContaining({ available: false, reason }),
+        );
+        expect(catalog.run({ module: 'density' }, mi.places, quality, createResultStore())).toEqual(
+            expect.objectContaining({ code: 'module-unavailable' }),
+        );
+    });
+
+    it('gives one structured-output entry for shared settings (categories, topK)', async () => {
+        const { paramsJsonSchema } = await import('../../src/compose/select/schema.js');
+        const schema = paramsJsonSchema(
+            createCatalog()
+                .moduleIds()
+                .map((id) => catalog.declaration(id).paramsSchema),
+        );
+        const props = schema.properties as Record<string, Record<string, unknown>>;
+        expect(props.categories).not.toHaveProperty('anyOf');
+        expect(props.topK).not.toHaveProperty('anyOf');
+        expect(props.cellSizeMeters).toEqual(
+            expect.objectContaining({ type: 'integer', minimum: 200, maximum: 10_000 }),
+        );
+    });
+});

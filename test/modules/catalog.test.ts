@@ -178,3 +178,40 @@ describe('table declarations for the run output (spec 006)', () => {
         expect(() => createCatalog([leadsModule])).not.toThrow();
     });
 });
+
+describe('zone and internal tables (spec 007)', () => {
+    const bounds = ['south', 'west', 'north', 'east'].map((name) => ({
+        name,
+        description: name,
+        format: 'coordinate' as const,
+    }));
+    const base = leadsModule.tables[0]!;
+    const withTable = (extra: Record<string, unknown>) => ({ ...leadsModule, tables: [{ ...base, ...extra }] });
+
+    it('accepts a numeric zoneValue on a table with the four bounds columns', () => {
+        expect(() =>
+            createCatalog([withTable({ columns: [...base.columns, ...bounds], zoneValue: 'score' })]),
+        ).not.toThrow();
+    });
+
+    it('refuses a zoneValue that is not a numeric declared column, or without bounds', () => {
+        expect(() => createCatalog([withTable({ columns: [...base.columns, ...bounds], zoneValue: 'name' })])).toThrow(
+            /numeric/,
+        );
+        expect(() => createCatalog([withTable({ columns: [...base.columns, ...bounds], zoneValue: 'nope' })])).toThrow(
+            /numeric/,
+        );
+        expect(() => createCatalog([withTable({ zoneValue: 'score' })])).toThrow(/south, west, north, east/);
+    });
+
+    it('leaves internal tables out of the composer description and of the layout keys', async () => {
+        const { availableFields } = await import('../../src/compose/layout/fields.js');
+        const internal = createCatalog([withTable({ internal: true })]);
+        expect(internal.describe(mi.quality).modules[0]?.tables).toEqual([]);
+        const store = createResultStore();
+        internal.run({ module: 'leads' }, mi.places, mi.quality, store);
+        expect(store.has('leads.all')).toBe(true);
+        expect(availableFields('leads.all', store, internal)).toBeUndefined();
+        expect(availableFields('leads.metrics', store, internal)).toBeDefined();
+    });
+});

@@ -58,6 +58,7 @@ export function describeKeys(
         const d = catalog.declaration(run.module);
         const id = run.runId;
         for (const t of d.tables) {
+            if (t.internal) continue;
             dataKeys.push({
                 key: `${id}.${t.name}`,
                 type: 'table',

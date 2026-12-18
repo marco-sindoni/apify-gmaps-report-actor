@@ -57,6 +57,10 @@ export const PlaceSchema = z.object({
     address: z.string().nullable(),
     /** Google Maps link of the place, http/https only (spec 006). */
     mapsUrl: z.string().nullable(),
+    /** Scraped postal code, verbatim: names the density zones (spec 007). */
+    postalCode: z.string().nullable(),
+    /** Scraped neighborhood, verbatim: names the density zones (spec 007). */
+    neighborhood: z.string().nullable(),
 });
 export type Place = z.infer<typeof PlaceSchema>;
 

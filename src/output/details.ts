@@ -57,7 +57,8 @@ function placeResults(
                 const values = Object.fromEntries(
                     columns.map((c) => [c, compactValue(record[c] ?? null, Number.MAX_SAFE_INTEGER)]),
                 );
-                const key = table.name === 'all' ? run.runId : `${run.runId}.${table.name}`;
+                // The main table and the internal per-place table of a module go under the run id (spec 007).
+                const key = table.name === 'all' || table.internal ? run.runId : `${run.runId}.${table.name}`;
                 const entry = byPlace.get(id) ?? {};
                 entry[key] = values;
                 byPlace.set(id, entry);

@@ -1,6 +1,7 @@
 import type { ModuleId, Place, QualityReport } from '../../data/types.js';
 import type { Catalog } from '../../modules/catalog.js';
 import { createResultStore, type ResultStore } from '../../modules/store.js';
+import type { CollectionInfo } from '../../modules/types.js';
 import type { CallBudget } from '../budget.js';
 import { buildCategoryList, countCategories } from '../categories.js';
 import { COMPOSE_CONFIG } from '../config.js';
@@ -17,6 +18,8 @@ export interface PlanInput {
     quality: QualityReport;
     catalog: Catalog;
     budget: CallBudget;
+    /** How complete the data may be, for the modules (spec 007). */
+    collection?: CollectionInfo;
 }
 
 export interface PlanResult {
@@ -141,7 +144,7 @@ export async function planRuns(input: PlanInput): Promise<PlanResult> {
     const refusedRuns: PlanResult['refusedRuns'] = [];
     for (const planned of chosen.runs) {
         const request = { module: planned.module, params: planned.params, ...(planned.as ? { as: planned.as } : {}) };
-        const outcome = catalog.run(request, places, quality, store);
+        const outcome = catalog.run(request, places, quality, store, input.collection);
         if (outcome.status === 'ok') {
             runs.push({
                 runId: outcome.runId,

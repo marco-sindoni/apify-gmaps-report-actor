@@ -31,8 +31,20 @@ export interface ModuleResult {
     notes: readonly Note[];
 }
 
+/** How complete the collected data may be (spec 007, research R9). */
+export interface CollectionInfo {
+    /** Places dropped by the maxPlaces limit after validation (spec 001). */
+    truncatedByLimit: number;
+    /** Search mode only: the scraper returned at least maxPlaces rows, so it probably stopped early. */
+    searchLimitReached: boolean;
+}
+
+export const COMPLETE_COLLECTION: CollectionInfo = Object.freeze({ truncatedByLimit: 0, searchLimitReached: false });
+
 export interface ModuleContext {
     profile: DatasetProfile;
+    /** Absent means complete (tests that call a module directly). */
+    collection?: CollectionInfo;
 }
 
 /** How a number is shown in the report (spec 005, research R3). */
@@ -56,7 +68,14 @@ export interface TableDeclaration {
     placeKey?: string;
     /** Columns copied into places.json for each place, with `placeKey` (spec 006); a subset of `columns`. */
     placeColumns?: readonly string[];
+    /** Numeric column coloring the ZoneMap of the fallback layout (spec 007); needs the bounds columns. */
+    zoneValue?: string;
+    /** Only for places.json (spec 007): not described to the composer, not readable by layouts. */
+    internal?: boolean;
 }
+
+/** Columns a table needs to be drawn as zones on a ZoneMap (spec 007). */
+export const ZONE_BOUNDS_COLUMNS = ['south', 'west', 'north', 'east'] as const;
 
 export interface MetricDeclaration {
     name: string;

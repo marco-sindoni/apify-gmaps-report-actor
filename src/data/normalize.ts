@@ -29,6 +29,9 @@ export interface NormalizeResult {
 
 const nonEmpty = (s: string | null | undefined): string | null => (typeof s === 'string' && s !== '' ? s : null);
 
+/** Verbatim text, or null when missing or only whitespace (spec 007, zone names). */
+const nonBlank = (s: string | null | undefined): string | null => (typeof s === 'string' && s.trim() !== '' ? s : null);
+
 /** Keeps a link only when it is an absolute http/https URL (spec 006, places.json). */
 function httpUrl(s: string | null | undefined): string | null {
     const value = nonEmpty(s);
@@ -94,6 +97,8 @@ function toPlace(row: RawPlace, datasetLanguage: Language): PlaceWithDiagnostics
         hasReviewTexts: (row.reviews ?? []).some((r) => typeof r.text === 'string' && r.text.trim() !== ''),
         address: nonEmpty(row.address),
         mapsUrl: httpUrl(row.url),
+        postalCode: nonBlank(row.postalCode),
+        neighborhood: nonBlank(row.neighborhood),
     };
     return { place, unknownTexts, hasUnknownDay, hasRepeatedDay };
 }

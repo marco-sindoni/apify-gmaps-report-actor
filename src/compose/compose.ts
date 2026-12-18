@@ -2,6 +2,7 @@ import { log } from 'apify';
 import type { Place, QualityReport } from '../data/types.js';
 import { createCatalog, type Catalog } from '../modules/catalog.js';
 import type { ResultStore } from '../modules/store.js';
+import type { CollectionInfo } from '../modules/types.js';
 import { CallBudget, type CallLogger } from './budget.js';
 import { COMPOSE_CONFIG } from './config.js';
 import { correctionMessages } from './correction.js';
@@ -17,6 +18,8 @@ export interface ComposeInput {
     question?: string;
     places: readonly Place[];
     quality: QualityReport;
+    /** How complete the data may be, for the modules (spec 007). Default: complete. */
+    collection?: CollectionInfo;
     /** Default: createCatalog(). */
     catalog?: Catalog;
     llm: LlmClient;
@@ -109,6 +112,7 @@ export async function compose(input: ComposeInput): Promise<Composition> {
         ...(question ? { question } : {}),
         places: input.places,
         quality: input.quality,
+        ...(input.collection ? { collection: input.collection } : {}),
         catalog,
         budget,
     });

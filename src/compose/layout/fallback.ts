@@ -63,6 +63,7 @@ export function buildFallbackLayout(runs: readonly ExecutedRun[], store: ResultS
         });
 
         declaration.tables.forEach((table, k) => {
+            if (table.internal) return;
             const key = `${run.runId}.${table.name}`;
             const q = `${id}Table${String.fromCharCode(65 + k)}Data`;
             const card = `${id}Table${String.fromCharCode(65 + k)}`;

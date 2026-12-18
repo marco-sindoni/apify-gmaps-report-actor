@@ -36,7 +36,7 @@ Actor Apify "Google Maps Market Report": dai dati del Google Maps Scraper (compa
 | 002 | Acquisizione dati (modalità autonoma e da dataset) | Fatta, su `main` (PR 3) |
 | 003 | Catalogo moduli + modulo `leads` | Fatta, su `main` (PR 4) |
 | 004 | Composizione con LLM | Fatta, su `main` (PR 5) |
-| 005 | Rendering del report | PR in revisione |
+| 005 | Rendering del report | Fatta, su main (PR 6) |
 | 006 | Output e pipeline completa | Da fare |
 | 007 | Modulo `density` | Da fare |
 | 008 | Modulo `hours` | Da fare |
@@ -48,6 +48,8 @@ Dopo il lancio: 011 registrazione domande, 012 modulo `quality`, 013 esportazion
 ## In sospeso
 
 - Prova reale della composizione (SC-005): `npx tsx scripts/compose-eval.ts --confirm-paid-run`, a pagamento, solo con l'ok di Marco, al più tardi nella 006. Marco va avvisato a ogni merge di PR finché non è fatta.
+  - 2026-12-18, tentativo dal cloud (ambiente "Apify", con `APIFY_TOKEN` ad accesso completo): non riuscito, costo zero. Il proxy OpenRouter di Apify risponde `HTTP 403 access_denied` ("This request is not permitted in your current context") a ogni chiamata, anche a `GET /models`: accetta solo chiamate da dentro una run sulla piattaforma Apify (secondo i listing di terzi dello Store; la documentazione ufficiale non è stata verificata). Nel cloud serve anche `NODE_USE_ENV_PROXY=1`, perché il `fetch` di Node non usa da solo il proxy di rete.
+  - Decisione di Marco (2026-12-18): la prova si fa nella 006, alla prima run reale su Apify.
 - **Calcolo del prezzo di vendita** (richiesta di Marco, 2026-12-13): stabilire a quanto vendere il servizio partendo dai costi reali misurati di scraper, LLM e calcolo. Dati già raccolti: scraper 0,50 $ per 100 attività (prova della 002); LLM ≈ 0,0014 $ per report tipico e ≈ 0,0055 $ nel caso peggiore, ×10 per gli account Free (stima in `specs/004-llm-composition/research.md`, R3). Da completare con i costi di calcolo misurati e da fissare nella 010 (requisiti M1–M3).
 - Dati reali in inglese (fixture `test/fixtures/new-york-restaurants.json`, su `main` con la PR 2): nessun testo delle recensioni (il modulo sui temi delle recensioni non è eseguibile), lo stato compare sia come "New York" sia come "NY", il campo città contiene il quartiere o il distretto. Da tenere presente per la 007 (`density`).
 - **Mappa Geoapify**: prima di accenderla in produzione, chiedere a Geoapify conferma che le tessere incorporate in file consegnati ai clienti siano permesse dal piano gratuito; creare l'account (gratuito, senza metodo di pagamento) e provare `npx tsx scripts/render-preview.ts --real-tiles milano` (gratis, 6 crediti) con l'ok di Marco.

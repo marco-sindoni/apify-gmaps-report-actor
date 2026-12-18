@@ -159,9 +159,9 @@ description: 'Task list for 006 – Output e pipeline completa'
 
 - [X] T038 [US5] Write `scripts/real-runs.ts` (refuses to start without `--confirm-paid-run`): upload or reuse the two fixture datasets by name, `npx apify-cli push` the private actor, run the 12 questions of `scripts/compose-eval.ts` (`QUESTIONS`) in dataset mode and one search (`pizza`, `Bergamo, Italy`, `maxPlaces` 20) one at a time with timeout 1.800 s, read summary, run stats and the `Composition summary` log line, compare with the expected choice (data-model.md RealRunOutcome; research R8), in `scripts/real-runs.ts`
 - [X] T039 [US5] Unit-test the parts of the script that need no network (log line parsing, comparison with the expected choice, Markdown table) with recorded samples, in `test/scripts/real-runs.test.ts`
-- [ ] T040 [US5] Ask Marco for the go-ahead with the cost estimate and the network access; then run `NODE_USE_ENV_PROXY=1 npx tsx scripts/real-runs.ts --confirm-paid-run`
-- [ ] T041 [US5] Write `docs/run-reali.md` from the script output: table of the 13 runs, verdict on SC-005 of 004, average cost per 100-place report split into compute, LLM and scraper, peak memory and duration (FR-022, SC-007), in `docs/run-reali.md`
-- [ ] T042 [US5] Check T5 on a real run: report visible in the console Output tab and public link opened without an Apify account (SC-006, FR-023); record the outcome in `docs/run-reali.md`. If memory or duration measured differ from research R7, update `.actor/actor.json`
+- [X] T040 [US5] Ask Marco for the go-ahead with the cost estimate and the network access; then run `NODE_USE_ENV_PROXY=1 npx tsx scripts/real-runs.ts --confirm-paid-run`
+- [X] T041 [US5] Write `docs/run-reali.md` from the script output: table of the 13 runs, verdict on SC-005 of 004, average cost per 100-place report split into compute, LLM and scraper, peak memory and duration (FR-022, SC-007), in `docs/run-reali.md`
+- [X] T042 [US5] Check T5 on a real run: report visible in the console Output tab and public link opened without an Apify account (SC-006, FR-023); record the outcome in `docs/run-reali.md`. If memory or duration measured differ from research R7, update `.actor/actor.json`
 
 **Checkpoint**: prodotto verificato sulla piattaforma, costi misurati per la 010
 
@@ -169,8 +169,8 @@ description: 'Task list for 006 – Output e pipeline completa'
 
 ## Phase 9: Polish & Cross-Cutting Concerns
 
-- [ ] T043 [P] Update `docs/requisiti.md`: O1–O4, M1, M2 done (006); T5 done; note the 010 constraint on automatic platform events (research R3), in `docs/requisiti.md`
-- [ ] T044 [P] Update `docs/stato-progetto.md` (006 done, real LLM test result, measured costs for the price calculation) and `CLAUDE.md` (layout: `src/output/`, pipeline stages 1–8, `scripts/real-runs.ts` paid), in `docs/stato-progetto.md`, `CLAUDE.md`
+- [X] T043 [P] Update `docs/requisiti.md`: O1–O4, M1, M2 done (006); T5 done; note the 010 constraint on automatic platform events (research R3), in `docs/requisiti.md`
+- [X] T044 [P] Update `docs/stato-progetto.md` (006 done, real LLM test result, measured costs for the price calculation) and `CLAUDE.md` (layout: `src/output/`, pipeline stages 1–8, `scripts/real-runs.ts` paid), in `docs/stato-progetto.md`, `CLAUDE.md`
 - [ ] T045 Run `npm run check`, record deviations at the end of this file, open the PR to `main` with the summary and attach spec, plan and tasks for Marco's review
 
 ---
@@ -205,3 +205,8 @@ description: 'Task list for 006 – Output e pipeline completa'
 3. **Test scritti insieme al codice** nelle fasi 2–7, non sempre prima: ogni regola di FR-010–FR-016 ha comunque il suo test.
 4. **T037, verifica locale con l'SDK**: `npm run start:dev` in modalità dataset chiama le API di Apify (non raggiungibili dal cloud). La verifica è fatta con `test/output/sdk-run.ts`: SDK vero (store, dataset e addebito simulato in locale) con gateway e LLM simulati. Esito: `report.html` 825 KB, `places.json` 141 KB, riepilogo 2 KB, registro degli addebiti con 1 `report` e 98 `place-analyzed` (New York: 2 attività chiuse temporaneamente escluse). Per la simulazione locale serve anche `APIFY_CHARGED_ACTOR_EVENT_COUNTS='{}'` (quickstart aggiornato).
 5. **Evento automatico `apify-default-dataset-item`**: la simulazione locale dell'SDK registra un addebito di questo evento per il riepilogo, anche se non è nei prezzi (titolo "Unknown event"). Conferma il vincolo per la 010 (research R3): nella configurazione dei prezzi l'evento non va messo, o va a zero; va verificato sulla prima run di un altro utente (T4).
+6. **Permessi limitati sulla piattaforma** (prima run reale): l'actor gira con `LIMITED_PERMISSIONS` e non poteva leggere il dataset passato dall'utente (`dataset-not-found`): la modalità dataset della 002 non avrebbe mai funzionato per nessun utente. Correzione: `datasetId` nello schema di input è una risorsa `dataset` con permesso `READ`, così la piattaforma concede alla run la lettura di quel dataset.
+7. **Ragionamento del modello** (prima run reale): Haiku 5.5 tramite il proxy spendeva 1.450 dei 1.500 token di uscita dell'impaginazione in ragionamento, il programma veniva troncato e la run finiva sempre sull'impaginazione di riserva. Correzione: `reasoning: { enabled: false }` nella richiesta a OpenRouter. Il log delle chiamate riporta ora anche il motivo di arresto e i token di ragionamento, e i rifiuti dell'impaginazione con i soli codici d'errore (mai il programma).
+8. **Run non pay-per-event**: nelle run del gestore (e finché l'actor non è monetizzato) l'SDK ignora gli addebiti; invece di segnalare "limite raggiunto" la fase 8 salta l'addebito e scrive "Not a pay-per-event run: nothing charged." nel log.
+9. **Impostazioni dei moduli nell'uscita strutturata** (prima run reale): con `params` dichiarato come oggetto libero, l'uscita strutturata del modello lo restituiva sempre vuoto, quindi categorie, lacune e limiti non venivano mai impostati (7 scelte attese su 12). Correzione: `params` elenca ogni impostazione dei moduli del catalogo con tipo, valori ammessi e intervalli, senza valori predefiniti e senza campi obbligatori. Dopo la correzione: 12 su 12.
+10. **Run reali** (T040–T042): 12 run della prova LLM ripetute dopo le correzioni (12/12 scelte attese, 12/12 impaginazioni senza riserva, 0,0017 $ di LLM per report) e una ricerca da 20 attività; spesa complessiva circa 0,17 $, dentro la stima approvata. Esiti e costi in `docs/run-reali.md`. La scheda Output della console non è verificabile dal cloud: link pubblico verificato, scheda da controllare a mano.

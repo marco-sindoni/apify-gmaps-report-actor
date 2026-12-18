@@ -59,7 +59,7 @@ Priorità: **MVP** = necessario al primo lancio · **Dopo** = successivo al lanc
 |---|---|---|---|
 | O1 | Report HTML interattivo autosufficiente nel key-value store (`report.html`), link pubblico nell'output, firmato se gli storage dell'utente sono privati | Fatto (006) | MVP |
 | O2 | Riepilogo JSON compatto come unico elemento del dataset (per Claude e agenti): versione 1, in inglese, solo dati, metriche di testata e prime 5 righe, sotto 20 KB | Fatto (006) | MVP |
-| O3 | Output schema che mostra il report nella scheda Output della console | Fatto (006), da verificare sulla prima run reale (T5) | MVP |
+| O3 | Output schema che mostra il report nella scheda Output della console | Fatto (006), verificato da Marco su run reali (T5) | MVP |
 | O4 | Dettaglio completo (`places.json`) nel key-value store, collegato dal riepilogo: attività normalizzate con indirizzo e link a Google Maps, risultati per attività dei moduli | Fatto (006) | MVP |
 | O5 | Libreria di 15 componenti nostri con gli schemi di OpenUI (renderer `@openuidev/react-lang`, senza `react-ui`), compresa la mappa a cluster `PlaceMap`; bundle esbuild nostro (~0,8 MB), inline (spike 001, spec 005) | Fatto (005) | MVP |
 | O8 | Dati per riferimento tramite un unico strumento `get_report_data(key)` servito dai dati incorporati nella pagina (spike 001) | Deciso | MVP |
@@ -86,7 +86,7 @@ Priorità: **MVP** = necessario al primo lancio · **Dopo** = successivo al lanc
 | T2 | Test unitari: parser orari, schema di validazione, moduli di analisi (questi ultimi con la spec 003) | Fatto | MVP |
 | T3 | Test end-to-end locali con LLM simulato e confronto dell'output | Proposto | MVP |
 | T4 | Run reali sul credito Creator con verifica della fatturazione (chi paga cosa) | Proposto | MVP |
-| T5 | Verifica del report nell'iframe della console e del link pubblico | Link pubblico verificato (006); scheda Output da controllare a mano | MVP |
+| T5 | Verifica del report nell'iframe della console e del link pubblico | Fatto (006): link pubblico e scheda Output verificati (Marco, 2026-12-18) | MVP |
 | T6 | Seconda fixture in inglese e una con dataset non compatibile (fixture inglese sintetica: da sostituire con una run reale prima della spec 002) | Fatto | MVP |
 
 ## 7. Lancio e dopo

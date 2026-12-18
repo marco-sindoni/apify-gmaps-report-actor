@@ -121,3 +121,15 @@ describe('spending limit stage 1b (FR-012, SC-003)', () => {
         expect(gateway.calls.runScraper[0]?.input.maxCrawledPlacesPerSearch).toBe(30);
     });
 });
+
+describe('runs that are not pay-per-event (owner, local, not monetized)', () => {
+    it('charges nothing and logs no limit warning', async () => {
+        const charger = new FakeCharger(false);
+        const { deps, lines } = actorDeps({ charger });
+        const outcome = await runActor({ datasetId: 'ny' }, deps);
+        expect(outcome.status).toBe('delivered');
+        expect(charger.charges).toEqual([]);
+        expect(lines.some((l) => l.startsWith('info Not a pay-per-event run: nothing charged.'))).toBe(true);
+        expect(lines.some((l) => l.includes('Charging limit reached'))).toBe(false);
+    });
+});

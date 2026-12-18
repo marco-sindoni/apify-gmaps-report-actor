@@ -8,8 +8,13 @@ export const OPENROUTER_BASE = 'https://openrouter.ai/api/v1';
 
 interface ChatResponse {
     model?: string;
-    choices?: { message?: { content?: string | null } }[];
-    usage?: { prompt_tokens?: number; completion_tokens?: number; cost?: number };
+    choices?: { message?: { content?: string | null }; finish_reason?: string | null }[];
+    usage?: {
+        prompt_tokens?: number;
+        completion_tokens?: number;
+        cost?: number;
+        completion_tokens_details?: { reasoning_tokens?: number };
+    };
     error?: { message?: string };
 }
 
@@ -45,6 +50,9 @@ export function createOpenRouterClient(
                 models: [PRIMARY_MODEL, FALLBACK_MODEL],
                 messages: request.messages,
                 max_tokens: request.maxOutputTokens,
+                // Reasoning would spend the output budget before the answer (first real runs, spec 006:
+                // 1,450 of 1,500 layout tokens went to reasoning and the program was cut).
+                reasoning: { enabled: false },
                 usage: { include: true },
                 ...(request.jsonSchema
                     ? { response_format: { type: 'json_schema', json_schema: jsonSchemaFormat(request) } }
@@ -76,11 +84,18 @@ export function createOpenRouterClient(
                     return fail(response.status === 402 ? 'credit' : 'http', `HTTP ${response.status}${detail}`);
                 }
                 const content = parsed?.choices?.[0]?.message?.content;
+                const finish = parsed?.choices?.[0]?.finish_reason;
+                const reasoning = parsed?.usage?.completion_tokens_details?.reasoning_tokens;
+                const diagnostics = {
+                    ...(typeof finish === 'string' ? { finishReason: finish } : {}),
+                    ...(typeof reasoning === 'number' ? { reasoningTokens: reasoning } : {}),
+                };
                 if (typeof content !== 'string' || content.trim() === '') {
-                    return fail('empty', 'The answer has no content.');
+                    return { ...fail('empty', 'The answer has no content.'), ...diagnostics };
                 }
                 const usage = parsed?.usage ?? {};
                 return {
+                    ...diagnostics,
                     ok: true,
                     content,
                     model: parsed?.model ?? PRIMARY_MODEL,

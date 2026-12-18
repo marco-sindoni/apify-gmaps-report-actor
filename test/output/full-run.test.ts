@@ -71,3 +71,15 @@ describe('whole run on the real fixtures (SC-001, SC-002)', () => {
         expect(charger.total('place-analyzed')).toBe(0);
     });
 });
+
+describe('layout rejections are logged with codes only (first real runs)', () => {
+    it('logs the error codes of both rejected attempts, not the program', async () => {
+        const { deps, lines } = actorDeps({
+            llm: [selection([{ module: 'leads' }], 'it'), BAD_LAYOUT, BAD_LAYOUT],
+        });
+        const outcome = await runActor({ datasetId: 'milano', question: 'farmacie senza sito web' }, deps);
+        expect(outcome.status).toBe('delivered');
+        expect(lines.filter((l) => l === 'info Layout rejected')).toHaveLength(2);
+        expect(lines.join('\n')).not.toContain('Le 5 migliori farmacie');
+    });
+});

@@ -78,7 +78,18 @@ export async function deliverReport(input: DeliveryInput, deps: DeliveryDeps): P
     }
 
     const plan = chargePlan(input.places.length, input.composition.runs.length, charger);
-    const charged = await chargeDelivered(plan, charger, deps.runId, logger);
+    let charged: ChargeLine[];
+    if (charger.pricing().payPerEvent) {
+        charged = await chargeDelivered(plan, charger, deps.runId, logger);
+    } else {
+        // Owner runs, local runs and an actor not yet monetized: nothing to charge, and no limit warnings.
+        logger.info('Not a pay-per-event run: nothing charged.', { planned: plan.toCharge });
+        charged = Object.entries(plan.toCharge).map(([event, requested]) => ({
+            event: event as ChargeLine['event'],
+            requested,
+            charged: 0,
+        }));
+    }
 
     try {
         await output.setStatus(`Report ready: ${input.places.length} places analyzed. ${summary.reportUrl}`, true);

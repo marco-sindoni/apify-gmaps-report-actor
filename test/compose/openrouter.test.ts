@@ -48,6 +48,7 @@ describe('OpenRouter client (research R2)', () => {
             models: [PRIMARY_MODEL, FALLBACK_MODEL],
             messages: request.messages,
             max_tokens: 800,
+            reasoning: { enabled: false },
             usage: { include: true },
         });
     });

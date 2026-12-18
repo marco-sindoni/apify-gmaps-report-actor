@@ -61,7 +61,14 @@ export class CallBudget {
         });
         const durationMs = Math.round(this.now() - started);
         if (!result.ok) {
-            this.record({ ...this.empty(spec), durationMs, outcome: 'error', errorKind: result.errorKind });
+            this.record({
+                ...this.empty(spec),
+                durationMs,
+                outcome: 'error',
+                errorKind: result.errorKind,
+                ...(result.finishReason ? { finishReason: result.finishReason } : {}),
+                ...(result.reasoningTokens !== undefined ? { reasoningTokens: result.reasoningTokens } : {}),
+            });
             return { kind: 'error', errorKind: result.errorKind };
         }
         const costEstimated = result.cost === undefined;
@@ -76,6 +83,8 @@ export class CallBudget {
             durationMs,
             // Becomes 'accepted' when the caller validates the answer.
             outcome: 'rejected',
+            ...(result.finishReason ? { finishReason: result.finishReason } : {}),
+            ...(result.reasoningTokens !== undefined ? { reasoningTokens: result.reasoningTokens } : {}),
         });
         return { kind: 'ok', content: result.content, index, messages };
     }

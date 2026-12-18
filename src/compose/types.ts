@@ -53,6 +53,9 @@ export interface LlmCall {
     durationMs: number;
     outcome: LlmCallOutcome;
     errorKind?: LlmErrorKind;
+    /** Provider diagnostics, when given (spec 006, first real runs). */
+    finishReason?: string;
+    reasoningTokens?: number;
 }
 
 export interface LlmUsage {

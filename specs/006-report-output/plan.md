@@ -2,7 +2,7 @@
 
 **Branch**: `claude/project-thread-9u7lt5` (cartella `specs/006-report-output`) | **Date**: 2026-12-18 | **Spec**: [spec.md](./spec.md)
 
-**Status**: Bozza, in attesa dell'approvazione di Marco
+**Status**: Approvato (2026-12-18)
 
 ## Summary
 

@@ -80,7 +80,7 @@ const GROUPS = [
         name: 'Maps',
         components: ['PlaceMap', 'ZoneMap'],
         notes: [
-            '- PlaceMap(data) takes a whole table Query whose rows have lat and lng: PlaceMap(leads, "Where the leads are").',
+            '- PlaceMap(data) takes a whole table Query of places (rows with lat and lng): PlaceMap(leads, "Where the leads are"). Tables of zones are never drawn with PlaceMap.',
             '- ZoneMap(data, "column") colors square zones by a numeric column of a table with south, west, north, east: ZoneMap(zones, "score", "Underserved zones").',
         ],
     },

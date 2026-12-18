@@ -178,18 +178,31 @@ export function validateLayout(
         );
     };
 
-    // PlaceMap needs a whole table with lat and lng (spec 005).
+    const hasBounds = (fields: readonly string[]) => ZONE_BOUNDS_COLUMNS.every((c) => fields.includes(c));
+
+    // PlaceMap needs a whole table with lat and lng (spec 005); zone tables (with bounds) go on a ZoneMap (spec 007),
+    // or their centers would be drawn as places, with the places legend.
+    const placeTable = (fields: ReturnType<typeof availableFields>) =>
+        fields?.kind === 'table' &&
+        fields.fields.includes('lat') &&
+        fields.fields.includes('lng') &&
+        !hasBounds(fields.fields);
     const checkMap = (element: ElementNode, statementId?: string) => {
         const rows = element.props.rows;
         const ref = isAst(rows) && rows.k === 'RuntimeRef' && rows.refType === 'query' ? String(rows.n) : undefined;
         const key = ref ? queryKeys.get(ref) : undefined;
         if (ref && !key) return; // unknown key: already reported
         const fields = key ? availableFields(key, store, catalog) : undefined;
-        if (fields?.kind === 'table' && fields.fields.includes('lat') && fields.fields.includes('lng')) return;
-        const tables = available.filter((k) => {
-            const f = availableFields(k, store, catalog);
-            return f?.kind === 'table' && f.fields.includes('lat') && f.fields.includes('lng');
-        });
+        if (placeTable(fields)) return;
+        if (key && fields?.kind === 'table' && hasBounds(fields.fields)) {
+            push(
+                'invalid-map',
+                `${key} holds zones, not places: draw it with ZoneMap(q, "<numeric column>") instead of PlaceMap.`,
+                statementId,
+            );
+            return;
+        }
+        const tables = available.filter((k) => placeTable(availableFields(k, store, catalog)));
         push(
             'invalid-map',
             `PlaceMap needs a whole table Query with lat and lng columns, e.g. PlaceMap(q) with q reading one of: ${listKeys(tables)}.`,
@@ -198,7 +211,6 @@ export function validateLayout(
     };
 
     // ZoneMap needs a whole table with bounds and a numeric column of it as value (spec 007).
-    const hasBounds = (fields: readonly string[]) => ZONE_BOUNDS_COLUMNS.every((c) => fields.includes(c));
     const checkZoneMap = (element: ElementNode, statementId?: string) => {
         const rows = element.props.rows;
         const ref = isAst(rows) && rows.k === 'RuntimeRef' && rows.refType === 'query' ? String(rows.n) : undefined;

@@ -172,7 +172,7 @@ description: 'Task list for 007 – Modulo density (zone poco servite)'
 - [x] T049 [P] Update `docs/requisiti.md` (A2: `density` done with spec 007) and `docs/stato-progetto.md` (007 done, decisions: grid zones, score, `ZoneMap`)
 - [x] T050 Record deviations and notes at the end of this file
 - [ ] T051 Open the PR to `main` with the review summary attached for Marco; merge only with his approval
-- [ ] T052 OPTIONAL, PAID, only with Marco's explicit ok: real-LLM check of the three zone questions with `scripts/real-runs.ts --confirm-paid-run` (about $0.005 of LLM plus compute), results added to `docs/run-reali.md`. Remind Marco about it when the PR is open (his request, 2026-12-18)
+- [x] T052 OPTIONAL, PAID, only with Marco's explicit ok: real-LLM check of the three zone questions with `scripts/real-runs.ts --confirm-paid-run` (about $0.005 of LLM plus compute), results added to `docs/run-reali.md`. Remind Marco about it when the PR is open (his request, 2026-12-18)
 
 ---
 
@@ -215,4 +215,5 @@ description: 'Task list for 007 – Modulo density (zone poco servite)'
 9. **Test raggruppati**: i test della composizione (T033) sono in `test/compose/select-flow.test.ts` e nel test della pipeline di composizione, non in un file nuovo.
 10. **Note del modulo in inglese** anche nei report in italiano: è il comportamento già esistente per tutte le note dei moduli (traduzione nella 014).
 11. **Test esistenti aggiornati**: con `density` nel catalogo le esecuzioni predefinite sono due (`leads` e `density`); nel test sul tetto dell'input al modello le categorie da 400 caratteri diventano 300, perché la descrizione di `density` occupa parte dello spazio e le categorie vengono ridotte prima.
+12. **Prova reale (T052, ok di Marco del 2026-12-18)**: 3 su 3 scelte attese e impaginazioni senza riserva, 0,002 $ di LLM per report (`docs/run-reali-007.md`). Ha fatto emergere un problema, corretto: l'LLM disegnava i possibili vuoti con `PlaceMap` (punti con la legenda delle attività). Ora `PlaceMap` sulle tabelle di zone è rifiutata e la correzione indica `ZoneMap`. `scripts/real-runs.ts` lancia la ricerca a pagamento solo con il numero `QUESTIONS.length + 1` (prima era il 13, che ora è una domanda). Un'esecuzione parziale non sovrascrive più `docs/run-reali.md`.
 

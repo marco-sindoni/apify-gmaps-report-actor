@@ -248,6 +248,16 @@ describe('ZoneMap validation (spec 007, contracts/density.md)', () => {
         }
     });
 
+    it('refuses PlaceMap on a zone table and points to ZoneMap (found in the real runs: gaps drawn as places)', () => {
+        for (const key of ['density.gaps', 'density.ranking', 'density.zones']) {
+            const [e] = zoneErrors(zoneProgram(key, 'PlaceMap(z)'));
+            expect(e?.code, key).toBe('invalid-map');
+            expect(e?.message).toContain('ZoneMap');
+        }
+        expect(zoneErrors(zoneProgram('density.gaps', 'ZoneMap(z, "populatedNeighbors")'))).toEqual([]);
+        expect(zoneErrors(zoneProgram('leads.all', 'PlaceMap(z)'))).toEqual([]);
+    });
+
     it('refuses the internal per-place table as an unknown key', () => {
         const codesOf = zoneErrors(zoneProgram('density.placeZones', 'ZoneMap(z, "score")')).map((e) => e.code);
         expect(codesOf).toContain('unknown-data-key');

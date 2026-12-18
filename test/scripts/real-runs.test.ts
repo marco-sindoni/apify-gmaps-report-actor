@@ -3,6 +3,7 @@ import { QUESTIONS } from '../../scripts/compose-eval.js';
 import {
     EXPECTED_CHECKS,
     logData,
+    passThreshold,
     resultsMarkdown,
     type RealRunOutcome,
     type SummaryView,
@@ -80,5 +81,11 @@ describe('real runs script helpers (T039)', () => {
         expect(md).toContain('Impaginazioni senza riserva: 11 su 12 (soglia 10) ✅');
         expect(md).toContain('Costo medio della composizione: 0.0020 $ per report (soglia 0,05 $) ✅');
         expect(md.split('\n').filter((l) => l.startsWith('| #'))).toHaveLength(12);
+    });
+
+    it('scales the SC-005 threshold to the questions run', () => {
+        expect(passThreshold(12)).toBe(10);
+        expect(passThreshold(14)).toBe(12);
+        expect(passThreshold(3)).toBe(3);
     });
 });

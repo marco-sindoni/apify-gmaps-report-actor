@@ -56,13 +56,17 @@ export interface ComposeOptions {
     question?: string;
     language?: string;
     params?: object;
+    /** Runs chosen by the fake LLM; default one leads run with `params`. */
+    runs?: { module: string; params?: object; as?: string }[];
 }
 
 /** Composition with the fake LLM: a layout answer, or the fallback when `layout` is undefined. */
 export async function composeWith(data: AcceptedResult, options: ComposeOptions = {}): Promise<Composition> {
     const script: Scripted[] = [];
     if (options.question) {
-        script.push(selection([{ module: 'leads', params: options.params ?? {} }], options.language ?? 'it'));
+        script.push(
+            selection(options.runs ?? [{ module: 'leads', params: options.params ?? {} }], options.language ?? 'it'),
+        );
     }
     script.push(options.layout ?? { error: 'http' });
     return compose({

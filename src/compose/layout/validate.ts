@@ -88,7 +88,9 @@ export function validateLayout(
     }
 
     // Query statements: only get_report_data with a literal, existing key (O9).
-    const available = store.keys();
+    // Internal tables (spec 007) exist in the store but are not data keys of the report.
+    const usable = (key: string) => store.has(key) && availableFields(key, store, catalog) !== undefined;
+    const available = store.keys().filter(usable);
     const queryKeys = new Map<string, string>();
     for (const q of result.queryStatements) {
         const tool = q.toolAST as AstNode | null;
@@ -110,8 +112,8 @@ export function validateLayout(
             );
             continue;
         }
-        if (store.has(key)) queryKeys.set(q.statementId, key);
-        if (!store.has(key)) {
+        if (usable(key)) queryKeys.set(q.statementId, key);
+        if (!usable(key)) {
             push(
                 'unknown-data-key',
                 `Unknown data key "${key}". Available keys: ${listKeys(available)}.`,

@@ -83,3 +83,33 @@ describe('prepareProgram (data-model.md PreparedProgram)', () => {
         expect(p.prunedStatements).toEqual([]);
     });
 });
+
+describe('ZoneMap in the prepared program (spec 007)', () => {
+    const zoneStore = createResultStore();
+    catalog.run({ module: 'density' }, mi.places, mi.quality, zoneStore);
+    const program = [
+        'root = Stack([a, b])',
+        'z = Query("get_report_data", {key: "density.ranking"}, [])',
+        'w = Query("get_report_data", {key: "density.zones"}, [])',
+        'a = ZoneMap(z, "score", "Zones, \\"quoted\\"")',
+        'b = ZoneMap(w, "offerDensity")',
+    ].join('\n');
+
+    it('adds the value column format as the fourth prop, with an empty caption when absent', () => {
+        const p = prepareProgram(program, zoneStore, catalog, en);
+        expect(p.program).toContain('a = ZoneMap(z, "score", "Zones, \\"quoted\\"", "score")');
+        expect(p.program).toContain('b = ZoneMap(w, "offerDensity", "", "decimal")');
+    });
+
+    it('collects zone maps for the street background', () => {
+        expect(prepareProgram(program, zoneStore, catalog, en).maps).toEqual([
+            { statementId: 'a', dataKey: 'density.ranking' },
+            { statementId: 'b', dataKey: 'density.zones' },
+        ]);
+    });
+
+    it('leaves ZoneMap text inside string literals alone', () => {
+        const text = 'root = Stack([a])\na = TextContent("ZoneMap(z, \\"score\\")")';
+        expect(prepareProgram(text, zoneStore, catalog, en).program).toBe(text);
+    });
+});

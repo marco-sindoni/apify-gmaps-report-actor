@@ -81,3 +81,28 @@ describe('buildFallbackLayout (FR-017, research R9, SC-002)', () => {
         }
     });
 });
+
+describe('fallback layout with density (spec 007)', () => {
+    function withDensity(data: AcceptedResult) {
+        const store = createResultStore();
+        const runs: ExecutedRun[] = (['leads', 'density'] as const).map((module) => {
+            const outcome = catalog.run({ module }, data.places, data.quality, store);
+            if (outcome.status !== 'ok') throw new Error(outcome.message);
+            return { runId: outcome.runId, module, params: store.params(outcome.runId), source: 'default' };
+        });
+        return { store, runs };
+    }
+
+    it('draws zone tables as ZoneMap with their zoneValue, never as PlaceMap, and passes validation', () => {
+        for (const data of [milano(), newYork()]) {
+            const { store, runs } = withDensity(data);
+            const program = buildFallbackLayout(runs, store, catalog);
+            expect(program).toContain('ZoneMap(rbTableAData, "score")');
+            expect(program).toContain('ZoneMap(rbTableBData, "offer")');
+            expect(program).not.toMatch(/PlaceMap\(rbTable/);
+            expect(program).not.toContain('placeZones');
+            const result = validateLayout(program, store);
+            expect(result.ok ? [] : result.errors).toEqual([]);
+        }
+    });
+});

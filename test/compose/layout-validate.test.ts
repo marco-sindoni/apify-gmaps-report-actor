@@ -214,3 +214,49 @@ describe('validateLayout (FR-015, research R7)', () => {
         });
     });
 });
+
+describe('ZoneMap validation (spec 007, contracts/density.md)', () => {
+    const zoneStore = createResultStore();
+    catalog.run({ module: 'leads' }, mi.places, mi.quality, zoneStore);
+    catalog.run({ module: 'density', params: { categories: ['Farmacia'] } }, mi.places, mi.quality, zoneStore);
+    const zoneProgram = (key: string, call: string) =>
+        `root = Stack([a])\nz = Query("get_report_data", {key: "${key}"}, [])\na = ${call}`;
+    const zoneErrors = (program: string) => {
+        const result = validateLayout(program, zoneStore);
+        return result.ok ? [] : result.errors;
+    };
+
+    it('accepts a zone table with a numeric value column, with or without caption', () => {
+        expect(zoneErrors(zoneProgram('density.ranking', 'ZoneMap(z, "score", "Zone poco servite")'))).toEqual([]);
+        expect(zoneErrors(zoneProgram('density.zones', 'ZoneMap(z, "offerDensity")'))).toEqual([]);
+    });
+
+    it('refuses a table without bounds, listing the zone tables', () => {
+        const [e] = zoneErrors(zoneProgram('leads.all', 'ZoneMap(z, "score")'));
+        expect(e?.code).toBe('invalid-map');
+        expect(e?.message).toContain('density.ranking');
+        expect(e?.message).toContain('density.zones');
+        expect(e?.message).not.toContain('density.placeZones');
+    });
+
+    it('refuses a value that is not a numeric column, listing the numeric ones', () => {
+        for (const value of ['label', 'nope', 'lat', 'south']) {
+            const [e] = zoneErrors(zoneProgram('density.ranking', `ZoneMap(z, "${value}")`));
+            expect(e?.code, value).toBe('invalid-map');
+            expect(e?.message).toContain('score');
+            expect(e?.message).not.toMatch(/use one of:.*\bsouth\b/);
+        }
+    });
+
+    it('refuses the internal per-place table as an unknown key', () => {
+        const codesOf = zoneErrors(zoneProgram('density.placeZones', 'ZoneMap(z, "score")')).map((e) => e.code);
+        expect(codesOf).toContain('unknown-data-key');
+    });
+
+    it('checks the caption like any text: digits are refused', () => {
+        const codesOf = zoneErrors(zoneProgram('density.ranking', 'ZoneMap(z, "score", "Top 5 zones")')).map(
+            (e) => e.code,
+        );
+        expect(codesOf).toContain('digits-in-text');
+    });
+});

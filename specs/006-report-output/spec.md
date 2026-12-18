@@ -135,7 +135,7 @@ Marco vuole sapere se l'actor funziona davvero sulla piattaforma prima di pensar
 - **FR-010**: L'actor DEVE addebitare due tipi di evento (M1): un evento "report" per ogni report consegnato e un evento "attività analizzata" per ogni attività analizzata, cioè quelle che restano dopo la validazione e l'esclusione delle chiuse (spec 001). I prezzi non sono fissati in questa specifica (M3, spec 010).
 - **FR-011**: Nessun evento DEVE essere addebitato prima che report, dettaglio e riepilogo siano salvati (M2, principio II); una run respinta, fallita o interrotta prima di quel punto non addebita nulla.
 - **FR-012**: Prima dell'acquisizione, se l'utente ha un limite di spesa per la run, l'actor DEVE calcolare quante attività il limite copre insieme all'evento "report": se non copre il minimo di attività dell'input, la run DEVE terminare subito senza addebito con un messaggio che dice il limite necessario; se ne copre meno di quelle richieste, il limite di attività DEVE essere ridotto prima dell'acquisizione e la riduzione dichiarata nel log e nel riepilogo.
-- **FR-013**: Un report senza nessun modulo eseguito (solo intestazione e note) DEVE essere consegnato e NON DEVE essere addebitato: per l'utente non contiene un'analisi. [Scelta predefinita, da confermare]
+- **FR-013**: Un report senza nessun modulo eseguito (solo intestazione e note) DEVE essere consegnato e addebitato con il solo evento "report", senza eventi "attività analizzata": acquisizione e composizione sono state fatte, l'analisi per attività no (decisione di Marco, 2026-12-18).
 - **FR-014**: Una run riavviata dalla piattaforma NON DEVE addebitare di nuovo eventi già addebitati nella stessa run.
 - **FR-015**: Un errore dell'addebito dopo il salvataggio NON DEVE far fallire la run; DEVE essere registrato nel log con gli eventi non addebitati.
 - **FR-016**: In locale e nei test l'addebito DEVE essere simulato e registrato (tipo, quantità, momento), senza rete, così che le regole FR-010–FR-015 siano verificabili (principio IV).
@@ -167,7 +167,7 @@ Marco vuole sapere se l'actor funziona davvero sulla piattaforma prima di pensar
 ### Measurable Outcomes
 
 - **SC-001**: In tutte le run locali di prova (due fixture, impaginazione dell'LLM simulato e di riserva) report, dettaglio e riepilogo vengono salvati, il report salvato è identico byte per byte a quello prodotto, e il riepilogo rispetta il suo schema.
-- **SC-002**: In tutte le run di prova respinte, fallite o interrotte prima del salvataggio, zero eventi addebitati; in quelle riuscite, esattamente un evento "report" e un evento per attività analizzata (salvo FR-013), tutti dopo il salvataggio.
+- **SC-002**: In tutte le run di prova respinte, fallite o interrotte prima del salvataggio, zero eventi addebitati; in quelle riuscite, esattamente un evento "report" e un evento per attività analizzata (con nessun modulo eseguito, il solo evento "report", FR-013), tutti dopo il salvataggio.
 - **SC-003**: Con un limite di spesa simulato insufficiente, la run termina in meno di 10 secondi senza addebiti e senza lanciare lo scraper; con un limite parziale, le attività analizzate non superano mai quelle coperte dal limite.
 - **SC-004**: Il riepilogo pesa meno di 20 KB con 2.000 attività, e il 100% dei suoi numeri coincide con i risultati dei moduli.
 - **SC-005**: Nella prova reale sulle 12 domande valgono i criteri SC-005 della 004: almeno 10 scelte attese, almeno 10 impaginazioni senza riserva, costo medio della composizione sotto 0,05 $ per report.
@@ -178,7 +178,7 @@ Marco vuole sapere se l'actor funziona davvero sulla piattaforma prima di pensar
 
 - **Confine con la 010**: questa specifica implementa gli eventi e le regole di addebito, verificati con l'addebito simulato; i prezzi, la configurazione della monetizzazione nella console, la pubblicazione nello Store, il README con il costo stimato (M4) e la verifica di chi paga cosa su una run di un altro utente (T4) sono della 010. Le run del gestore sul proprio actor non vengono addebitate, quindi l'addebito reale non si può osservare prima della pubblicazione.
 - **Chi paga lo scraper e l'LLM**: si assume che la run figlia dello scraper (modalità autonoma) e l'uso del proxy LLM vengano addebitati all'utente che lancia l'actor e non al gestore; va verificato nella 010 (T4) prima di fissare i prezzi.
-- **Regola di addebito per il report vuoto** (FR-013): scelta predefinita proposta, da confermare con Marco in revisione.
+- **Regola di addebito per il report vuoto** (FR-013): decisa da Marco il 2026-12-18, solo l'evento "report".
 - **Dove si lanciano le run reali**: costruire e lanciare l'actor richiede l'accesso alle API di Apify, oggi non permesso dalla rete dell'ambiente cloud. Si sceglie nel piano fra aggiungere il dominio delle API di Apify all'ambiente cloud o lanciarle dal computer di Marco, dove la CLI di Apify è già collegata.
 - **Fixture come dataset**: le due fixture del progetto (100 attività ciascuna, dati pubblici di Google Maps) vengono caricate come dataset sull'account di Marco per le run in modalità dataset; il costo è trascurabile.
 - **Costo stimato delle run reali**: 12 run in modalità dataset (LLM circa 0,02 $ in tutto più il calcolo) e una run autonoma da 20 attività (scraper circa 0,10 $), sotto 1 $ complessivo; la stima precisa si dà prima del lancio (FR-022).

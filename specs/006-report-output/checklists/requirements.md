@@ -32,4 +32,4 @@
 ## Notes
 
 - I nomi dei record (`report.html`, `places.json`) e degli eventi compaiono perché sono parte del contratto visibile all'utente (requisiti O1, O4, M1), non scelte di implementazione.
-- FR-013 (report senza moduli non addebitato) è una scelta predefinita da confermare con Marco in revisione.
+- FR-013: deciso da Marco (2026-12-18), un report senza moduli eseguiti addebita il solo evento "report".

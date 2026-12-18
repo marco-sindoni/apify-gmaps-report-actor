@@ -5,6 +5,8 @@
   "description": "Turns Google Maps Scraper data into an interactive AI report: underserved areas, prioritized leads and uncovered opening hours.",
   "version": "0.1",
   "buildTag": "latest",
+  "minMemoryMbytes": 512,
+  "defaultMemoryMbytes": 1024,
   "input": "./input_schema.json",
   "output": "./output_schema.json",
   "storages": {

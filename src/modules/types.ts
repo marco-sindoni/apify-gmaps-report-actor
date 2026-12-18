@@ -50,6 +50,12 @@ export interface TableDeclaration {
     name: string;
     description: string;
     columns: readonly ColumnDeclaration[];
+    /** Columns copied into the run summary's top rows (spec 006); a subset of `columns`. */
+    summaryColumns?: readonly string[];
+    /** Column holding the place id: the table has one row per place and goes into places.json (spec 006). */
+    placeKey?: string;
+    /** Columns copied into places.json for each place, with `placeKey` (spec 006); a subset of `columns`. */
+    placeColumns?: readonly string[];
 }
 
 export interface MetricDeclaration {

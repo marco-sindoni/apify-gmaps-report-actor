@@ -16,7 +16,7 @@ Verifiche coperte dai test (LLM, scraper, store e addebito simulati):
 Run locale con l'addebito simulato dell'SDK (storage in `storage/`, prezzi di prova):
 
 ```bash
-ACTOR_TEST_PAY_PER_EVENT=true \
+ACTOR_TEST_PAY_PER_EVENT=true APIFY_CHARGED_ACTOR_EVENT_COUNTS='{}' \
 APIFY_ACTOR_PRICING_INFO='{"pricingModel":"PAY_PER_EVENT","pricingPerEvent":{"actorChargeEvents":{"report":{"eventPriceUsd":0.5},"place-analyzed":{"eventPriceUsd":0.01}}}}' \
 ACTOR_MAX_TOTAL_CHARGE_USD=1 \
 npm run start:dev    # con INPUT.json in modalità dataset su una fixture locale

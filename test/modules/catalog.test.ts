@@ -149,3 +149,32 @@ describe('results and keys (FR-007, FR-008, FR-009)', () => {
         expect(() => broken.run({ module: 'leads' }, mi.places, mi.quality, createResultStore())).toThrow();
     });
 });
+
+describe('table declarations for the run output (spec 006)', () => {
+    it('leads.all declares summary columns, place key and place columns', () => {
+        const table = leadsModule.tables.find((t) => t.name === 'all');
+        expect(table?.summaryColumns).toEqual([
+            'rank',
+            'name',
+            'category',
+            'score',
+            'gaps',
+            'contact',
+            'rating',
+            'reviewsCount',
+        ]);
+        expect(table?.placeKey).toBe('id');
+        expect(table?.placeColumns).toEqual(['rank', 'score', 'gaps', 'possibleChain']);
+    });
+
+    it('refuses undeclared summary, key or place columns at registration', () => {
+        const withTable = (extra: Record<string, unknown>) => ({
+            ...leadsModule,
+            tables: [{ ...leadsModule.tables[0]!, ...extra }],
+        });
+        expect(() => createCatalog([withTable({ summaryColumns: ['rank', 'nope'] })])).toThrow(/nope/);
+        expect(() => createCatalog([withTable({ placeKey: 'placeId' })])).toThrow(/placeId/);
+        expect(() => createCatalog([withTable({ placeKey: undefined, placeColumns: ['rank'] })])).toThrow(/placeKey/);
+        expect(() => createCatalog([leadsModule])).not.toThrow();
+    });
+});

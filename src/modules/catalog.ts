@@ -44,7 +44,28 @@ const refuse = (code: RunRefusal['code'], message: string): RunRefusal => ({ sta
 
 const round2 = (x: number) => Math.round(x * 100) / 100;
 
+/** Checks the spec 006 table declarations: summary, place key and place columns must be declared columns. */
+export function checkTableDeclarations(definition: RegisteredModule): void {
+    for (const table of definition.tables) {
+        const columns = new Set(table.columns.map((c) => c.name));
+        const unknown = [
+            ...(table.summaryColumns ?? []),
+            ...(table.placeColumns ?? []),
+            ...(table.placeKey !== undefined ? [table.placeKey] : []),
+        ].filter((name) => !columns.has(name));
+        if (unknown.length > 0) {
+            throw new Error(
+                `Module "${definition.id}", table "${table.name}": undeclared columns ${unknown.join(', ')}`,
+            );
+        }
+        if (table.placeColumns !== undefined && table.placeKey === undefined) {
+            throw new Error(`Module "${definition.id}", table "${table.name}": placeColumns needs placeKey`);
+        }
+    }
+}
+
 export function createCatalog(definitions: readonly RegisteredModule[] = MVP_MODULES): Catalog {
+    definitions.forEach(checkTableDeclarations);
     const byId = new Map(definitions.map((d) => [d.id as string, d]));
 
     /** Checks a request; returns the refusal or what is needed to run it (FR-006). */

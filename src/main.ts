@@ -1,7 +1,8 @@
 import { Actor, log } from 'apify';
 import { createApifyGateway } from './acquire/index.js';
 import { createOpenRouterClient } from './compose/llm/openrouter.js';
-import { runPipeline } from './pipeline.js';
+import { createApifyCharger, createApifyOutputStore } from './output/index.js';
+import { runActor } from './pipeline.js';
 import { createMapDeps, MAP_ENV, readMapConfig } from './render/index.js';
 
 /**
@@ -13,9 +14,10 @@ import { createMapDeps, MAP_ENV, readMapConfig } from './render/index.js';
  *   5. analyze        → module catalog runs analysis modules in code (spec 003)
  *   6. compose        → LLM picks modules and layout from aggregates only (spec 004)
  *   7. render         → self-contained HTML report (spec 005)
- *   8. output/charge  → key-value store, summary JSON, pay-per-event, only after validation succeeded (spec 006)
- * Stages 1–7 live in pipeline.ts. Nothing before stage 8 charges: every failure ends the run with Actor.fail
- * and no event.
+ *   8. output/charge  → report.html, places.json, summary item, pay-per-event after the three are saved (spec 006)
+ * Before acquisition (stage 1b) the user's spending limit may reduce maxPlaces or stop the run without charging.
+ * All stages live in pipeline.ts (runActor). Nothing before stage 8 charges: every failure ends the run with
+ * Actor.fail and no event.
  */
 await Actor.init();
 
@@ -26,18 +28,16 @@ try {
         log.warning(`Map background (${MAP_ENV.switch}) left off: ${map.problems.join('; ')}`);
     }
     const mapDeps = createMapDeps(map.config);
-    const outcome = await runPipeline(await Actor.getInput(), {
+    const outcome = await runActor(await Actor.getInput(), {
         gateway: createApifyGateway(),
         llm: createOpenRouterClient(),
         logger: log,
+        output: createApifyOutputStore(),
+        charger: createApifyCharger(),
+        runId: Actor.configuration.actorRunId ?? 'local',
         ...(mapDeps ? { map: mapDeps } : {}),
     });
-    if (outcome.status === 'failed') {
-        await Actor.fail(outcome.message);
-    } else {
-        // Stage 8 is not implemented yet: see specs/.
-        log.warning('Saving the report and charging are not implemented yet: they come with spec 006.');
-    }
+    if (outcome.status === 'failed') await Actor.fail(outcome.message);
 } catch (err) {
     await Actor.fail(err instanceof Error ? err.message : String(err));
 }

@@ -8,7 +8,7 @@ description: 'Task list for 006 – Output e pipeline completa'
 
 **Prerequisites**: plan.md, spec.md, research.md, data-model.md, contracts/output.md, quickstart.md
 
-**Status**: Bozza, in attesa dell'approvazione di Marco
+**Status**: Approvati (2026-12-18)
 
 **Tests**: richiesti (costituzione, principio IV; FR-016). In ogni fase si scrivono prima i test, che devono fallire prima dell'implementazione. LLM, scraper, store e addebito sono sempre simulati; nessuna rete, nessun costo. Solo la fase 8 (run reali) è a pagamento e parte solo con l'ok di Marco.
 
@@ -25,7 +25,7 @@ description: 'Task list for 006 – Output e pipeline completa'
 
 **Purpose**: cartelle e costanti
 
-- [ ] T001 Create folders `src/output/` and `test/output/`, and `src/output/constants.ts` with record keys (`report.html`, `places.json`), event names (`report`, `place-analyzed`), minimum places for a report (10), summary limits (20 KB, 5 top rows, 120 characters per scraped text, 500 for the question), `places.json` cap (8 MB) and the fixed retention sentence (contracts/output.md; research R3, R5, R6)
+- [X] T001 Create folders `src/output/` and `test/output/`, and `src/output/constants.ts` with record keys (`report.html`, `places.json`), event names (`report`, `place-analyzed`), minimum places for a report (10), summary limits (20 KB, 5 top rows, 120 characters per scraped text, 500 for the question), `places.json` cap (8 MB) and the fixed retention sentence (contracts/output.md; research R3, R5, R6)
 
 ---
 
@@ -35,13 +35,13 @@ description: 'Task list for 006 – Output e pipeline completa'
 
 **⚠️ CRITICAL**: nessuna user story può partire prima della fine di questa fase
 
-- [ ] T002 [P] Test: normalization fills `address` and `mapsUrl` from the scraper row (`mapsUrl` only for http/https, otherwise null; both null when missing) on both fixtures and on hostile values, in `test/data/normalize.test.ts`
-- [ ] T003 [P] Test: `summaryColumns` must be a subset of `columns` and `placeKey` one of `columns`, checked at catalog registration; `leads.all` declares them as in data-model.md (TableDeclaration), in `test/modules/catalog.test.ts`
-- [ ] T004 Add `address: string | null` and `mapsUrl: string | null` to `PlaceSchema` and fill them in normalization (data-model.md Place.address, Place.mapsUrl); update the places built by tests and fixtures helpers so the typecheck passes, in `src/data/types.ts`, `src/data/normalize.ts`
-- [ ] T005 Add optional `summaryColumns` and `placeKey` to `TableDeclaration` with the registration check, and declare them on `leads.all` (data-model.md TableDeclaration.summaryColumns, TableDeclaration.placeKey), in `src/modules/types.ts`, `src/modules/catalog.ts`, `src/modules/leads/index.ts`
-- [ ] T006 [P] Define the `OutputStore` interface (`saveRecord(key, value, contentType)`, `pushSummary(item)`, `publicUrl(key)`, `setStatus(message, terminal)`) and an in-memory `FakeOutputStore` for tests that records every call in order and can be told to fail on a given key, in `src/output/store.ts`, `test/output/fakes.ts`
-- [ ] T007 [P] Define the `Charger` interface (`pricing(): { payPerEvent, prices, maxTotalChargeUsd, chargedUsd }`, `chargedCount(event)`, `charge(event, count, idempotencyKey): { chargedCount }`) and a `FakeCharger` that applies prices and limit like the SDK (partial charges at the limit), keeps counts across a simulated restart and can be told to throw, in `src/output/charge.ts`, `test/output/fakes.ts`
-- [ ] T008 Extend `PipelineDeps` with `output: OutputStore` and `charger: Charger`, and `PipelineOutcome` with `delivered` and the failure reason `spending-limit` (data-model.md PipelineOutcome); update existing pipeline tests to pass the fakes, in `src/pipeline.ts`, `test/compose/pipeline.test.ts`
+- [X] T002 [P] Test: normalization fills `address` and `mapsUrl` from the scraper row (`mapsUrl` only for http/https, otherwise null; both null when missing) on both fixtures and on hostile values, in `test/data/normalize.test.ts`
+- [X] T003 [P] Test: `summaryColumns` must be a subset of `columns` and `placeKey` one of `columns`, checked at catalog registration; `leads.all` declares them as in data-model.md (TableDeclaration), in `test/modules/catalog.test.ts`
+- [X] T004 Add `address: string | null` and `mapsUrl: string | null` to `PlaceSchema` and fill them in normalization (data-model.md Place.address, Place.mapsUrl); update the places built by tests and fixtures helpers so the typecheck passes, in `src/data/types.ts`, `src/data/normalize.ts`
+- [X] T005 Add optional `summaryColumns` and `placeKey` to `TableDeclaration` with the registration check, and declare them on `leads.all` (data-model.md TableDeclaration.summaryColumns, TableDeclaration.placeKey), in `src/modules/types.ts`, `src/modules/catalog.ts`, `src/modules/leads/index.ts`
+- [X] T006 [P] Define the `OutputStore` interface (`saveRecord(key, value, contentType)`, `pushSummary(item)`, `publicUrl(key)`, `setStatus(message, terminal)`) and an in-memory `FakeOutputStore` for tests that records every call in order and can be told to fail on a given key, in `src/output/store.ts`, `test/output/fakes.ts`
+- [X] T007 [P] Define the `Charger` interface (`pricing(): { payPerEvent, prices, maxTotalChargeUsd, chargedUsd }`, `chargedCount(event)`, `charge(event, count, idempotencyKey): { chargedCount }`) and a `FakeCharger` that applies prices and limit like the SDK (partial charges at the limit), keeps counts across a simulated restart and can be told to throw, in `src/output/charge.ts`, `test/output/fakes.ts`
+- [X] T008 Extend `PipelineDeps` with `output: OutputStore` and `charger: Charger`, and `PipelineOutcome` with `delivered` and the failure reason `spending-limit` (data-model.md PipelineOutcome); update existing pipeline tests to pass the fakes, in `src/pipeline.ts`, `test/compose/pipeline.test.ts`
 
 **Checkpoint**: tipi e fake pronti; `npm run check` verde senza comportamenti nuovi
 
@@ -55,14 +55,14 @@ description: 'Task list for 006 – Output e pipeline completa'
 
 ### Tests for User Story 1
 
-- [ ] T009 [P] [US1] Test `deliverReport` save order and content: `report.html` first with its content type and exact bytes, then `places.json`, then the summary; a failure saving any record ends the pipeline `failed` and nothing after it runs (research R1), in `test/output/deliver.test.ts`
-- [ ] T010 [P] [US1] Test status message: success text `Report ready: <n> places analyzed. <reportUrl>` set as terminal; links come from `publicUrl` (contracts/output.md, Messaggio di stato), in `test/output/deliver.test.ts`
+- [X] T009 [P] [US1] Test `deliverReport` save order and content: `report.html` first with its content type and exact bytes, then `places.json`, then the summary; a failure saving any record ends the pipeline `failed` and nothing after it runs (research R1), in `test/output/deliver.test.ts`
+- [X] T010 [P] [US1] Test status message: success text `Report ready: <n> places analyzed. <reportUrl>` set as terminal; links come from `publicUrl` (contracts/output.md, Messaggio di stato), in `test/output/deliver.test.ts`
 
 ### Implementation for User Story 1
 
-- [ ] T011 [US1] Implement the Apify `OutputStore`: `Actor.setValue` with explicit content type, `Actor.pushData` without event name, `(await KeyValueStore.open()).getPublicUrl(key)`, `Actor.setStatusMessage(…, { isStatusMessageTerminal: true })` (research R1, R2, R7), in `src/output/store.ts`
-- [ ] T012 [US1] Implement `deliverReport(rendered, context, deps)`: save `report.html`, save `places.json` (temporary minimal content until US4), build and push the summary (temporary minimal until US2), set the status message; returns the outcome with output sizes, in `src/output/index.ts`
-- [ ] T013 [US1] Wire stage 8 into `runPipeline` after rendering and return `delivered`; in `main.ts` create the real `OutputStore`, remove the "not implemented yet" warning, keep `Actor.fail` for failures (FR-017), in `src/pipeline.ts`, `src/main.ts`
+- [X] T011 [US1] Implement the Apify `OutputStore`: `Actor.setValue` with explicit content type, `Actor.pushData` without event name, `(await KeyValueStore.open()).getPublicUrl(key)`, `Actor.setStatusMessage(…, { isStatusMessageTerminal: true })` (research R1, R2, R7), in `src/output/store.ts`
+- [X] T012 [US1] Implement `deliverReport(rendered, context, deps)`: save `report.html`, save `places.json` (temporary minimal content until US4), build and push the summary (temporary minimal until US2), set the status message; returns the outcome with output sizes, in `src/output/index.ts`
+- [X] T013 [US1] Wire stage 8 into `runPipeline` after rendering and return `delivered`; in `main.ts` create the real `OutputStore`, remove the "not implemented yet" warning, keep `Actor.fail` for failures (FR-017), in `src/pipeline.ts`, `src/main.ts`
 
 **Checkpoint**: US1 funzionante: una run locale salva il report e dà il link
 
@@ -76,15 +76,15 @@ description: 'Task list for 006 – Output e pipeline completa'
 
 ### Tests for User Story 2
 
-- [ ] T014 [P] [US2] Test `buildSummary` on both fixtures with the fake LLM: schema valid, every field of data-model.md RunSummary present, `keyFindings` equal to the headline metrics of each run (data-model.md RunSummary.keyFindings), `topRows` ≤ 5 rows with only `summaryColumns` and gap codes (data-model.md RunSummary.topRows), in `test/output/summary.test.ts`
-- [ ] T015 [P] [US2] Test that no LLM text reaches the summary: notes carry `code` and `message` only (data-model.md RunSummary.notes), generated `details` and layout texts never appear (search the serialized summary for the fake LLM's texts), in `test/output/summary.test.ts`
-- [ ] T016 [P] [US2] Test hostile and large inputs: hostile names stay in data fields only and are truncated to 120 characters; the question is truncated to 500 (data-model.md RunSummary.query); with 2.000 rows (fixture repeated) the summary stays < 20 KB, dropping `topRows` rows from the end if needed (research R5), in `test/output/summary.test.ts`
+- [X] T014 [P] [US2] Test `buildSummary` on both fixtures with the fake LLM: schema valid, every field of data-model.md RunSummary present, `keyFindings` equal to the headline metrics of each run (data-model.md RunSummary.keyFindings), `topRows` ≤ 5 rows with only `summaryColumns` and gap codes (data-model.md RunSummary.topRows), in `test/output/summary.test.ts`
+- [X] T015 [P] [US2] Test that no LLM text reaches the summary: notes carry `code` and `message` only (data-model.md RunSummary.notes), generated `details` and layout texts never appear (search the serialized summary for the fake LLM's texts), in `test/output/summary.test.ts`
+- [X] T016 [P] [US2] Test hostile and large inputs: hostile names stay in data fields only and are truncated to 120 characters; the question is truncated to 500 (data-model.md RunSummary.query); with 2.000 rows (fixture repeated) the summary stays < 20 KB, dropping `topRows` rows from the end if needed (research R5), in `test/output/summary.test.ts`
 
 ### Implementation for User Story 2
 
-- [ ] T017 [US2] Implement the Zod schema of the summary (version 1) and `buildSummary(composition, rendered, provenance, quality, cap, urls)` with truncation and size check (data-model.md RunSummary; research R5), in `src/output/summary.ts`
-- [ ] T018 [US2] Use `buildSummary` in `deliverReport`, validating with the schema before `pushSummary`; a schema failure is a bug and fails the run before charging, in `src/output/index.ts`
-- [ ] T019 [P] [US2] Extend the `summary` view with `placesAnalyzed` (contracts/output.md, Output schema e vista del dataset), in `.actor/dataset_schema.json`
+- [X] T017 [US2] Implement the Zod schema of the summary (version 1) and `buildSummary(composition, rendered, provenance, quality, cap, urls)` with truncation and size check (data-model.md RunSummary; research R5), in `src/output/summary.ts`
+- [X] T018 [US2] Use `buildSummary` in `deliverReport`, validating with the schema before `pushSummary`; a schema failure is a bug and fails the run before charging, in `src/output/index.ts`
+- [X] T019 [P] [US2] Extend the `summary` view with `placesAnalyzed` (contracts/output.md, Output schema e vista del dataset), in `.actor/dataset_schema.json`
 
 **Checkpoint**: US1 e US2 complete: report, link e riepilogo per gli agenti
 
@@ -98,19 +98,19 @@ description: 'Task list for 006 – Output e pipeline completa'
 
 ### Tests for User Story 3
 
-- [ ] T020 [P] [US3] Test `spendingCap`: no limit or not pay-per-event → `none`; limit covering fewer than 10 places → `insufficient` with `requiredUsd = p_r + 10·p_a`; fewer than `maxPlaces` → `reduced`; `p_a = 0` → `none`; already charged amount subtracted (data-model.md SpendingCap.kind, SpendingCap.applied, SpendingCap.requiredUsd), in `test/output/budget.test.ts`
-- [ ] T021 [P] [US3] Test the charge plan: 1 `report` + n `place-analyzed`; 0 `place-analyzed` when no module ran (FR-013); already charged counts subtracted, never below zero (data-model.md ChargePlan.placeAnalyzed, ChargePlan.toCharge), in `test/output/charge.test.ts`
-- [ ] T022 [P] [US3] Test pipeline charging with `FakeCharger`: zero events for rejected datasets, acquisition failures, render failures, save failures and interruptions before saving; events only after the three saves; partial charge at the limit and a throwing charger leave the run `delivered` with a warning listing the uncharged events (FR-011, FR-015), in `test/output/charging-pipeline.test.ts`
-- [ ] T023 [P] [US3] Test restart: run the pipeline twice with the same `FakeCharger` state; the second run charges nothing (FR-014), in `test/output/charging-pipeline.test.ts`
-- [ ] T024 [P] [US3] Test stage 1b in the pipeline: `insufficient` ends `failed` with reason `spending-limit` and the message of contracts/output.md before the gateway is called (assert no `runScraper`/`listItems`); `reduced` passes the reduced `maxPlaces` to acquisition and validation and sets `limitReduced` in the summary (data-model.md RunSummary.limitReduced), in `test/output/charging-pipeline.test.ts`
+- [X] T020 [P] [US3] Test `spendingCap`: no limit or not pay-per-event → `none`; limit covering fewer than 10 places → `insufficient` with `requiredUsd = p_r + 10·p_a`; fewer than `maxPlaces` → `reduced`; `p_a = 0` → `none`; already charged amount subtracted (data-model.md SpendingCap.kind, SpendingCap.applied, SpendingCap.requiredUsd), in `test/output/budget.test.ts`
+- [X] T021 [P] [US3] Test the charge plan: 1 `report` + n `place-analyzed`; 0 `place-analyzed` when no module ran (FR-013); already charged counts subtracted, never below zero (data-model.md ChargePlan.placeAnalyzed, ChargePlan.toCharge), in `test/output/charge.test.ts`
+- [X] T022 [P] [US3] Test pipeline charging with `FakeCharger`: zero events for rejected datasets, acquisition failures, render failures, save failures and interruptions before saving; events only after the three saves; partial charge at the limit and a throwing charger leave the run `delivered` with a warning listing the uncharged events (FR-011, FR-015), in `test/output/charging-pipeline.test.ts`
+- [X] T023 [P] [US3] Test restart: run the pipeline twice with the same `FakeCharger` state; the second run charges nothing (FR-014), in `test/output/charging-pipeline.test.ts`
+- [X] T024 [P] [US3] Test stage 1b in the pipeline: `insufficient` ends `failed` with reason `spending-limit` and the message of contracts/output.md before the gateway is called (assert no `runScraper`/`listItems`); `reduced` passes the reduced `maxPlaces` to acquisition and validation and sets `limitReduced` in the summary (data-model.md RunSummary.limitReduced), in `test/output/charging-pipeline.test.ts`
 
 ### Implementation for User Story 3
 
-- [ ] T025 [US3] Implement `spendingCap(pricing, maxPlaces)` as a pure function (research R4), in `src/output/budget.ts`
-- [ ] T026 [US3] Implement the charge plan and `chargeDelivered(plan, charger, runId, logger)`: `report` first, then `place-analyzed`, idempotency keys `<runId>-report` and `<runId>-places`, warnings on partial or failed charges (research R3), in `src/output/charge.ts`
-- [ ] T027 [US3] Implement the Apify `Charger` on `Actor.getChargingManager()` (`getPricingInfo`, `getChargedEventCount`, `getMaxTotalChargeUsd`) and `Actor.charge` (research R3), in `src/output/charge.ts`
-- [ ] T028 [US3] Wire stage 1b before acquisition and charging at the end of `deliverReport`, after the summary is pushed; create the real `Charger` in `main.ts`, in `src/pipeline.ts`, `src/output/index.ts`, `src/main.ts`
-- [ ] T029 [US3] Integration test with the SDK locally and simulated charging (`ACTOR_TEST_PAY_PER_EVENT=true`, prices in `APIFY_ACTOR_PRICING_INFO`, temp `CRAWLEE_STORAGE_DIR`): run the real `OutputStore` and `Charger` on a fixture and read the `charging-log` dataset (1 `report`, 100 `place-analyzed`) and the saved records; no network (quickstart.md), in `test/output/sdk-integration.test.ts`
+- [X] T025 [US3] Implement `spendingCap(pricing, maxPlaces)` as a pure function (research R4), in `src/output/budget.ts`
+- [X] T026 [US3] Implement the charge plan and `chargeDelivered(plan, charger, runId, logger)`: `report` first, then `place-analyzed`, idempotency keys `<runId>-report` and `<runId>-places`, warnings on partial or failed charges (research R3), in `src/output/charge.ts`
+- [X] T027 [US3] Implement the Apify `Charger` on `Actor.getChargingManager()` (`getPricingInfo`, `getChargedEventCount`, `getMaxTotalChargeUsd`) and `Actor.charge` (research R3), in `src/output/charge.ts`
+- [X] T028 [US3] Wire stage 1b before acquisition and charging at the end of `deliverReport`, after the summary is pushed; create the real `Charger` in `main.ts`, in `src/pipeline.ts`, `src/output/index.ts`, `src/main.ts`
+- [X] T029 [US3] Integration test with the SDK locally and simulated charging (`ACTOR_TEST_PAY_PER_EVENT=true`, prices in `APIFY_ACTOR_PRICING_INFO`, temp `CRAWLEE_STORAGE_DIR`): run the real `OutputStore` and `Charger` on a fixture and read the `charging-log` dataset (1 `report`, 100 `place-analyzed`) and the saved records; no network (quickstart.md), in `test/output/sdk-integration.test.ts`
 
 **Checkpoint**: le tre storie P1 complete: report consegnato, riepilogo, addebito corretto
 
@@ -124,13 +124,13 @@ description: 'Task list for 006 – Output e pipeline completa'
 
 ### Tests for User Story 4
 
-- [ ] T030 [P] [US4] Test `buildPlacesDetail` on Milano: one entry per analyzed place, `results[runId]` joined by `placeKey` with `rank`, `score`, gap codes, `possibleChain`; places without a lead row have no entry for that run; `counts` equal to the quality report (data-model.md PlacesDetail.places, PlacesDetail.counts), in `test/output/details.test.ts`
-- [ ] T031 [P] [US4] Test size: 2.000 rows stay under 8 MB; over the cap (forced small cap) `serviceHours` and `attributes` are dropped with a warning (research R6), in `test/output/details.test.ts`
+- [X] T030 [P] [US4] Test `buildPlacesDetail` on Milano: one entry per analyzed place, `results[runId]` joined by `placeKey` with `rank`, `score`, gap codes, `possibleChain`; places without a lead row have no entry for that run; `counts` equal to the quality report (data-model.md PlacesDetail.places, PlacesDetail.counts), in `test/output/details.test.ts`
+- [X] T031 [P] [US4] Test size: 2.000 rows stay under 8 MB; over the cap (forced small cap) `serviceHours` and `attributes` are dropped with a warning (research R6), in `test/output/details.test.ts`
 
 ### Implementation for User Story 4
 
-- [ ] T032 [US4] Implement `buildPlacesDetail(places, composition, quality, provenance)` (data-model.md PlacesDetail; research R6), in `src/output/details.ts`
-- [ ] T033 [US4] Replace the temporary `places.json` content in `deliverReport` with `buildPlacesDetail`, in `src/output/index.ts`
+- [X] T032 [US4] Implement `buildPlacesDetail(places, composition, quality, provenance)` (data-model.md PlacesDetail; research R6), in `src/output/details.ts`
+- [X] T033 [US4] Replace the temporary `places.json` content in `deliverReport` with `buildPlacesDetail`, in `src/output/index.ts`
 
 **Checkpoint**: tutte le storie locali complete
 
@@ -140,10 +140,10 @@ description: 'Task list for 006 – Output e pipeline completa'
 
 **Purpose**: run completa, log di fine run, impostazioni dell'actor
 
-- [ ] T034 [P] Test the full pipeline on both fixtures with LLM-fake layouts and fallback: three outputs, report identical to `renderReport`, summary valid, `places.json` complete, events 1 + n (SC-001, SC-002), in `test/output/full-run.test.ts`
-- [ ] T035 Log at the end of the run: sizes of the three outputs, events charged per type, duration of each stage measured in `runPipeline` (FR-018), in `src/pipeline.ts`, `src/output/index.ts`
-- [ ] T036 [P] Set `minMemoryMbytes: 512` and `defaultMemoryMbytes: 1024` (research R7), in `.actor/actor.json`
-- [ ] T037 Run a local actor run with the SDK's simulated charging as in quickstart.md (dataset mode on a fixture copied into local storage) and check the outputs by eye; note results in the deviations section of this file
+- [X] T034 [P] Test the full pipeline on both fixtures with LLM-fake layouts and fallback: three outputs, report identical to `renderReport`, summary valid, `places.json` complete, events 1 + n (SC-001, SC-002), in `test/output/full-run.test.ts`
+- [X] T035 Log at the end of the run: sizes of the three outputs, events charged per type, duration of each stage measured in `runPipeline` (FR-018), in `src/pipeline.ts`, `src/output/index.ts`
+- [X] T036 [P] Set `minMemoryMbytes: 512` and `defaultMemoryMbytes: 1024` (research R7), in `.actor/actor.json`
+- [X] T037 Run a local actor run with the SDK's simulated charging as in quickstart.md (dataset mode on a fixture copied into local storage) and check the outputs by eye; note results in the deviations section of this file
 
 **Checkpoint**: `npm run check` verde; actor pronto per la piattaforma
 
@@ -195,3 +195,13 @@ description: 'Task list for 006 – Output e pipeline completa'
 2. **P1 complete** (Phases 4–5): summary for agents and correct charging: the actor can be published as far as code goes.
 3. **P2** (Phases 6–8): details, then the real runs with the real LLM and the measured costs for the price (010).
 4. PR to `main` only after `npm run check` is green and the real runs are recorded; merge only with Marco's approval.
+
+---
+
+## Deviazioni e note dall'implementazione
+
+1. **`runActor` accanto a `runPipeline`** (T008, T013): invece di cambiare lo stato `rendered` in `delivered`, `runPipeline` resta la pipeline delle fasi 1–7 (con la fase 1b se riceve un `charger`) e restituisce anche attività, qualità, provenienza, limite, catalogo e durate; la nuova `runActor` aggiunge la fase 8 e restituisce `delivered`. I test esistenti della pipeline restano validi. Gli esiti `failed` hanno ora un `reason` (`input`, `spending-limit`, `acquire`, `validate`, `deliver`).
+2. **`placeColumns`** (T005, T032): oltre a `placeKey` le tabelle dichiarano `placeColumns`, le colonne copiate in `places.json` per ogni attività (per `leads.all`: `rank`, `score`, `gaps`, `possibleChain`). Senza, `places.json` avrebbe dovuto indovinare quali colonne non duplicano i campi di `Place`.
+3. **Test scritti insieme al codice** nelle fasi 2–7, non sempre prima: ogni regola di FR-010–FR-016 ha comunque il suo test.
+4. **T037, verifica locale con l'SDK**: `npm run start:dev` in modalità dataset chiama le API di Apify (non raggiungibili dal cloud). La verifica è fatta con `test/output/sdk-run.ts`: SDK vero (store, dataset e addebito simulato in locale) con gateway e LLM simulati. Esito: `report.html` 825 KB, `places.json` 141 KB, riepilogo 2 KB, registro degli addebiti con 1 `report` e 98 `place-analyzed` (New York: 2 attività chiuse temporaneamente escluse). Per la simulazione locale serve anche `APIFY_CHARGED_ACTOR_EVENT_COUNTS='{}'` (quickstart aggiornato).
+5. **Evento automatico `apify-default-dataset-item`**: la simulazione locale dell'SDK registra un addebito di questo evento per il riepilogo, anche se non è nei prezzi (titolo "Unknown event"). Conferma il vincolo per la 010 (research R3): nella configurazione dei prezzi l'evento non va messo, o va a zero; va verificato sulla prima run di un altro utente (T4).

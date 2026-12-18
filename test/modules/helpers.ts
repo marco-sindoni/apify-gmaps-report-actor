@@ -46,6 +46,8 @@ export function makePlace(overrides: Partial<Place> = {}): Place {
         serviceHours: {},
         attributes: {},
         hasReviewTexts: false,
+        address: null,
+        mapsUrl: null,
         ...overrides,
     };
 }

@@ -115,3 +115,37 @@ describe('normalization details', () => {
         expect(unrated?.reviewsDistribution).toBeNull();
     });
 });
+
+describe('address and Google Maps link (spec 006, places.json)', () => {
+    it('copies address and url from both real fixtures', () => {
+        for (const rows of [milanoRows(), newYorkRows()]) {
+            const result = accepted(rows);
+            const withAddress = result.places.filter((p) => p.address !== null);
+            expect(withAddress.length).toBeGreaterThan(result.places.length * 0.9);
+            for (const place of result.places) {
+                const row = rows.find((r) => r.placeId === place.id);
+                expect(place.mapsUrl).toBe(row?.url ?? null);
+                expect(place.mapsUrl === null || place.mapsUrl.startsWith('https://')).toBe(true);
+            }
+        }
+    });
+
+    it('keeps only http/https links and treats missing or empty values as null', () => {
+        const rows = milanoRows().slice(0, 12);
+        const values: unknown[] = ['javascript:alert(1)', '', null, 'not a url', 42, 'http://example.com/a'];
+        values.forEach((url, i) => {
+            const row = rows[i];
+            if (row) row.url = url;
+        });
+        const row6 = rows[6];
+        if (row6) row6.address = '';
+        const row7 = rows[7];
+        if (row7) delete row7.address;
+        const byId = new Map(accepted(rows).places.map((p) => [p.id, p]));
+        const urlOf = (i: number) => byId.get(rows[i]?.placeId as string)?.mapsUrl;
+        expect([0, 1, 2, 3, 4].map(urlOf)).toEqual([null, null, null, null, null]);
+        expect(urlOf(5)).toBe('http://example.com/a');
+        expect(byId.get(rows[6]?.placeId as string)?.address).toBeNull();
+        expect(byId.get(rows[7]?.placeId as string)?.address).toBeNull();
+    });
+});

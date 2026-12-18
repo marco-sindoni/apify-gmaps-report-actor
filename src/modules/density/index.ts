@@ -25,7 +25,7 @@ import {
     type Projection,
 } from './grid.js';
 import { findIsolated } from './isolated.js';
-import { zoneLabel } from './labels.js';
+import { disambiguateLabels, zoneLabel } from './labels.js';
 import { DensityParamsSchema, type DensityParams } from './params.js';
 import {
     DENSITY_METRICS,
@@ -130,6 +130,7 @@ export function runDensity(places: readonly Place[], params: DensityParams, ctx:
             ),
         )
         .sort((a, b) => b.cell.cy - a.cell.cy || a.cell.cx - b.cell.cx);
+    disambiguateLabels(built.map((b) => b.zone));
 
     // Ranking (research R4).
     const judgeable = built.filter((b) => b.zone.judgeable);

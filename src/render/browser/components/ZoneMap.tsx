@@ -8,7 +8,6 @@ import { fillText } from '../../texts.js';
 import { asArray, textOf, useReport } from '../context.js';
 import { MapStage, toFrame, useFrame } from './MapStage.js';
 
-
 interface ZoneCell {
     label: string;
     value: number | null;
@@ -32,17 +31,52 @@ function boundsOf(r: Record<string, unknown>): ZoneRow | undefined {
     return b.north > b.south && b.east > b.west ? b : undefined;
 }
 
-/** Equal-interval classes between min and max; one class when every value is the same. */
-export function zoneClasses(values: readonly number[]): { min: number; max: number; count: number } | undefined {
+export interface ZoneClasses {
+    min: number;
+    max: number;
+    count: number;
+    /** Whole values per class (e.g. counts): classes "0", "1" or "0 – 1", "2 – 3", never overlapping. */
+    wholeStep?: number;
+}
+
+/**
+ * Classes between min and max: whole-number bins when every value is a whole number (counts), equal intervals
+ * otherwise, one class when every value is the same.
+ */
+export function zoneClasses(values: readonly number[]): ZoneClasses | undefined {
     if (values.length === 0) return undefined;
     const min = Math.min(...values);
     const max = Math.max(...values);
-    return { min, max, count: min === max ? 1 : ZONE_COLORS.length };
+    if (min === max) return { min, max, count: 1 };
+    if (values.every(Number.isInteger)) {
+        const wholeStep = Math.ceil((max - min + 1) / ZONE_COLORS.length);
+        return { min, max, count: Math.ceil((max - min + 1) / wholeStep), wholeStep };
+    }
+    return { min, max, count: ZONE_COLORS.length };
 }
 
-export function classOf(v: number, c: { min: number; max: number; count: number }): number {
-    if (c.count === 1) return ZONE_COLORS.length - 1;
+/** Class index of a value, 0 = lowest. */
+export function classOf(v: number, c: ZoneClasses): number {
+    if (c.count === 1) return 0;
+    if (c.wholeStep) return Math.min(c.count - 1, Math.floor((Math.round(v) - c.min) / c.wholeStep));
     return Math.min(c.count - 1, Math.floor(((v - c.min) / (c.max - c.min)) * c.count));
+}
+
+/** Legend bounds of a class: [from, to], equal when the class holds one value. */
+export function classRange(k: number, c: ZoneClasses): [number, number] {
+    if (c.count === 1) return [c.min, c.min];
+    if (c.wholeStep) {
+        const from = c.min + k * c.wholeStep;
+        return [from, Math.min(c.max, from + c.wholeStep - 1)];
+    }
+    const step = (c.max - c.min) / c.count;
+    return [c.min + step * k, c.min + step * (k + 1)];
+}
+
+/** Color of a class, spread over the whole scale when there are fewer classes than colors. */
+export function classColor(k: number, c: ZoneClasses): string {
+    const last = ZONE_COLORS.length - 1;
+    return ZONE_COLORS[c.count === 1 ? last : Math.round((k * last) / (c.count - 1))]!;
 }
 
 export function ZoneMap({
@@ -98,13 +132,8 @@ export function ZoneMap({
 
     const legend = classes
         ? Array.from({ length: classes.count }, (_, k) => {
-              const step = (classes.max - classes.min) / classes.count;
-              const from = classes.min + step * k;
-              const to = classes.count === 1 ? classes.max : classes.min + step * (k + 1);
-              return {
-                  color: ZONE_COLORS[classes.count === 1 ? ZONE_COLORS.length - 1 : k]!,
-                  text: classes.count === 1 ? fmt(from) : `${fmt(from)} – ${fmt(to)}`,
-              };
+              const [from, to] = classRange(k, classes);
+              return { color: classColor(k, classes), text: from === to ? fmt(from) : `${fmt(from)} – ${fmt(to)}` };
           })
         : [];
 
@@ -131,9 +160,7 @@ export function ZoneMap({
                             fill={
                                 c.value === null || !classes
                                     ? `url(#${patternId})`
-                                    : ZONE_COLORS[
-                                          classes.count === 1 ? ZONE_COLORS.length - 1 : classOf(c.value, classes)
-                                      ]
+                                    : classColor(classOf(c.value, classes), classes)
                             }
                             onClick={() => {
                                 if (!dragging()) setSelected(c);

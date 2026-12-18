@@ -20,3 +20,10 @@ export function zoneLabel(places: readonly Place[], ref: string): string {
     ].filter((p): p is string => p !== undefined);
     return parts.length > 0 ? parts.join(' · ') : ref;
 }
+
+/** Labels shared by several zones get their grid reference, e.g. "20124 +1 (C3)", so every row is told apart. */
+export function disambiguateLabels<T extends { ref: string; label: string }>(zones: T[]): void {
+    const counts = new Map<string, number>();
+    for (const z of zones) counts.set(z.label, (counts.get(z.label) ?? 0) + 1);
+    for (const z of zones) if ((counts.get(z.label) ?? 0) > 1 && z.label !== z.ref) z.label = `${z.label} (${z.ref})`;
+}

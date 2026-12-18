@@ -16,9 +16,9 @@ w = Query("get_report_data", {key: "density.zones"}, [])
 rankCard = Card([CardHeader("Zone poco servite"), ZoneMap(z, "score", "Punteggio delle zone")])
 zoneCard = Card([CardHeader("Tutte le zone"), ZoneMap(w, "score")])`;
 
-async function zoneReport(data: AcceptedResult, width?: number) {
+async function zoneReport(data: AcceptedResult, width?: number, layout = ZONE_LAYOUT) {
     const composition = await composeWith(data, {
-        layout: ZONE_LAYOUT,
+        layout,
         question: 'dove aprire una farmacia',
         runs: [{ module: 'density', params: { categories: ['Farmacia'] } }],
     });
@@ -110,6 +110,27 @@ describe('ZoneMap in the browser (spec 007, SC-006)', () => {
             expect(await r.page.locator('#report img, #report script').count()).toBe(0);
             const titles = await r.page.locator('rect.r-zone title').allTextContents();
             expect(titles.some((t) => t.includes(HOSTILE.img) && t.includes(HOSTILE.script))).toBe(true);
+        } finally {
+            await r.close();
+        }
+    });
+
+    it('gives whole-number values one legend entry each (no overlapping "2 – 2")', async () => {
+        const layout = `root = Stack([card])
+w = Query("get_report_data", {key: "density.zones"}, [])
+card = Card([CardHeader("Farmacie per zona"), ZoneMap(w, "offer")])`;
+        const { composition, r } = await zoneReport(milano(), undefined, layout);
+        try {
+            const offers = (composition.store.get('density.zones') as { offer: number }[]).map((z) => z.offer);
+            const max = Math.max(...offers);
+            expect(Math.min(...offers)).toBe(0);
+            const step = Math.ceil((max + 1) / ZONE_COLORS.length);
+            const expected = Array.from({ length: Math.ceil((max + 1) / step) }, (_, k) => {
+                const to = Math.min(max, k * step + step - 1);
+                return k * step === to ? String(to) : `${k * step} – ${to}`;
+            });
+            const items = await r.page.locator('.r-zone-legend-item').allInnerTexts();
+            expect(items.map((t) => t.trim())).toEqual(expected);
         } finally {
             await r.close();
         }

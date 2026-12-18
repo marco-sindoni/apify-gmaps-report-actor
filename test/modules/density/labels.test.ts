@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { runDensity } from '../../../src/modules/density/index.js';
-import { zoneLabel } from '../../../src/modules/density/labels.js';
+import { disambiguateLabels, zoneLabel } from '../../../src/modules/density/labels.js';
 import type { Zone } from '../../../src/modules/density/schema.js';
 import { makePlace, milano, newYork } from '../helpers.js';
 import { densityParams } from './helpers.js';
@@ -26,6 +26,19 @@ describe('zone names (research R6)', () => {
         const zonesOf = (r: ReturnType<typeof milano>) =>
             runDensity(r.places, densityParams(), { profile: r.quality.profile }).tables.zones as Zone[];
         expect(zonesOf(milano()).map((z) => z.label)).toContain('20124');
-        expect(zonesOf(newYork()).map((z) => z.label)).toContain('10309 · Charleston');
+        expect(zonesOf(newYork()).map((z) => z.label)).toContainEqual(
+            expect.stringMatching(/^10309 · Charleston( \([A-Z]+\d+\))?$/),
+        );
+    });
+
+    it('adds the grid reference to labels shared by several zones', () => {
+        const zones = [
+            { ref: 'A1', label: '20124 +1' },
+            { ref: 'B1', label: '20124 +1' },
+            { ref: 'C1', label: '20121' },
+            { ref: 'D1', label: 'D1' },
+        ];
+        disambiguateLabels(zones);
+        expect(zones.map((z) => z.label)).toEqual(['20124 +1 (A1)', '20124 +1 (B1)', '20121', 'D1']);
     });
 });

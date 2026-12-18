@@ -1,7 +1,7 @@
 /**
  * Preview pages of the report (quickstart.md §2), with the LLM simulated: no network, no cost.
  *
- *   npx tsx scripts/render-preview.ts                    # four previews in out/, neutral map background
+ *   npx tsx scripts/render-preview.ts                    # six previews in out/, neutral map background
  *   npx tsx scripts/render-preview.ts --real-tiles milano  # one Milan preview with real Geoapify tiles
  *
  * `--real-tiles` reads REPORT_MAP_TILES, GEOAPIFY_API_KEY, REPORT_MAP_USAGE_TOKEN and REPORT_MAP_DAILY_CREDITS,
@@ -26,6 +26,23 @@ function write(name: string, html: string, bytes: number, extra = ''): void {
     writeFileSync(`${out}${name}`, html);
     console.log(`out/${name}: ${(bytes / 1024).toFixed(0)} KB${extra}`);
 }
+
+/** Zone question (spec 007): density ranking, all zones and possible gaps. */
+const ZONE_LAYOUT_IT = `root = Stack([head, rankCard, zoneCard, gapCard])
+head = CardHeader("Dove aprire una farmacia")
+z = Query("get_report_data", {key: "density.ranking"}, [])
+w = Query("get_report_data", {key: "density.zones"}, [])
+g = Query("get_report_data", {key: "density.gaps"}, [])
+rankCard = Card([CardHeader("Zone poco servite"), ZoneMap(z, "score", "Punteggio: più alto = meno servita"), Table([Col("Zona", z.label), Col("Punteggio", z.score), Col("Farmacie", z.offer), Col("Recensioni per locale", z.reviewsPerPlace)])])
+zoneCard = Card([CardHeader("Farmacie per zona"), ZoneMap(w, "offer")])
+gapCard = Card([CardHeader("Possibili vuoti"), Table([Col("Zona", g.ref), Col("Vicini popolati", g.populatedNeighbors)])])`;
+
+const ZONE_LAYOUT_EN = `root = Stack([head, rankCard, zoneCard])
+head = CardHeader("Where to open a steak house")
+z = Query("get_report_data", {key: "density.ranking"}, [])
+w = Query("get_report_data", {key: "density.zones"}, [])
+rankCard = Card([CardHeader("Underserved zones"), ZoneMap(z, "score", "Higher score = less served"), Table([Col("Zone", z.label), Col("Score", z.score), Col("Steak houses", z.offer), Col("Reviews per place", z.reviewsPerPlace)])])
+zoneCard = Card([CardHeader("Steak houses per zone"), ZoneMap(w, "offer")])`;
 
 const args = process.argv.slice(2);
 const realTiles = args.indexOf('--real-tiles');
@@ -65,6 +82,25 @@ if (realTiles >= 0) {
         ],
         ['preview-newyork-en.html', await composeWith(ny, { layout: SIMPLE_LAYOUT_EN }), nyMeta],
         ['preview-newyork-fallback.html', await composeWith(ny), nyMeta],
+        [
+            'preview-milano-zone-it.html',
+            await composeWith(mi, {
+                layout: ZONE_LAYOUT_IT,
+                question: 'dove aprire una farmacia',
+                runs: [{ module: 'density', params: { categories: ['Farmacia'] } }],
+            }),
+            metaFor(mi),
+        ],
+        [
+            'preview-newyork-zone-en.html',
+            await composeWith(ny, {
+                layout: ZONE_LAYOUT_EN,
+                question: 'where to open a steak house',
+                language: 'en',
+                runs: [{ module: 'density', params: { categories: ['Steak house'] } }],
+            }),
+            nyMeta,
+        ],
         ['preview-hostile.html', await composeWith(hostile, { layout: HOSTILE_LAYOUT }), metaFor(hostile)],
     ];
     for (const [name, composition, meta] of previews) {

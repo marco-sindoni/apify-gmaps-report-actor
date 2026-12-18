@@ -1,7 +1,10 @@
 import { describe, expect, it, vi } from 'vitest';
 import { createOpenRouterClient } from '../../src/compose/llm/openrouter.js';
 import { FALLBACK_MODEL, PRIMARY_MODEL } from '../../src/compose/llm/pricing.js';
-import { SELECTION_JSON_SCHEMA } from '../../src/compose/select/schema.js';
+import { selectionJsonSchema } from '../../src/compose/select/schema.js';
+import { leadsModule } from '../../src/modules/index.js';
+
+const SELECTION_JSON_SCHEMA = selectionJsonSchema([leadsModule.paramsSchema]);
 import type { LlmRequest } from '../../src/compose/llm/types.js';
 
 const request: LlmRequest = {
@@ -48,6 +51,7 @@ describe('OpenRouter client (research R2)', () => {
             models: [PRIMARY_MODEL, FALLBACK_MODEL],
             messages: request.messages,
             max_tokens: 800,
+            reasoning: { enabled: false },
             usage: { include: true },
         });
     });

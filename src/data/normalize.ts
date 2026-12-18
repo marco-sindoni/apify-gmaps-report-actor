@@ -29,6 +29,18 @@ export interface NormalizeResult {
 
 const nonEmpty = (s: string | null | undefined): string | null => (typeof s === 'string' && s !== '' ? s : null);
 
+/** Keeps a link only when it is an absolute http/https URL (spec 006, places.json). */
+function httpUrl(s: string | null | undefined): string | null {
+    const value = nonEmpty(s);
+    if (value === null) return null;
+    try {
+        const { protocol } = new URL(value);
+        return protocol === 'http:' || protocol === 'https:' ? value : null;
+    } catch {
+        return null;
+    }
+}
+
 interface PlaceWithDiagnostics {
     place: Place;
     unknownTexts: string[];
@@ -80,6 +92,8 @@ function toPlace(row: RawPlace, datasetLanguage: Language): PlaceWithDiagnostics
         serviceHours,
         attributes,
         hasReviewTexts: (row.reviews ?? []).some((r) => typeof r.text === 'string' && r.text.trim() !== ''),
+        address: nonEmpty(row.address),
+        mapsUrl: httpUrl(row.url),
     };
     return { place, unknownTexts, hasUnknownDay, hasRepeatedDay };
 }

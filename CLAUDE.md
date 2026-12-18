@@ -23,11 +23,13 @@ Approval gates: Marco reviews and explicitly approves each artifact before the n
 - `npm run test:browser` — report pages in headless Chromium (Playwright 1.63, pinned to the preinstalled browser); part of `npm run check`
 - `npm run build:app` — bundle the report page into `dist/report-app.{js,css}` (also run by `npm run build` and by the tests' global setup)
 - `npx tsx scripts/render-preview.ts` — four preview reports in `out/`, fake LLM, no network; `--real-tiles milano` downloads real map tiles (free plan credits, only with Marco's ok)
-- `npx tsx scripts/compose-eval.ts --confirm-paid-run` — real-LLM evaluation of the composition; paid, run only with Marco's ok
+- `npx tsx scripts/compose-eval.ts --confirm-paid-run` — real-LLM evaluation of the composition outside Apify (the Apify LLM proxy only answers inside runs); paid, run only with Marco's ok
+- `NODE_USE_ENV_PROXY=1 npx tsx scripts/real-runs.ts --confirm-paid-run` — builds the private actor, runs the 12 real-LLM questions and one search on the platform, writes `docs/run-reali.md`; paid, needs `api.apify.com` reachable, run only with Marco's ok
 
 ## Layout
 
-- `src/main.ts` — actor entry; `src/pipeline.ts` runs stages 1–7 with injected gateway, LLM, map and logger (input → acquire → validate → normalize → analyze → compose → render; output and charge come with spec 006)
+- `src/main.ts` — actor entry; `src/pipeline.ts`: `runPipeline` runs stages 1–7 (input → spending limit → acquire → validate → normalize → analyze → compose → render), `runActor` adds stage 8 (output and charge), all with injected gateway, LLM, map, store, charger and logger
+- `src/output/` — run output (spec 006): `report.html` and `places.json` in the key-value store, one summary item in the dataset (`summary.ts`, schema v1), events `report` and `place-analyzed` charged only after the three are saved (`charge.ts`), spending-limit check before acquisition (`budget.ts`)
 - `src/render/` — report rendering (spec 005): program preparation and placeholders in Node (`program.ts`, `format.ts`), document assembly and CSP (`document.ts`), page code bundled from `src/render/browser/` (React + OpenUI renderer + our components), map background (`map/`: Geoapify tiles, switch, daily credit counter)
 - `src/compose/` — LLM composition (spec 004): module choice (`select/`), OpenUI layout and its validation (`layout/`), OpenRouter client (`llm/`), call budget
 - `src/input.ts` — actor input schema (mirrors `.actor/input_schema.json`)

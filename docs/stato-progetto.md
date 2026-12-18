@@ -2,7 +2,7 @@
 
 Documento di passaggio: chi riprende il lavoro (anche una nuova sessione di Claude) parte da qui, dopo `CLAUDE.md`.
 
-Ultimo aggiornamento: 2026-12-15
+Ultimo aggiornamento: 2026-12-18
 
 ## Il prodotto
 
@@ -26,6 +26,7 @@ Actor Apify "Google Maps Market Report": dai dati del Google Maps Scraper (compa
 - Catalogo dei moduli (spec 003): moduli con impostazioni e risultati in Zod, descrizione per l'LLM senza dati estratti, risultati sotto chiavi stabili (`leads.all`, `leads.metrics.<nome>`). Modulo `leads`: punteggio 0–100, metà domanda (recensioni in scala logaritmica) e metà lacune (sito, scheda, voto basso, orari, telefono), catene −15; pesi in `src/modules/leads/config.ts`.
 - Rendering (spec 005): `renderReport` produce un HTML autosufficiente (bundle esbuild con React e il renderer di OpenUI, dati e programma incorporati, CSP senza rete). Numeri formattati nel codice con `Intl` secondo la lingua del report; testi fissi in italiano o inglese. Se l'impaginazione dell'LLM non si visualizza, impaginazione di riserva con nota.
 - Mappa: tessere Geoapify (stile `positron`, dati OSM) scaricate durante la run e incorporate, al massimo 24 tessere (6 crediti). Spenta per impostazione. Variabili d'ambiente dell'actor: `REPORT_MAP_TILES=on|off`, `GEOAPIFY_API_KEY`, `REPORT_MAP_USAGE_TOKEN` (token Apify del gestore per il contatore), `REPORT_MAP_DAILY_CREDITS` (tetto giornaliero, 2.500). Contatore nello store `gmaps-report-usage`, prenotazione prima del download; se il contatore non risponde o il tetto è raggiunto, sfondo neutro.
+- Output (spec 006): `report.html` e `places.json` nello store della run, riepilogo v1 (inglese, solo dati) come unico elemento del dataset, link firmati se gli storage sono privati. Eventi `report` + `place-analyzed`, addebitati solo dopo il salvataggio dei tre output; con nessun modulo eseguito solo `report`. Il limite di spesa dell'utente riduce `maxPlaces` o ferma la run prima dell'acquisizione. Nei prezzi (010) non vanno gli eventi automatici `apify-actor-start` e `apify-default-dataset-item`.
 - Moduli MVP: `leads`, `density`, `hours`, più il modulo generico. L'analisi della concorrenza sulle recensioni non è prioritaria: la offre già lo scraper di compass.
 
 ## Specifiche
@@ -37,7 +38,7 @@ Actor Apify "Google Maps Market Report": dai dati del Google Maps Scraper (compa
 | 003 | Catalogo moduli + modulo `leads` | Fatta, su `main` (PR 4) |
 | 004 | Composizione con LLM | Fatta, su `main` (PR 5) |
 | 005 | Rendering del report | Fatta, su main (PR 6) |
-| 006 | Output e pipeline completa | Da fare |
+| 006 | Output e pipeline completa | Fatta, PR in revisione (run reali in `docs/run-reali.md`) |
 | 007 | Modulo `density` | Da fare |
 | 008 | Modulo `hours` | Da fare |
 | 009 | Modulo generico | Da fare |
@@ -47,10 +48,9 @@ Dopo il lancio: 011 registrazione domande, 012 modulo `quality`, 013 esportazion
 
 ## In sospeso
 
-- Prova reale della composizione (SC-005): `npx tsx scripts/compose-eval.ts --confirm-paid-run`, a pagamento, solo con l'ok di Marco, al più tardi nella 006. Marco va avvisato a ogni merge di PR finché non è fatta.
-  - 2026-12-18, tentativo dal cloud (ambiente "Apify", con `APIFY_TOKEN` ad accesso completo): non riuscito, costo zero. Il proxy OpenRouter di Apify risponde `HTTP 403 access_denied` ("This request is not permitted in your current context") a ogni chiamata, anche a `GET /models`: accetta solo chiamate da dentro una run sulla piattaforma Apify (secondo i listing di terzi dello Store; la documentazione ufficiale non è stata verificata). Nel cloud serve anche `NODE_USE_ENV_PROXY=1`, perché il `fetch` di Node non usa da solo il proxy di rete.
-  - Decisione di Marco (2026-12-18): la prova si fa nella 006, alla prima run reale su Apify.
-- **Calcolo del prezzo di vendita** (richiesta di Marco, 2026-12-13): stabilire a quanto vendere il servizio partendo dai costi reali misurati di scraper, LLM e calcolo. Dati già raccolti: scraper 0,50 $ per 100 attività (prova della 002); LLM ≈ 0,0014 $ per report tipico e ≈ 0,0055 $ nel caso peggiore, ×10 per gli account Free (stima in `specs/004-llm-composition/research.md`, R3). Da completare con i costi di calcolo misurati e da fissare nella 010 (requisiti M1–M3).
+- Prova reale della composizione (SC-005 della 004): **fatta** il 2026-12-18 con le prime run reali su Apify (spec 006): 12/12 scelte attese, 12/12 impaginazioni senza riserva, 0,0017 $ di LLM per report. Ha fatto emergere tre problemi corretti nella 006 (permessi sul dataset dell'utente, ragionamento del modello, impostazioni dei moduli nell'uscita strutturata). Dettagli in `docs/run-reali.md`. Dal cloud il proxy OpenRouter di Apify risponde solo da dentro una run; le run si lanciano con `scripts/real-runs.ts` (ambiente cloud con `api.apify.com` permesso).
+- Scheda Output della console (T5): verificata a mano da Marco il 2026-12-18 su run reali; il link pubblico firmato funziona.
+- **Calcolo del prezzo di vendita** (richiesta di Marco, 2026-12-13): stabilire a quanto vendere il servizio partendo dai costi reali misurati di scraper, LLM e calcolo. Costi misurati (2026-12-18, `docs/run-reali.md`): per un report da 100 attività calcolo ≈ 0,0004 $ e LLM ≈ 0,0017 $; scraper ≈ 0,38 $ per 100 attività (0,076 $ per 20; 0,50 $ nella prova della 002). Prezzi da fissare nella 010 (requisiti M1–M3).
 - Dati reali in inglese (fixture `test/fixtures/new-york-restaurants.json`, su `main` con la PR 2): nessun testo delle recensioni (il modulo sui temi delle recensioni non è eseguibile), lo stato compare sia come "New York" sia come "NY", il campo città contiene il quartiere o il distretto. Da tenere presente per la 007 (`density`).
 - **Mappa Geoapify**: prima di accenderla in produzione, chiedere a Geoapify conferma che le tessere incorporate in file consegnati ai clienti siano permesse dal piano gratuito; creare l'account (gratuito, senza metodo di pagamento) e provare `npx tsx scripts/render-preview.ts --real-tiles milano` (gratis, 6 crediti) con l'ok di Marco.
 - Il lavoro si fa nell'ambiente cloud (richiesta di Marco, 2026-12-14); le PR si aprono da lì con `gh api`.

@@ -46,7 +46,11 @@ async function composeLayout(
     store: ResultStore,
     catalog: Catalog,
     budget: CallBudget,
+    logger: CallLogger,
 ): Promise<LayoutOutcome> {
+    // Error codes only (closed list): never the generated program (spec 006, first real runs).
+    const logRejected = (attempt: 1 | 2, errors: readonly LayoutError[]) =>
+        logger.info('Layout rejected', { attempt, errors: [...new Set(errors.map((e) => e.code))] });
     const fallback = (notes: UserNote[]): LayoutOutcome => {
         const program = buildFallbackLayout(runs, store, catalog);
         const checked = validateLayout(program, store, catalog);
@@ -74,6 +78,7 @@ async function composeLayout(
         budget.accept(first.index);
         return { layout: toLayout(firstCheck), origin: 'llm', notes: [] };
     }
+    logRejected(1, firstCheck.errors);
 
     const second = await budget.call({
         ...spec,
@@ -86,6 +91,7 @@ async function composeLayout(
         budget.accept(second.index);
         return { layout: toLayout(secondCheck), origin: 'llm-corrected', notes: [] };
     }
+    logRejected(2, secondCheck.errors);
     return fallback([note('layout-fallback')]);
 }
 
@@ -109,7 +115,7 @@ export async function compose(input: ComposeInput): Promise<Composition> {
 
     let layout: LayoutOutcome | undefined;
     if (plan.origin !== 'none') {
-        layout = await composeLayout(question, plan.language, plan.runs, plan.store, catalog, budget);
+        layout = await composeLayout(question, plan.language, plan.runs, plan.store, catalog, budget, logger);
     }
 
     const composition: Composition = {

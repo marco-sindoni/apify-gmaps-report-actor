@@ -53,6 +53,10 @@ export const PlaceSchema = z.object({
     serviceHours: z.record(z.string(), WeekHoursSchema),
     attributes: z.record(z.string(), z.record(z.string(), z.boolean())),
     hasReviewTexts: z.boolean(),
+    /** Scraped address, only for places.json (spec 006). */
+    address: z.string().nullable(),
+    /** Google Maps link of the place, http/https only (spec 006). */
+    mapsUrl: z.string().nullable(),
 });
 export type Place = z.infer<typeof PlaceSchema>;
 

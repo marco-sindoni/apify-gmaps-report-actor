@@ -46,6 +46,8 @@ export const RawPlaceSchema = z.object({
     additionalInfo: optional(z.record(z.string(), z.array(z.record(z.string(), z.boolean())))),
     reviews: optional(z.array(z.object({ text: z.string().nullish() }).catch({ text: null }))),
     language: optional(z.string()),
+    address: optional(z.string()),
+    url: optional(z.string()),
 });
 
 export type RawPlace = z.infer<typeof RawPlaceSchema>;

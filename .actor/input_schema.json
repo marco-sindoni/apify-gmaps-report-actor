@@ -34,8 +34,9 @@
     "datasetId": {
       "title": "Existing dataset ID",
       "type": "string",
+      "resourceType": "dataset",
+      "resourcePermissions": ["READ"],
       "description": "Optional: ID (or \"username~dataset-name\") of a dataset already produced by Google Maps Scraper. When set, no new scraping is done and search terms are ignored.",
-      "editor": "textfield",
       "sectionCaption": "Use existing data"
     }
   },

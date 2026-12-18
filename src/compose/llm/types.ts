@@ -19,8 +19,19 @@ export interface LlmRequest {
 export type LlmErrorKind = 'network' | 'http' | 'timeout' | 'empty' | 'credit';
 
 export type LlmResult =
-    | { ok: true; content: string; model: string; inputTokens: number; outputTokens: number; cost?: number }
-    | { ok: false; errorKind: LlmErrorKind; message: string };
+    | {
+          ok: true;
+          content: string;
+          model: string;
+          inputTokens: number;
+          outputTokens: number;
+          cost?: number;
+          /** Why the model stopped (e.g. `stop`, `length`), when the provider says (spec 006, real runs). */
+          finishReason?: string;
+          /** Output tokens spent on reasoning, when the provider says. */
+          reasoningTokens?: number;
+      }
+    | { ok: false; errorKind: LlmErrorKind; message: string; finishReason?: string; reasoningTokens?: number };
 
 /** The only way the composer reaches an LLM: injected, so tests use a fake (FR-026). */
 export interface LlmClient {

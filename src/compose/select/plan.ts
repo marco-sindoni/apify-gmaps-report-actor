@@ -9,7 +9,7 @@ import { note } from '../notes.js';
 import type { ExecutedRun, PlannedRun, SelectionOrigin, UserNote } from '../types.js';
 import { checkSelection, type CheckedSelection, type SelectionError } from './check.js';
 import { selectMessages } from './prompt.js';
-import { SELECTION_JSON_SCHEMA } from './schema.js';
+import { selectionJsonSchema } from './schema.js';
 
 export interface PlanInput {
     question?: string;
@@ -86,7 +86,7 @@ async function chooseRuns(
         step: 'select' as const,
         inputCap: COMPOSE_CONFIG.SELECT_INPUT_CAP,
         maxOutputTokens: COMPOSE_CONFIG.SELECT_MAX_OUTPUT,
-        jsonSchema: SELECTION_JSON_SCHEMA,
+        jsonSchema: selectionJsonSchema(catalog.moduleIds().map((id) => catalog.declaration(id).paramsSchema)),
     };
     const first = await budget.call({ ...callSpec, attempt: 1, candidates });
     if (first.kind === 'too-large') return fallback([note('input-too-large')]);

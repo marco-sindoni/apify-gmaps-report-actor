@@ -4,7 +4,8 @@ import { COMPOSE_CONFIG, DATA_TOOL } from '../config.js';
 import { getParser } from '../openui/parser.js';
 import { isTextArrayProp, isTextProp } from '../openui/text-props.js';
 import type { LayoutError, LayoutValidation } from '../types.js';
-import { availableFields } from './fields.js';
+import { ZONE_BOUNDS_COLUMNS } from '../../modules/types.js';
+import { availableFields, columnFormat } from './fields.js';
 import { DIGIT, extractPlaceholders, stripPlaceholders } from './placeholders.js';
 
 interface AstNode {
@@ -194,6 +195,41 @@ export function validateLayout(
         );
     };
 
+    // ZoneMap needs a whole table with bounds and a numeric column of it as value (spec 007).
+    const hasBounds = (fields: readonly string[]) => ZONE_BOUNDS_COLUMNS.every((c) => fields.includes(c));
+    const checkZoneMap = (element: ElementNode, statementId?: string) => {
+        const rows = element.props.rows;
+        const ref = isAst(rows) && rows.k === 'RuntimeRef' && rows.refType === 'query' ? String(rows.n) : undefined;
+        const key = ref ? queryKeys.get(ref) : undefined;
+        if (ref && !key) return; // unknown key: already reported
+        const fields = key ? availableFields(key, store, catalog) : undefined;
+        if (!key || fields?.kind !== 'table' || !hasBounds(fields.fields)) {
+            const tables = available.filter((k) => {
+                const f = availableFields(k, store, catalog);
+                return f?.kind === 'table' && hasBounds(f.fields);
+            });
+            push(
+                'invalid-map',
+                `ZoneMap needs a whole table Query with south, west, north and east columns, e.g. ZoneMap(q, "score") with q reading one of: ${listKeys(tables)}.`,
+                statementId,
+            );
+            return;
+        }
+        const value = element.props.value;
+        const numericValues = fields.fields.filter(
+            (f) =>
+                columnFormat(key, f, store, catalog) !== undefined &&
+                columnFormat(key, f, store, catalog) !== 'coordinate',
+        );
+        if (typeof value !== 'string' || !numericValues.includes(value)) {
+            push(
+                'invalid-map',
+                `ZoneMap value${typeof value === 'string' ? ` "${value}"` : ''} is not a numeric column of ${key}: use one of: ${listKeys(numericValues)}.`,
+                statementId,
+            );
+        }
+    };
+
     // Expressions: only literals, components and Query data references (member access on a Query result).
     const checkAst = (node: AstNode, where: string, textMode: boolean, statementId?: string): void => {
         switch (node.k) {
@@ -279,6 +315,7 @@ export function validateLayout(
     const visitElement = (element: ElementNode, parentStatement?: string): void => {
         const statementId = element.statementId ?? parentStatement;
         if (element.typeName === 'PlaceMap') checkMap(element, statementId);
+        if (element.typeName === 'ZoneMap') checkZoneMap(element, statementId);
         for (const [prop, value] of Object.entries(element.props))
             visitValue(value, element.typeName, prop, statementId);
     };

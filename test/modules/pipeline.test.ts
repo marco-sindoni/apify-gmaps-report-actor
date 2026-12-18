@@ -17,9 +17,10 @@ function tsFiles(dir: string): string[] {
 describe('pipeline: validated data → default modules (FR-023)', () => {
     const ny = newYork();
 
-    it('runs leads with defaults on New York and summarizes it', () => {
+    it('runs leads and density with defaults on New York and summarizes them', () => {
         const { store, summary } = runDefaultModules(createCatalog(), ny.places, ny.quality);
-        expect(summary).toHaveLength(1);
+        expect(summary.map((s) => s.module)).toEqual(['leads', 'density']);
+        expect(store.has('density.ranking')).toBe(true);
         expect(summary[0]).toEqual(expect.objectContaining({ runId: 'leads', module: 'leads' }));
         expect(summary[0]?.metrics.leadCount).toBe(24);
         expect(store.has('leads.all')).toBe(true);
@@ -27,7 +28,7 @@ describe('pipeline: validated data → default modules (FR-023)', () => {
 
     it('skips modules that spec 001 marked unavailable', () => {
         const { summary } = runDefaultModules(createCatalog(), ny.places, qualityFor(ny.quality.profile, false));
-        expect(summary).toEqual([]);
+        expect(summary.map((s) => s.module)).toEqual(['density']);
     });
 
     it('never charges: no charging call anywhere in src/modules', () => {

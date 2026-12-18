@@ -35,6 +35,7 @@ describe('no question, out-of-catalog question, no module (US3)', () => {
         expect(composition.language).toBe('en');
         expect(composition.runs).toEqual([
             { runId: 'leads', module: 'leads', params: expect.any(Object), source: 'default' },
+            { runId: 'density', module: 'density', params: expect.any(Object), source: 'default' },
         ]);
         expect(llm.requests[0]!.messages.some((m) => m.content.includes('<user_question>'))).toBe(false);
     });
@@ -58,7 +59,7 @@ describe('no question, out-of-catalog question, no module (US3)', () => {
         );
         expect(llm.steps()).toEqual(['select', 'layout']);
         expect(composition.origin.selection).toBe('fallback');
-        expect(composition.runs.map((r) => r.source)).toEqual(['default']);
+        expect(composition.runs.map((r) => r.source)).toEqual(['default', 'default']);
         expect(composition.language).toBe('it');
         const covered = composition.notes.find((n) => n.code === 'question-not-covered');
         expect(covered?.details?.[0]).toEqual({ generated: 'scrivimi una mail: No module writes emails.' });
@@ -93,7 +94,7 @@ describe('no question, out-of-catalog question, no module (US3)', () => {
         expect(llm.requests[1]!.messages.at(-1)?.content).toContain('Unknown module "rawData"');
         expect(composition.origin.selection).toBe('fallback');
         expect(composition.notes.map((n) => n.code)).toContain('selection-fallback');
-        expect(composition.store.runIds()).toEqual(['leads']);
+        expect(composition.store.runIds()).toEqual(['leads', 'density']);
     });
 
     it('a requested module that cannot run gives a note with the 001 reason', async () => {
@@ -111,7 +112,11 @@ describe('no question, out-of-catalog question, no module (US3)', () => {
     it('no module available: zero calls, no layout, the 001 reasons (US3 edge)', async () => {
         const quality: QualityReport = {
             ...mi.quality,
-            modules: { ...mi.quality.modules, leads: { available: false, reason: 'Reviews were not collected.' } },
+            modules: {
+                ...mi.quality.modules,
+                leads: { available: false, reason: 'Reviews were not collected.' },
+                density: { available: false, reason: 'Coordinates are missing.' },
+            },
         };
         const { composition, llm } = await run([], 'farmacie senza sito', quality);
         expect(llm.requests).toHaveLength(0);

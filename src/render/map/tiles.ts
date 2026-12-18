@@ -21,10 +21,17 @@ export type TilePlanResult = { ok: true; plan: TilePlan } | { ok: false; reason:
 
 /** Valid points of the map rows; invalid coordinates are left out (and counted by the page). */
 export function mapPoints(rows: readonly unknown[]): Point[] {
-    return rows
-        .map((r) => (typeof r === 'object' && r !== null ? (r as { lat?: unknown; lng?: unknown }) : {}))
-        .filter(isValidPoint)
-        .map((p) => ({ lat: p.lat, lng: p.lng }));
+    return rows.flatMap((r) => {
+        const o = typeof r === 'object' && r !== null ? (r as Record<string, unknown>) : {};
+        // Zone rows (spec 007): the corners, so the tiles cover every cell.
+        const corners = [
+            { lat: o.south, lng: o.west },
+            { lat: o.north, lng: o.east },
+        ];
+        if (corners.every(isValidPoint)) return corners.map((p) => ({ lat: p.lat as number, lng: p.lng as number }));
+        const p = { lat: o.lat, lng: o.lng };
+        return isValidPoint(p) ? [{ lat: p.lat, lng: p.lng }] : [];
+    });
 }
 
 /** Largest zoom between MAP_MIN_ZOOM and MAP_MAX_ZOOM whose tile grid covers the points with ≤ MAP_MAX_TILES. */

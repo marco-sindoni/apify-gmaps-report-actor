@@ -23,7 +23,7 @@ describe('catalog description (FR-002, FR-004, FR-005)', () => {
     const json = JSON.stringify(description);
 
     it('lists leads as available with params, tables, aggregates and metrics', () => {
-        expect(description.modules.map((m) => m.id)).toEqual(['leads']);
+        expect(description.modules.map((m) => m.id)).toEqual(['leads', 'density']);
         const leads = description.modules[0];
         expect(leads?.available).toBe(true);
         expect(leads?.reason).toBeUndefined();
@@ -61,7 +61,7 @@ describe('catalog description (FR-002, FR-004, FR-005)', () => {
 
 describe('requests (FR-003, FR-006, SC-006)', () => {
     it('refuses an unknown module, naming the modules in the catalog', () => {
-        const refusal = catalog.check({ module: 'density' }, mi.quality, createResultStore());
+        const refusal = catalog.check({ module: 'hours' }, mi.quality, createResultStore());
         expect(refusal).toEqual(expect.objectContaining({ code: 'unknown-module' }));
         expect(refusal?.message).toMatch(/leads/);
     });

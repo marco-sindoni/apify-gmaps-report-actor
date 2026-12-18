@@ -1,5 +1,6 @@
 import type { DatasetProfile, ModuleId, Place, QualityReport } from '../data/types.js';
 import { describeParams, summarizeParams, type ParamDescription } from './describe.js';
+import { densityModule } from './density/index.js';
 import { leadsModule } from './leads/index.js';
 import type { ResultStore } from './store.js';
 import {
@@ -12,8 +13,8 @@ import {
     type RunRequest,
 } from './types.js';
 
-/** Modules of the MVP catalog; density, hours and the generic module register here (specs 007-009). */
-export const MVP_MODULES: readonly RegisteredModule[] = [leadsModule];
+/** Modules of the MVP catalog; hours and the generic module register here (specs 008-009). */
+export const MVP_MODULES: readonly RegisteredModule[] = [leadsModule, densityModule];
 
 export interface ModuleDescription {
     id: ModuleId;

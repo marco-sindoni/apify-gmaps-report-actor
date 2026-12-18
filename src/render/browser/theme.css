@@ -491,6 +491,45 @@ a {
 .r-map-selected {
     font-weight: 600;
 }
+.r-zone {
+    fill-opacity: 0.7;
+    stroke: #fff;
+    stroke-width: 1;
+    vector-effect: non-scaling-stroke;
+    cursor: pointer;
+}
+.r-zone-selected {
+    stroke: var(--r-highlight);
+    stroke-width: 3;
+}
+.r-zone-na-bg {
+    fill: #e2e8f0;
+}
+.r-zone-na-line {
+    stroke: #94a3b8;
+    stroke-width: 1;
+}
+.r-zone-legend {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 4px 12px;
+    width: 100%;
+}
+.r-zone-legend-item {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+}
+.r-zone-swatch {
+    width: 14px;
+    height: 10px;
+    border-radius: 2px;
+    flex: none;
+    border: 1px solid var(--r-border);
+}
+.r-zone-swatch-na {
+    background: repeating-linear-gradient(45deg, #e2e8f0 0 3px, #94a3b8 3px 4px);
+}
 /* Footer */
 .r-footer {
     font-size: 0.85rem;

@@ -53,7 +53,7 @@ describe('OpenUI library (research R6, R7)', () => {
         expect(missing).toEqual([]);
     });
 
-    it('keeps the schema of the spec 004 components; only PlaceMap is added (spec 005, research R6)', () => {
+    it('keeps the schema of the spec 004 components; only PlaceMap (spec 005) and ZoneMap (spec 007) are added', () => {
         const before = JSON.parse(readFileSync(new URL('./fixtures/library-004.json', import.meta.url), 'utf8')) as {
             components: string[];
             schema: { $defs: Record<string, unknown> };
@@ -64,7 +64,14 @@ describe('OpenUI library (research R6, R7)', () => {
             const entries = Object.entries(value).map(([k, v]) => [
                 k,
                 k === 'anyOf' && Array.isArray(v)
-                    ? v.filter((i) => (i as { $ref?: string }).$ref !== '#/$defs/PlaceMap').map(withoutPlaceMap)
+                    ? v
+                          .filter(
+                              (i) =>
+                                  !['#/$defs/PlaceMap', '#/$defs/ZoneMap'].includes(
+                                      String((i as { $ref?: string }).$ref),
+                                  ),
+                          )
+                          .map(withoutPlaceMap)
                     : withoutPlaceMap(v),
             ]);
             return Object.fromEntries(entries);
@@ -72,8 +79,10 @@ describe('OpenUI library (research R6, R7)', () => {
         for (const name of before.components) {
             expect(withoutPlaceMap(defs[name]), name).toEqual(before.schema.$defs[name]);
         }
-        expect([...ALLOWED_COMPONENTS]).toEqual([...before.components, 'PlaceMap']);
+        expect([...ALLOWED_COMPONENTS]).toEqual([...before.components, 'PlaceMap', 'ZoneMap']);
         expect(defs.PlaceMap?.properties?.rows).toEqual({});
+        expect((defs.ZoneMap as { required?: string[] } | undefined)?.required).toEqual(['rows', 'value']);
+        expect(defs.ZoneMap?.properties).not.toHaveProperty('format');
         expect(defs.Col?.properties).not.toHaveProperty('format');
     });
 });

@@ -1,5 +1,6 @@
 import type { Catalog } from '../../modules/catalog.js';
 import type { ResultStore } from '../../modules/store.js';
+import { ZONE_BOUNDS_COLUMNS } from '../../modules/types.js';
 import { DATA_TOOL } from '../config.js';
 import type { ExecutedRun } from '../types.js';
 
@@ -76,9 +77,14 @@ export function buildFallbackLayout(runs: readonly ExecutedRun[], store: ResultS
                 `${card} = Card([CardHeader(${str(humanize(table.name === 'all' ? 'details' : table.name))}), Table([${columns}])])`,
             );
             parts.push(card);
-            // A map for every table with coordinates (spec 005, FR-008).
+            // A zone map for zone tables (spec 007), otherwise a map for every table with coordinates (spec 005).
             const names = table.columns.map((c) => c.name);
-            if (names.includes('lat') && names.includes('lng')) {
+            const zones = ZONE_BOUNDS_COLUMNS.every((c) => names.includes(c));
+            if (zones && table.zoneValue !== undefined) {
+                const mapCard = `${id}Map${String.fromCharCode(65 + k)}`;
+                lines.push(`${mapCard} = Card([CardHeader("Map"), ZoneMap(${q}, ${str(table.zoneValue)})])`);
+                parts.push(mapCard);
+            } else if (!zones && names.includes('lat') && names.includes('lng')) {
                 const mapCard = `${id}Map${String.fromCharCode(65 + k)}`;
                 lines.push(`${mapCard} = Card([CardHeader("Map"), PlaceMap(${q})])`);
                 parts.push(mapCard);

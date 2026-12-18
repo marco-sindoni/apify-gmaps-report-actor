@@ -34,9 +34,14 @@ describe('summary for agents (US2, FR-007–FR-009)', () => {
         expect(summary.placesAnalyzed).toBe(
             p.rowsRead - p.invalid - p.permanentlyClosed - p.temporarilyClosed - p.duplicates - p.overLimit,
         );
-        expect(summary.modules.map((m) => m.module)).toEqual(['leads']);
+        expect(summary.modules.map((m) => m.module)).toEqual(['leads', 'density']);
         expect(summary.limitReduced).toBeNull();
-        expect(summary.keyFindings.map((k) => k.metric)).toEqual(['leadCount', 'noWebsite', 'unclaimed', 'noContact']);
+        expect(summary.keyFindings.filter((k) => k.runId === 'leads').map((k) => k.metric)).toEqual([
+            'leadCount',
+            'noWebsite',
+            'unclaimed',
+            'noContact',
+        ]);
         for (const k of summary.keyFindings) expect(Number.isFinite(k.value)).toBe(true);
         const top = summary.topRows[0];
         expect(top?.table).toBe('all');
@@ -68,7 +73,7 @@ describe('summary for agents (US2, FR-007–FR-009)', () => {
         if (rendered.status !== 'rendered') throw new Error('not rendered');
         const summary = output.items[0] as RunSummary;
         for (const k of summary.keyFindings) {
-            expect(k.value).toBe(rendered.composition.store.get(`leads.metrics.${k.metric}`));
+            expect(k.value).toBe(rendered.composition.store.get(`${k.runId}.metrics.${k.metric}`));
         }
         const leads = rendered.composition.store.get('leads.all') as { name: string; score: number }[];
         expect(summary.topRows[0]?.rows.map((r) => r.name)).toEqual(leads.slice(0, 5).map((l) => l.name));

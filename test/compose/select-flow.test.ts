@@ -95,6 +95,7 @@ describe('select step (US1)', () => {
         expect(result.origin).toBe('fallback');
         expect(result.runs).toEqual([
             { runId: 'leads', module: 'leads', params: expect.any(Object), source: 'default' },
+            { runId: 'density', module: 'density', params: expect.any(Object), source: 'default' },
         ]);
         expect(result.notes.map((n) => n.code)).toEqual(['selection-fallback', 'category-not-found']);
         expect(result.notes[1]?.details).toEqual([{ generated: 'Palestra' }]);

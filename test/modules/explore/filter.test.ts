@@ -48,12 +48,12 @@ describe('filters (US2, FR-001, research R2)', () => {
         expect(ids(run(all, { excludeCategories: ['FARMACIA'] }).matched)).toEqual(['pizza', 'sushi']);
     });
 
-    it('ratingAtLeast is inclusive, ratingBelow exclusive; same for reviews', () => {
-        expect(ids(run(all, { ratingAtLeast: 4.2 }).matched)).toEqual(['pizza', 'sushi']);
-        expect(ids(run(all, { ratingBelow: 4.2 }).matched)).toEqual(['pharmacy']);
-        expect(ids(run(all, { reviewsAtLeast: 50 }).matched)).toEqual(['pizza', 'pharmacy']);
-        expect(ids(run(all, { reviewsBelow: 50 }).matched)).toEqual(['sushi']);
-        expect(ids(run(all, { reviewsAtLeast: 10, reviewsBelow: 1200 }).matched)).toEqual(['pharmacy']);
+    it('rating.atLeast is inclusive, rating.below exclusive; same for reviews', () => {
+        expect(ids(run(all, { rating: { atLeast: 4.2 } }).matched)).toEqual(['pizza', 'sushi']);
+        expect(ids(run(all, { rating: { below: 4.2 } }).matched)).toEqual(['pharmacy']);
+        expect(ids(run(all, { reviews: { atLeast: 50 } }).matched)).toEqual(['pizza', 'pharmacy']);
+        expect(ids(run(all, { reviews: { below: 50 } }).matched)).toEqual(['sushi']);
+        expect(ids(run(all, { reviews: { atLeast: 10, below: 1200 } }).matched)).toEqual(['pharmacy']);
     });
 
     it('has and lacks website, phone, hours, claimed (blank phone counts as absent)', () => {
@@ -75,7 +75,7 @@ describe('filters (US2, FR-001, research R2)', () => {
     });
 
     it('combines every filter with "and"', () => {
-        expect(ids(run(all, { has: ['website'], ratingAtLeast: 4.3 }).matched)).toEqual(['sushi']);
+        expect(ids(run(all, { has: ['website'], rating: { atLeast: 4.3 } }).matched)).toEqual(['sushi']);
         expect(run(all, { categories: ['Farmacia'], has: ['website'] }).matched).toEqual([]);
     });
 });
@@ -86,7 +86,11 @@ describe('missing values (US2, FR-002, research R2)', () => {
     const ok = makePlace({ id: 'c', rating: 3.5 });
 
     it('a missing value never passes and is counted per field', () => {
-        const out = run([noRating, unknownClaim, ok], { ratingBelow: 4, reviewsAtLeast: 1, has: ['claimed'] });
+        const out = run([noRating, unknownClaim, ok], {
+            rating: { below: 4 },
+            reviews: { atLeast: 1 },
+            has: ['claimed'],
+        });
         expect(ids(out.matched)).toEqual(['c']);
         expect(out.missing).toEqual({ rating: 1, reviewsCount: 1, claimed: 1 });
         expect(out.missingExcluded).toBe(2);

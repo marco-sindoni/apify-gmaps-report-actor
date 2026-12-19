@@ -9,7 +9,7 @@ describe('explore performance (SC-004)', () => {
         );
         const start = performance.now();
         runWith(places, { groupBy: 'postalCode', sortBy: 'avgRating' });
-        runWith(places, { groupBy: 'none', ratingAtLeast: 3.5 });
+        runWith(places, { groupBy: 'none', rating: { atLeast: 3.5 } });
         expect(performance.now() - start).toBeLessThan(1000);
     });
 });

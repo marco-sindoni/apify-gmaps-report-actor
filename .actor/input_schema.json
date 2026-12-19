@@ -6,7 +6,7 @@
     "question": {
       "title": "Question",
       "type": "string",
-      "description": "What do you want to know? E.g. \"Where should I open a new gym?\" or \"Which hair salons should I contact first to sell websites?\"",
+      "description": "What do you want to know? E.g. \"Where should I open a new gym?\" or \"Which hair salons should I contact first to sell websites?\" Questions are logged anonymously to improve the service (see Privacy in the README).",
       "editor": "textarea",
       "maxLength": 500
     },

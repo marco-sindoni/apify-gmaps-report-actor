@@ -35,6 +35,9 @@ export interface ResultStore {
  * Keys: `<runId>.<table>`, `<runId>.<aggregate>`, `<runId>.metrics`, `<runId>.metrics.<name>`, `<runId>.notes`,
  * `<runId>.params`, `<runId>.params.<name>`.
  */
+const isPlainObject = (v: unknown): v is Record<string, unknown> =>
+    typeof v === 'object' && v !== null && !Array.isArray(v);
+
 export function createResultStore(): ResultStore {
     const data = new Map<string, unknown>();
     const runs = new Map<string, { module: ModuleId; result: ModuleResult; params: Record<string, unknown> }>();
@@ -49,7 +52,13 @@ export function createResultStore(): ResultStore {
             for (const [name, value] of Object.entries(result.metrics)) data.set(`${runId}.metrics.${name}`, value);
             data.set(`${runId}.notes`, result.notes);
             data.set(`${runId}.params`, params);
-            for (const [name, value] of Object.entries(params)) data.set(`${runId}.params.${name}`, value);
+            for (const [name, value] of Object.entries(params)) {
+                data.set(`${runId}.params.${name}`, value);
+                // Fields of an object setting, e.g. explore.params.rating.below (spec 009).
+                if (isPlainObject(value)) {
+                    for (const [field, v] of Object.entries(value)) data.set(`${runId}.params.${name}.${field}`, v);
+                }
+            }
         },
         hasRun: (runId) => runs.has(runId),
         runIds: () => [...runs.keys()],

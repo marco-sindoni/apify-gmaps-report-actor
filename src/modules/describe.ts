@@ -8,6 +8,8 @@ export interface ParamDescription {
     max?: number;
     default?: unknown;
     description?: string;
+    /** Fields of an object setting, e.g. a range {atLeast, below} (spec 009). */
+    fields?: Record<string, ParamDescription>;
 }
 
 interface JsonSchemaNode {
@@ -25,7 +27,10 @@ interface JsonSchemaNode {
 
 /** Reduces a module's params schema to type, enum, min, max, default and description for each setting. */
 export function describeParams(schema: z.ZodType): Record<string, ParamDescription> {
-    const json = z.toJSONSchema(schema, { io: 'input' }) as JsonSchemaNode;
+    return describeProperties(z.toJSONSchema(schema, { io: 'input' }) as JsonSchemaNode);
+}
+
+function describeProperties(json: JsonSchemaNode): Record<string, ParamDescription> {
     const out: Record<string, ParamDescription> = {};
     for (const [name, node] of Object.entries(json.properties ?? {})) {
         const isArray = node.type === 'array';
@@ -38,6 +43,7 @@ export function describeParams(schema: z.ZodType): Record<string, ParamDescripti
         if (max !== undefined) d.max = max;
         if (node.default !== undefined) d.default = node.default;
         if (node.description) d.description = node.description;
+        if (node.type === 'object' && node.properties) d.fields = describeProperties(node);
         out[name] = d;
     }
     return out;
@@ -51,6 +57,12 @@ export function summarizeParams(schema: z.ZodType): string {
             if (d.enum) parts.push(`one of ${d.enum.join('|')}`);
             if (d.min !== undefined || d.max !== undefined) parts.push(`${d.min ?? ''}-${d.max ?? ''}`);
             if (d.default !== undefined) parts.push(`default ${JSON.stringify(d.default)}`);
+            if (d.fields) {
+                const fields = Object.entries(d.fields).map(
+                    ([f, fd]) => `${f} ${fd.type} ${fd.min ?? ''}-${fd.max ?? ''}`,
+                );
+                parts.push(`{${fields.join(', ')}}`);
+            }
             return `${name} (${parts.join(', ')})`;
         })
         .join('; ');

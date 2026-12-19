@@ -3,7 +3,7 @@ import { compose } from '../../src/compose/index.js';
 import type { QualityReport } from '../../src/data/types.js';
 import { createCatalog, leadsModule } from '../../src/modules/index.js';
 import { FakeLlm, selection, type Scripted } from './fake-llm.js';
-import { GOOD_LAYOUT } from './layouts.js';
+import { GOOD_LAYOUT, GOOD_LAYOUT_EN } from './layouts.js';
 import { milano } from '../modules/helpers.js';
 
 const mi = milano();
@@ -29,7 +29,7 @@ async function run(
 
 describe('no question, out-of-catalog question, no module (US3)', () => {
     it('without a question: no select call, one layout call, default selection in English (US3.1)', async () => {
-        const { composition, llm } = await run([GOOD_LAYOUT]);
+        const { composition, llm } = await run([GOOD_LAYOUT_EN]);
         expect(llm.steps()).toEqual(['layout']);
         expect(composition.origin).toEqual({ selection: 'default', layout: 'llm' });
         expect(composition.language).toBe('en');
@@ -51,7 +51,7 @@ describe('no question, out-of-catalog question, no module (US3)', () => {
         const { composition, llm } = await run(
             [
                 selection([], 'it', [
-                    { part: 'scrivimi una mail', reason: 'No module writes emails.' },
+                    { part: 'scrivimi una mail', reason: 'Nessun modulo scrive email.' },
                     { part: 'previsioni', reason: long },
                 ]),
                 GOOD_LAYOUT,
@@ -63,8 +63,17 @@ describe('no question, out-of-catalog question, no module (US3)', () => {
         expect(composition.runs.map((r) => r.source)).toEqual(['default', 'default', 'default']);
         expect(composition.language).toBe('it');
         const covered = composition.notes.find((n) => n.code === 'question-not-covered');
-        expect(covered?.details?.[0]).toEqual({ generated: 'scrivimi una mail: No module writes emails.' });
+        expect(covered?.details?.[0]).toEqual({ generated: 'scrivimi una mail: Nessun modulo scrive email.' });
         expect(covered?.details?.[1]?.generated.length).toBe(300);
+    });
+
+    it('a reason written in another language than the report is left out, the part stays (spec 012)', async () => {
+        const { composition } = await run(
+            [selection([], 'it', [{ part: 'scrivimi una mail', reason: 'No module writes emails.' }]), GOOD_LAYOUT],
+            'scrivimi una mail per questi clienti',
+        );
+        const covered = composition.notes.find((n) => n.code === 'question-not-covered');
+        expect(covered?.details).toEqual([{ generated: 'scrivimi una mail' }]);
     });
 
     it('partly covered: runs the chosen modules and notes the uncovered part', async () => {

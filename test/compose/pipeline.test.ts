@@ -6,7 +6,7 @@ import { runPipeline, type PipelineLogger } from '../../src/pipeline.js';
 import { createFakeGateway } from '../acquire/fake-gateway.js';
 import { newYorkRows } from '../data/helpers.js';
 import { FakeLlm, selection } from './fake-llm.js';
-import { GOOD_LAYOUT } from './layouts.js';
+import { GOOD_LAYOUT_EN } from './layouts.js';
 
 const SRC = fileURLToPath(new URL('../../src/', import.meta.url));
 
@@ -31,8 +31,8 @@ describe('pipeline: input → acquire → validate → compose (spec 004 T044)',
     it('composes the New York report from a question with the LLM simulated', async () => {
         const gateway = createFakeGateway({ datasets: { ny: newYorkRows() } });
         const llm = new FakeLlm([
-            selection([{ module: 'leads', params: { categories: ['Pizza restaurant'] } }]),
-            GOOD_LAYOUT.replace('Farmacie senza sito web', 'Pizza places to call'),
+            selection([{ module: 'leads', params: { categories: ['Pizza restaurant'] } }], 'en'),
+            GOOD_LAYOUT_EN,
         ]);
         const { logger, lines } = recordingLogger();
         const outcome = await runPipeline(
@@ -47,7 +47,7 @@ describe('pipeline: input → acquire → validate → compose (spec 004 T044)',
         if (outcome.status !== 'rendered') return;
         expect(outcome.composition.origin).toEqual({ selection: 'llm', layout: 'llm' });
         expect(outcome.composition.runs[0]?.params).toMatchObject({ categories: ['Pizza restaurant'] });
-        expect(llm.steps()).toEqual(['select', 'layout']);
+        expect(llm.steps()).toEqual(['select', 'params', 'layout']);
         expect(lines).toContain('info Composition summary');
         expect(gateway.calls.runScraper).toEqual([]);
         // Stage 7 (spec 005): rendered with the map off, no download.
@@ -85,6 +85,7 @@ describe('pipeline: input → acquire → validate → compose (spec 004 T044)',
         expect(outcome).toEqual({
             status: 'failed',
             reason: 'input',
+            code: 'input-invalid',
             message: expect.stringContaining('at most 500 characters'),
         });
         expect(gateway.calls).toEqual({ runScraper: [], getDataset: [], listItems: [] });

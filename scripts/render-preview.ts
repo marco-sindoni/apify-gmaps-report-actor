@@ -1,7 +1,7 @@
 /**
  * Preview pages of the report (quickstart.md §2), with the LLM simulated: no network, no cost.
  *
- *   npx tsx scripts/render-preview.ts                    # eight previews in out/, neutral map background
+ *   npx tsx scripts/render-preview.ts                    # previews in out/, neutral map background
  *   npx tsx scripts/render-preview.ts --real-tiles milano  # one Milan preview with real Geoapify tiles
  *
  * `--real-tiles` reads REPORT_MAP_TILES, GEOAPIFY_API_KEY, REPORT_MAP_USAGE_TOKEN and REPORT_MAP_DAILY_CREDITS,
@@ -26,6 +26,19 @@ function write(name: string, html: string, bytes: number, extra = ''): void {
     writeFileSync(`${out}${name}`, html);
     console.log(`out/${name}: ${(bytes / 1024).toFixed(0)} KB${extra}`);
 }
+
+/** Spec 012: a layout with mistakes the code repairs (data key as a name, digits in a text). */
+const REPAIRABLE_LAYOUT_IT = `root = Stack([head, note, table])
+head = CardHeader("Farmacie senza sito web")
+note = TextContent("Ci sono 987654 farmacie da chiamare")
+table = Table([Col("Nome", leads.all.name), Col("Punteggio", leads.all.score)])`;
+
+/** Spec 012: a layout with one element that cannot be repaired, dropped by the partial fallback. */
+const PARTIAL_LAYOUT_IT = `root = Stack([head, table, extra])
+head = CardHeader("Farmacie senza sito web")
+q = Query("get_report_data", {key: "leads.all"}, [])
+table = Table([Col("Nome", q.name), Col("Punteggio", q.score)])
+extra = TextContent(@Count(q))`;
 
 /** Zone question (spec 007): density ranking, all zones and possible gaps. */
 const ZONE_LAYOUT_IT = `root = Stack([head, rankCard, zoneCard, gapCard])
@@ -80,7 +93,7 @@ tableCard = Card([CardHeader("Dettaglio"), Table([Col("CAP", g.label), Col("Farm
 
 const EXPLORE_LIST_EN = `root = Stack([head, intro, tableCard, mapCard])
 head = CardHeader("Busy restaurants with room to improve")
-intro = TextContent("{{explore.metrics.matchedPlaces}} restaurants have at least {{explore.params.reviewsAtLeast}} reviews and a rating below {{explore.params.ratingBelow}}.")
+intro = TextContent("{{explore.metrics.matchedPlaces}} restaurants have at least {{explore.params.reviews.atLeast}} reviews and a rating below {{explore.params.rating.below}}.")
 q = Query("get_report_data", {key: "explore.places"}, [])
 tableCard = Card([CardHeader("Most reviewed first"), Table([Col("Name", q.name), Col("Category", q.category), Col("Rating", q.rating), Col("Reviews", q.reviewsCount), Col("Website", q.website), Col("Postal code", q.postalCode)])])
 mapCard = Card([CardHeader("Where they are"), PlaceMap(q, "Matching restaurants")])`;
@@ -190,9 +203,35 @@ if (realTiles >= 0) {
                 layout: EXPLORE_LIST_EN,
                 question: 'Restaurants with at least 1,000 reviews and a rating below 4.5, most reviewed first',
                 language: 'en',
-                runs: [{ module: 'explore', params: { groupBy: 'none', reviewsAtLeast: 1000, ratingBelow: 4.5 } }],
+                runs: [
+                    {
+                        module: 'explore',
+                        params: { groupBy: 'none', reviews: { atLeast: 1000 }, rating: { below: 4.5 } },
+                    },
+                ],
             }),
             nyMeta,
+        ],
+        [
+            // Spec 012: a data key used as a name and digits in a text, repaired in code.
+            'preview-milano-repaired-it.html',
+            await composeWith(mi, {
+                layout: REPAIRABLE_LAYOUT_IT,
+                question: 'farmacie senza sito web',
+                runs: [{ module: 'leads', params: { categories: ['Farmacia'] } }],
+            }),
+            metaFor(mi),
+        ],
+        [
+            // Spec 012: one broken element dropped twice, the rest of the LLM layout kept.
+            'preview-milano-partial-it.html',
+            await composeWith(mi, {
+                layout: PARTIAL_LAYOUT_IT,
+                correction: PARTIAL_LAYOUT_IT,
+                question: 'farmacie senza sito web',
+                runs: [{ module: 'leads', params: { categories: ['Farmacia'] } }],
+            }),
+            metaFor(mi),
         ],
         ['preview-hostile.html', await composeWith(hostile, { layout: HOSTILE_LAYOUT }), metaFor(hostile)],
     ];

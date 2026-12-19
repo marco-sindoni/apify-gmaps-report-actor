@@ -41,13 +41,18 @@ Actor Apify "Google Maps Market Report": dai dati del Google Maps Scraper (compa
 | 006 | Output e pipeline completa | Fatta, su `main` (PR 8; run reali in `docs/run-reali.md`) |
 | 007 | Modulo `density` (zone poco servite) | Fatta, su `main` (PR 9) |
 | 008 | Modulo `hours` (fasce orarie scoperte) | Fatta, su `main` (PR 10) |
-| 009 | Modulo generico `explore` (filtra, raggruppa, ordina) | Fatta, su `main` (PR 11) |
+| 009 | Modulo generico `explore` (filtra, raggruppa, ordina) | Fatta, su `main` (PR 11; correzioni dalle run reali nella PR 12) |
 | 010 | Monetizzazione e lancio | Da fare |
+| 011 | Scelta dei moduli con Haiku, in due passi (requisito A12; fatta prima della 010) | Fatta, su `main` (PR 13; prove reali in `docs/run-reali-011.md`) |
+| 012 | Meno impaginazioni standard: diagnosi, esempi nel prompt, riparazione nel codice (requisito A13; prima della 010) | Fatta, su `main` (PR 15) |
+| 013 | Registrazione anonima delle domande e degli esiti (requisito L3; anticipata prima della 010, decisione di Marco del 2026-12-19) | Fatta, su `main` (PR 16; prova reale in `docs/run-reali-013.md`) |
 
-Dopo il lancio: 011 registrazione domande, 012 modulo `quality`, 013 esportazione CSV, 014 traduzioni e dati ISTAT, 015 Change Radar, 016 MCP App.
+Dopo il lancio (numeri spostati per la 011 e la 012; la 013, registrazione domande, è stata anticipata prima della 010): 014 modulo `quality`, 015 esportazione CSV, 016 traduzioni e dati ISTAT, 017 Change Radar, 018 MCP App.
 
 ## In sospeso
 
+- **Meno impaginazioni di riserva** (requisito A13): spec 012 fatta, su `main` (PR 15). Prova finale del 2026-12-19: 20 su 20 impaginazioni dell'LLM alla prima risposta (17 accettate, 3 riparate nel codice), nessuna correzione e nessuna riserva (prima: 12% riserva, 33% correzione). Ogni testo del report nella sua lingua (controllo nel codice); report in italiano o inglese, inglese per le altre lingue (`docs/run-reali-012.md`).
+- **Prima della pubblicazione (lancio, 010)**: ricontrollare che la sezione Privacy del README corrisponda a quello che registra la telemetria (spec 013 FR-013) e che sull'actor pubblico ci siano `REPORT_TELEMETRY=on` e il token segreto. Controllare che la variabile `REPORT_LAYOUT_DIAGNOSTICS` NON sia impostata sull'actor pubblico (spec 012). Se accesa salva le risposte di impaginazione scartate nello store della run; `scripts/real-runs.ts --layout-diagnostics` la toglie da sola a fine prova.
 - Prova reale della composizione (SC-005 della 004): **fatta** il 2026-12-18 con le prime run reali su Apify (spec 006): 12/12 scelte attese, 12/12 impaginazioni senza riserva, 0,0017 $ di LLM per report. Ha fatto emergere tre problemi corretti nella 006 (permessi sul dataset dell'utente, ragionamento del modello, impostazioni dei moduli nell'uscita strutturata). Dettagli in `docs/run-reali.md`. Dal cloud il proxy OpenRouter di Apify risponde solo da dentro una run; le run si lanciano con `scripts/real-runs.ts` (ambiente cloud con `api.apify.com` permesso).
 - Scheda Output della console (T5): verificata a mano da Marco il 2026-12-18 su run reali; il link pubblico firmato funziona.
 - **Calcolo del prezzo di vendita** (richiesta di Marco, 2026-12-13): stabilire a quanto vendere il servizio partendo dai costi reali misurati di scraper, LLM e calcolo. Costi misurati (2026-12-18, `docs/run-reali.md`): per un report da 100 attività calcolo ≈ 0,0004 $ e LLM ≈ 0,0017 $; scraper ≈ 0,38 $ per 100 attività (0,076 $ per 20; 0,50 $ nella prova della 002). Prezzi da fissare nella 010 (requisiti M1–M3).

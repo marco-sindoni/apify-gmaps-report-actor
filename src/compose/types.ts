@@ -28,12 +28,42 @@ export const LAYOUT_ERROR_CODES = [
     'invalid-map',
     // spec 008
     'invalid-chart',
+    // spec 012
+    'wrong-language',
 ] as const;
 export type LayoutErrorCode = (typeof LAYOUT_ERROR_CODES)[number];
+
+/** Kind of a forbidden expression (spec 012, data-model.md ExpressionKind): closed vocabulary, no generated text. */
+export type ExpressionKind =
+    | `operator:${string}`
+    | 'ternary'
+    | `function:${string}`
+    | 'variable'
+    | 'index'
+    | 'number'
+    | 'member-of-non-query'
+    | 'reference'
+    | 'mutation'
+    | 'query-defaults'
+    | 'query-refresh';
+
+/** Repairs of a layout program by code (spec 012, data-model.md RepairKind). */
+export const REPAIR_KINDS = [
+    'outside-text',
+    'digits-to-placeholder',
+    'text-dropped',
+    'standard-title',
+    'query-defaults',
+    'data-key-reference',
+    'inline-query',
+] as const;
+export type RepairKind = (typeof REPAIR_KINDS)[number];
 
 export interface LayoutError {
     code: LayoutErrorCode;
     statementId?: string;
+    /** Kind of a `forbidden-expression` (spec 012). */
+    kind?: ExpressionKind;
     /** English, says what is allowed. */
     message: string;
 }
@@ -46,6 +76,8 @@ export type LlmCallOutcome = 'accepted' | 'rejected' | 'error' | 'skipped-too-la
 /** One LLM call as logged (data-model.md LlmCall). No question, no scraped text. */
 export interface LlmCall {
     step: LlmStep;
+    /** Module of a `params` call (spec 011). */
+    module?: string;
     attempt: 1 | 2;
     model: string;
     inputTokens: number;
@@ -58,6 +90,8 @@ export interface LlmCall {
     /** Provider diagnostics, when given (spec 006, first real runs). */
     finishReason?: string;
     reasoningTokens?: number;
+    /** Status and provider message of the primary model when the fallback answered (009 real runs). */
+    primaryError?: string;
 }
 
 export interface LlmUsage {
@@ -81,6 +115,11 @@ export const USER_NOTE_CODES = [
     // spec 005
     'render-fallback',
     'map-basemap-unavailable',
+    // spec 009, real runs
+    'question-number-unused',
+    // spec 011
+    'run-params-invalid',
+    'run-params-default',
 ] as const;
 export type UserNoteCode = (typeof USER_NOTE_CODES)[number];
 
@@ -93,10 +132,19 @@ export interface UserNote {
     code: UserNoteCode;
     message: string;
     details?: GeneratedText[];
+    /** The analysis the note is about (spec 011): the page names it with its title in the report language. */
+    module?: ModuleId;
 }
 
 export type SelectionOrigin = 'none' | 'default' | 'llm' | 'llm-corrected' | 'fallback';
-export type LayoutOrigin = 'none' | 'llm' | 'llm-corrected' | 'fallback';
+export type LayoutOrigin =
+    'none' | 'llm' | 'llm-repaired' | 'llm-corrected' | 'llm-corrected-repaired' | 'llm-partial' | 'fallback';
+
+/** Repairs and partial fallback of the layout (spec 012), for the summary. */
+export interface LayoutRepairs {
+    kinds: RepairKind[];
+    droppedStatements: number;
+}
 
 export interface ExecutedRun {
     runId: string;
@@ -113,6 +161,14 @@ export interface Composition {
     store: ResultStore;
     layout?: { program: string; dataKeys: string[]; placeholders: string[] };
     origin: { selection: SelectionOrigin; layout: LayoutOrigin };
+    /** Present only when the layout was repaired or partly dropped (spec 012). */
+    layoutRepairs?: LayoutRepairs;
+    /** Rejected layout answers, only with the operator diagnostics on (spec 012). Never logged. */
+    rejectedLayouts?: { attempt: 1 | 2; program: string; errors: LayoutError[] }[];
     notes: UserNote[];
     usage: LlmUsage;
+    /** Parts of the question no module covers, quoted from the question (no LLM reasons). Telemetry (spec 013). */
+    uncoveredParts?: string[];
+    /** Error codes of each rejected layout attempt. Telemetry (spec 013). */
+    layoutRejections?: { attempt: 1 | 2; codes: LayoutErrorCode[] }[];
 }

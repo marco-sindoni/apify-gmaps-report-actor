@@ -1,10 +1,9 @@
 import { describe, expect, it, vi } from 'vitest';
 import { createOpenRouterClient } from '../../src/compose/llm/openrouter.js';
 import { FALLBACK_MODEL, PRIMARY_MODEL } from '../../src/compose/llm/pricing.js';
-import { selectionJsonSchema } from '../../src/compose/select/schema.js';
-import { leadsModule } from '../../src/modules/index.js';
+import { moduleChoiceJsonSchema } from '../../src/compose/select/schema.js';
 
-const SELECTION_JSON_SCHEMA = selectionJsonSchema([leadsModule.paramsSchema]);
+const SELECTION_JSON_SCHEMA = moduleChoiceJsonSchema(['leads']);
 import type { LlmRequest } from '../../src/compose/llm/types.js';
 
 const request: LlmRequest = {
@@ -48,7 +47,7 @@ describe('OpenRouter client (research R2)', () => {
         expect(new Headers(init?.headers).get('authorization')).toBe('Bearer apify-token');
         const body = JSON.parse(String(init?.body));
         expect(body).toEqual({
-            models: [PRIMARY_MODEL, FALLBACK_MODEL],
+            model: PRIMARY_MODEL,
             messages: request.messages,
             max_tokens: 800,
             reasoning: { enabled: false },
@@ -141,5 +140,52 @@ describe('OpenRouter client (research R2)', () => {
             stubFetch(json({ error: { message: 'bad' } }, 400)),
         ).complete(request);
         expect(result.ok === false && result.message).not.toContain('question');
+    });
+
+    it('asks the fallback model only after the primary refused, and keeps the refusal (009 real runs)', async () => {
+        const fetchFn = vi
+            .fn<typeof fetch>()
+            .mockResolvedValueOnce(json({ error: { message: 'No endpoints support response_format' } }, 404))
+            .mockResolvedValueOnce(json({ ...okBody, model: FALLBACK_MODEL }));
+        const result = await createOpenRouterClient({ APIFY_TOKEN: 'apify-token' }, fetchFn).complete(request);
+        expect(result).toMatchObject({
+            ok: true,
+            model: FALLBACK_MODEL,
+            primaryError: 'http: HTTP 404: No endpoints support response_format',
+        });
+        const models = fetchFn.mock.calls.map(([, init]) => JSON.parse(String(init?.body)).model);
+        expect(models).toEqual([PRIMARY_MODEL, FALLBACK_MODEL]);
+    });
+
+    it('does not retry on timeout or missing credit', async () => {
+        const fetchFn = vi.fn<typeof fetch>().mockResolvedValueOnce(json({ error: { message: 'no credit' } }, 402));
+        const result = await createOpenRouterClient({ APIFY_TOKEN: 'apify-token' }, fetchFn).complete(request);
+        expect(result).toMatchObject({ ok: false, errorKind: 'credit' });
+        expect(fetchFn).toHaveBeenCalledTimes(1);
+    });
+});
+
+describe('provider reason of a refusal (009 real runs)', () => {
+    it('adds metadata.raw to the error message', async () => {
+        const fetchFn = vi.fn<typeof fetch>(
+            async () =>
+                new Response(
+                    JSON.stringify({
+                        error: {
+                            message: 'Provider returned error',
+                            metadata: { raw: '{"error":{"message":"output_format: minimum is not supported"}}' },
+                        },
+                    }),
+                    { status: 400 },
+                ),
+        );
+        const result = await createOpenRouterClient({ APIFY_TOKEN: 't' }, fetchFn).complete({
+            step: 'select',
+            messages: [{ role: 'user', content: 'q' }],
+            maxOutputTokens: 10,
+            timeoutMs: 1000,
+        });
+        expect(result).toMatchObject({ ok: false });
+        expect(result.ok ? '' : result.primaryError).toContain('minimum is not supported');
     });
 });

@@ -8,7 +8,7 @@ describe('explore on the real fixtures (US1, US2, SC-002)', () => {
         const ny = newYork();
         const result = runWith(
             ny.places,
-            { groupBy: 'none', reviewsAtLeast: 1000, ratingBelow: 4.5 },
+            { groupBy: 'none', reviews: { atLeast: 1000 }, rating: { below: 4.5 } },
             ny.quality.profile,
         );
         ExploreResultSchema.parse(result);

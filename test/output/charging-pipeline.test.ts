@@ -93,6 +93,7 @@ describe('spending limit stage 1b (FR-012, SC-003)', () => {
         expect(outcome).toEqual({
             status: 'failed',
             reason: 'spending-limit',
+            code: 'spending-limit',
             message:
                 'Your maximum cost per run (0.55 $) does not cover a report with at least 10 places: set it to at least 0.60 $.',
         });

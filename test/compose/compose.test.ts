@@ -3,7 +3,7 @@ import { compose, validateLayout, type ComposeInput } from '../../src/compose/in
 import { createCatalog } from '../../src/modules/index.js';
 import { FakeLlm, selection, type Scripted } from './fake-llm.js';
 import { milano, newYork } from '../modules/helpers.js';
-import { BAD_LAYOUT, GOOD_LAYOUT } from './layouts.js';
+import { BAD_LAYOUT, EXPLORE_LIST_LAYOUT, GOOD_LAYOUT, GOOD_LAYOUT_EN } from './layouts.js';
 import type { AcceptedResult } from '../../src/data/types.js';
 
 const mi = milano();
@@ -33,7 +33,7 @@ const farmacie = selection([{ module: 'leads', params: { categories: ['Farmacia'
 describe('compose (US2, contracts/compose.md)', () => {
     it('question → select → layout accepted', async () => {
         const { composition, llm } = await run([farmacie, GOOD_LAYOUT], 'farmacie senza sito web');
-        expect(llm.steps()).toEqual(['select', 'layout']);
+        expect(llm.steps()).toEqual(['select', 'params', 'layout']);
         expect(composition.origin).toEqual({ selection: 'llm', layout: 'llm' });
         expect(composition.language).toBe('it');
         expect(composition.runs.map((r) => r.runId)).toEqual(['leads']);
@@ -45,13 +45,14 @@ describe('compose (US2, contracts/compose.md)', () => {
         expect(composition.notes).toEqual([]);
         expect(composition.usage.calls.map((c) => [c.step, c.attempt, c.outcome])).toEqual([
             ['select', 1, 'accepted'],
+            ['params', 1, 'accepted'],
             ['layout', 1, 'accepted'],
         ]);
     });
 
     it('sends the layout context: language, runs, data keys, placeholders and components', async () => {
         const { llm } = await run([farmacie, GOOD_LAYOUT], 'farmacie senza sito web');
-        const request = llm.requests[1]!;
+        const request = llm.requests[2]!;
         expect(request.step).toBe('layout');
         expect(request.jsonSchema).toBeUndefined();
         const [system, context, question] = request.messages;
@@ -72,15 +73,15 @@ describe('compose (US2, contracts/compose.md)', () => {
     it('corrects the layout once, sending back the answer and the errors', async () => {
         const { composition, llm } = await run([farmacie, BAD_LAYOUT, GOOD_LAYOUT], 'farmacie senza sito web');
         expect(composition.origin).toEqual({ selection: 'llm', layout: 'llm-corrected' });
-        const second = llm.requests[2]!.messages;
+        const second = llm.requests[3]!.messages;
         expect(second.at(-2)).toEqual({ role: 'assistant', content: BAD_LAYOUT });
         expect(second.at(-1)?.content).toContain('digits');
-        expect(composition.usage.calls.map((c) => c.outcome)).toEqual(['accepted', 'rejected', 'accepted']);
+        expect(composition.usage.calls.map((c) => c.outcome)).toEqual(['accepted', 'accepted', 'rejected', 'accepted']);
     });
 
     it('falls back to the code layout after two wrong layouts (US2.4)', async () => {
         const { composition, llm } = await run([farmacie, BAD_LAYOUT, BAD_LAYOUT], 'farmacie senza sito web');
-        expect(llm.requests).toHaveLength(3);
+        expect(llm.requests).toHaveLength(4);
         expect(composition.origin).toEqual({ selection: 'llm', layout: 'fallback' });
         expect(composition.notes.map((n) => n.code)).toEqual(['layout-fallback']);
         expect(composition.layout?.program).toContain('Contatti prioritari'); // Italian question → Italian fallback (008 review);
@@ -113,14 +114,36 @@ describe('compose (US2, contracts/compose.md)', () => {
     });
 
     it('works on the New York fixture with an English question', async () => {
-        const layout = GOOD_LAYOUT.replace('Farmacie senza sito web', 'Pizza places to call');
         const { composition } = await run(
-            [selection([{ module: 'leads', params: { categories: ['pizza restaurant'] } }]), layout],
+            [selection([{ module: 'leads', params: { categories: ['pizza restaurant'] } }], 'en'), GOOD_LAYOUT_EN],
             'pizza places without a website',
             ny,
         );
         expect(composition.origin).toEqual({ selection: 'llm', layout: 'llm' });
         expect(composition.runs[0]?.params).toMatchObject({ categories: ['Pizza restaurant'] });
+    });
+
+    it('a subtitle in another language than the report never reaches the page (spec 012)', async () => {
+        const layout = GOOD_LAYOUT.replace(
+            'CardHeader("Farmacie senza sito web")',
+            'CardHeader("Farmacie senza sito web", "Leads found")',
+        );
+        const { composition } = await run([farmacie, layout], 'farmacie senza sito web');
+        expect(composition.origin.layout).toBe('llm-repaired');
+        expect(composition.layout?.program).not.toContain('Leads found');
+        expect(composition.layoutRepairs?.kinds).toEqual(['text-dropped']);
+    });
+
+    it('a question in another language than Italian or English gets an English report (Marco, 2026-12-19)', async () => {
+        const { composition, llm } = await run(
+            [selection([{ module: 'leads', params: { categories: ['pizza restaurant'] } }], 'es'), GOOD_LAYOUT_EN],
+            'pizzerías sin sitio web',
+            ny,
+        );
+        expect(composition.language).toBe('en');
+        expect(composition.origin.layout).toBe('llm');
+        const layoutContext = llm.requests.find((r) => r.step === 'layout')!.messages[1]!.content;
+        expect(layoutContext).toContain('"language":"en"');
     });
 
     it('uses the catalog it is given', async () => {
@@ -137,5 +160,83 @@ describe('errorPlace (logged with rejected layouts, 008 real runs)', () => {
         ).toBe('digits-in-text@TextContent.text');
         expect(errorPlace({ code: 'missing-root', message: 'The program has no root.' })).toBeUndefined();
         expect(errorPlace({ code: 'parse-error', message: 'Unexpected "Le 5 farmacie"' })).toBeUndefined();
+    });
+});
+
+describe('diagnostic log lines (009 real runs)', () => {
+    it('errorPlace names the component of an argument count error', async () => {
+        const { errorPlace } = await import('../../src/compose/compose.js');
+        expect(
+            errorPlace({ code: 'parse-error', message: 'CardHeader takes 2 arg(s), got 9 (7 excess dropped)' }),
+        ).toBe('parse-error@CardHeader');
+    });
+
+    it('logs a refused choice with codes and our messages, never categories', async () => {
+        const lines: { message: string; data?: Record<string, unknown> }[] = [];
+        const logger = { info: (message: string, data?: Record<string, unknown>) => lines.push({ message, data }) };
+        const refused = selection(
+            [
+                {
+                    module: 'explore',
+                    params: { categories: ['Nonexistent <b>'], groupBy: 'category', sortBy: 'reviews' },
+                },
+            ],
+            'en',
+        );
+        const fixed = selection(
+            [{ module: 'explore', params: { groupBy: 'none', sortBy: 'reviews', rating: { below: 4.5 } } }],
+            'en',
+        );
+        await run([refused, fixed, EXPLORE_LIST_LAYOUT], 'most reviewed', ny, { logger });
+        const line = lines.find((l) => l.message === 'Selection rejected');
+        expect(line?.data).toMatchObject({ attempt: 1 });
+        expect(line?.data?.errors).toEqual(expect.arrayContaining(['category-not-found']));
+        expect(JSON.stringify(line?.data)).not.toContain('Nonexistent');
+    });
+
+    it('does not offer tables or aggregates that are empty by design', async () => {
+        const { describeKeys } = await import('../../src/compose/layout/prompt.js');
+        const catalog = createCatalog();
+        const { createResultStore } = await import('../../src/modules/store.js');
+        const store = createResultStore();
+        const outcome = catalog.run(
+            { module: 'explore', params: { categories: ['Farmacia'], groupBy: 'postalCode' } },
+            mi.places,
+            mi.quality,
+            store,
+        );
+        if (!('runId' in outcome)) throw new Error('explore refused');
+        const runs = [
+            {
+                runId: outcome.runId,
+                module: 'explore' as const,
+                params: store.params(outcome.runId),
+                source: 'llm' as const,
+            },
+        ];
+        const keys = describeKeys(runs, store, catalog).dataKeys.map((k) => k.key);
+        expect(keys).toContain('explore.groups');
+        expect(keys).toContain('explore.byGroup');
+        expect(keys).not.toContain('explore.places');
+    });
+});
+
+describe('range settings of explore (009 real runs: grouped thresholds)', () => {
+    it('are closed objects in the structured output and placeholders in the store', async () => {
+        const { moduleParamsJsonSchema } = await import('../../src/compose/select/schema.js');
+        const catalog = createCatalog();
+        const params = moduleParamsJsonSchema('explore', catalog.declaration('explore').paramsSchema).schema as {
+            properties: Record<string, { type?: string; properties?: object; additionalProperties?: boolean }>;
+        };
+        expect(params.properties.rating).toMatchObject({
+            type: 'object',
+            additionalProperties: false,
+            properties: { atLeast: { type: 'number' }, below: { type: 'number' } },
+        });
+        const { createResultStore } = await import('../../src/modules/store.js');
+        const store = createResultStore();
+        catalog.run({ module: 'explore', params: { rating: { below: 4.5 } } }, ny.places, ny.quality, store);
+        expect(store.get('explore.params.rating.below')).toBe(4.5);
+        expect(store.numericKeys()).toContain('explore.params.rating.below');
     });
 });

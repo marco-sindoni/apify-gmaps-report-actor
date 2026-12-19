@@ -16,7 +16,7 @@ async function summaryOf(input: Record<string, unknown>, options: Parameters<typ
     return { summary: output.items[0] as RunSummary, outcome, output };
 }
 
-const MARKER = 'GENERATED-BY-THE-FAKE-LLM';
+const MARKER = 'GENERATO-DAL-FINTO-LLM';
 
 describe('summary for agents (US2, FR-007–FR-009)', () => {
     it.each([
@@ -206,5 +206,37 @@ describe('hours in the summary (spec 008)', () => {
             bestDayShare: expect.any(Number),
             contextShare: null,
         });
+    });
+});
+
+describe('layout outcomes of spec 012 in the summary (FR-010)', () => {
+    it('accepts the new outcomes and layoutRepairs, and a summary without them stays valid', async () => {
+        const { summary } = await summaryOf({ datasetId: 'ny' });
+        expect(summary.layoutRepairs).toBeUndefined();
+        expect(RunSummarySchema.safeParse(summary).success).toBe(true);
+        for (const layout of ['llm-repaired', 'llm-corrected-repaired', 'llm-partial'] as const) {
+            const extended = {
+                ...summary,
+                layout,
+                layoutRepairs: { kinds: ['digits-to-placeholder'], droppedStatements: 0 },
+            };
+            expect(RunSummarySchema.safeParse(extended).success).toBe(true);
+        }
+        expect(RunSummarySchema.safeParse({ ...summary, layout: 'repaired' }).success).toBe(false);
+    });
+});
+
+describe('a repaired layout in the summary (spec 012, FR-010)', () => {
+    it('says llm-repaired and lists the repairs, without any generated text', async () => {
+        const layout = `root = Stack([head, table])
+head = CardHeader("${MARKER}")
+table = Table([Col("Nome", leads.all.name)])`;
+        const { summary } = await summaryOf(
+            { datasetId: 'milano', question: 'farmacie senza sito web' },
+            { llm: [selection([{ module: 'leads', params: { categories: ['Farmacia'] } }], 'it'), layout] },
+        );
+        expect(summary.layout).toBe('llm-repaired');
+        expect(summary.layoutRepairs).toEqual({ kinds: ['data-key-reference'], droppedStatements: 0 });
+        expect(JSON.stringify(summary)).not.toContain(MARKER);
     });
 });

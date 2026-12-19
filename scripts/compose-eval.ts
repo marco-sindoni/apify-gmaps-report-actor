@@ -10,6 +10,7 @@
 import { readFileSync } from 'node:fs';
 import { compose } from '../src/compose/index.js';
 import { createOpenRouterClient } from '../src/compose/llm/openrouter.js';
+import { PRIMARY_MODEL } from '../src/compose/llm/pricing.js';
 import { validateAndNormalize } from '../src/data/index.js';
 import type { AcceptedResult } from '../src/data/types.js';
 
@@ -75,7 +76,7 @@ export const QUESTIONS: { fixture: Fixture; question: string; expected: string }
     {
         fixture: 'newYork',
         question: 'Restaurants with at least 1,000 reviews and a rating below 4.5, most reviewed first',
-        expected: 'explore, list, reviewsAtLeast 1000, ratingBelow 4.5',
+        expected: 'explore, list, reviews.atLeast 1000, rating.below 4.5',
     },
     {
         fixture: 'milano',
@@ -119,6 +120,9 @@ async function main(argv: string[]): Promise<number> {
     const silent = { info: () => undefined };
     let totalCost = 0;
     let totalMs = 0;
+    // Choice calls (spec 011: select and params) answered by the primary model, for SC-001.
+    let choiceCalls = 0;
+    let choiceByPrimary = 0;
 
     for (const [i, q] of QUESTIONS.entries()) {
         const n = i + 1;
@@ -128,8 +132,17 @@ async function main(argv: string[]): Promise<number> {
         const ms = Math.round(performance.now() - started);
         totalCost += c.usage.totalCost;
         totalMs += ms;
+        for (const call of c.usage.calls) {
+            if (call.step === 'layout' || call.outcome === 'skipped-too-large') continue;
+            choiceCalls += 1;
+            if (call.model.startsWith(PRIMARY_MODEL)) choiceByPrimary += 1;
+        }
         const calls = c.usage.calls
-            .map((x) => `${x.step}#${x.attempt} ${x.outcome}${x.errorKind ? `(${x.errorKind})` : ''} ${x.model}`)
+            .map(
+                (x) =>
+                    `${x.step}${x.module ? `(${x.module})` : ''}#${x.attempt} ${x.outcome}` +
+                    `${x.errorKind ? `(${x.errorKind})` : ''} ${x.model}`,
+            )
             .join(', ');
         console.log(`\n#${n} [${q.fixture}] ${q.question}`);
         console.log(`  expected: ${q.expected}`);
@@ -145,6 +158,7 @@ async function main(argv: string[]): Promise<number> {
         if (c.layout && c.origin.layout !== 'fallback') console.log(`  layout:\n${indent(c.layout.program)}`);
     }
     console.log(`\nTotal cost $${totalCost.toFixed(5)}, total time ${totalMs} ms`);
+    console.log(`Choice calls answered by ${PRIMARY_MODEL}: ${choiceByPrimary} of ${choiceCalls}`);
     return 0;
 }
 

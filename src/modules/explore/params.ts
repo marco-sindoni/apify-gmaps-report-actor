@@ -40,6 +40,29 @@ const presence = z.array(z.enum(PRESENCE_FIELDS)).refine(unique, { message: 'val
 const texts = (max: number) => z.array(z.string().trim().min(1).max(max)).max(10).optional();
 const lower = (s: string) => s.trim().toLowerCase();
 
+/**
+ * A range on one field, grouped as said in words ("a rating below 4.5" = rating.below 4.5). Flat names
+ * (ratingBelow, reviewsBelow) were mixed up by the composer in the 009 real runs.
+ */
+const range = (value: z.ZodNumber) =>
+    z
+        .strictObject({ atLeast: value.optional(), below: value.optional() })
+        .refine((r) => r.atLeast === undefined || r.below === undefined || r.atLeast < r.below, {
+            message: 'atLeast must be lower than below',
+            path: ['below'],
+        })
+        .optional();
+
+/**
+ * Grouping when the composer gives none: a list when it sorts by a place field (rating, reviews), else by
+ * category. In the 009 real runs the composer left it out for "most reviewed first" and lost a filter
+ * when correcting the refused choice.
+ */
+function groupByOf(p: { groupBy?: GroupBy | undefined; sortBy?: string | undefined }): GroupBy {
+    if (p.groupBy !== undefined) return p.groupBy;
+    return p.sortBy === 'rating' || p.sortBy === 'reviews' ? 'none' : 'category';
+}
+
 /** Settings of the explore module (data-model.md ExploreParams); `{}` gives places per primary category. */
 export const ExploreParamsSchema = z
     .strictObject({
@@ -49,11 +72,9 @@ export const ExploreParamsSchema = z
             .max(10)
             .optional()
             .describe('Leave out these categories'),
-        // atLeast is inclusive, below exclusive: the names say it, no description needed (research R2).
-        ratingAtLeast: z.number().min(1).max(5).optional(),
-        ratingBelow: z.number().min(1).max(5).optional(),
-        reviewsAtLeast: z.number().int().min(0).max(100_000).optional(),
-        reviewsBelow: z.number().int().min(1).max(100_000).optional(),
+        // atLeast is inclusive, below exclusive (research R2): {rating: {below: 4.5}}.
+        rating: range(z.number().min(1).max(5)).describe('Stars, decimals ok: 4.5'),
+        reviews: range(z.number().int().min(0).max(100_000)),
         has: presence.describe('Keep places having all'),
         lacks: presence.describe('Keep places lacking all'),
         postalCodes: texts(20).describe('Keep these postal codes'),
@@ -65,7 +86,7 @@ export const ExploreParamsSchema = z
             .max(EXPLORE.NAME_MAX)
             .optional()
             .describe('Part of the name'),
-        groupBy: z.enum(GROUP_BY).default('category').describe('Field to group by; none = list of places'),
+        groupBy: z.enum(GROUP_BY).optional().describe('none = list; default category, none if sortBy rating/reviews'),
         sortBy: z
             .enum(SORTS)
             .optional()
@@ -74,14 +95,9 @@ export const ExploreParamsSchema = z
         minGroupSize: z.number().int().min(1).max(100).default(1).describe('Drop smaller groups'),
         topK: z.number().int().min(1).max(25).default(EXPLORE.DEFAULT_TOP_K).describe(TOP_K_DESCRIPTION),
     })
-    .superRefine((p, ctx) => {
+    .superRefine((given, ctx) => {
+        const p = { ...given, groupBy: groupByOf(given) };
         const issue = (path: string, message: string) => ctx.addIssue({ code: 'custom', path: [path], message });
-        if (p.ratingAtLeast !== undefined && p.ratingBelow !== undefined && p.ratingAtLeast >= p.ratingBelow) {
-            issue('ratingBelow', 'ratingAtLeast must be lower than ratingBelow');
-        }
-        if (p.reviewsAtLeast !== undefined && p.reviewsBelow !== undefined && p.reviewsAtLeast >= p.reviewsBelow) {
-            issue('reviewsBelow', 'reviewsAtLeast must be lower than reviewsBelow');
-        }
         const has = p.has ?? [];
         const lacks = p.lacks ?? [];
         const both = has.filter((f) => lacks.includes(f));
@@ -98,7 +114,8 @@ export const ExploreParamsSchema = z
             }
         }
         if (p.groupBy === 'none' && p.minGroupSize > 1) issue('minGroupSize', 'minGroupSize needs a grouping');
-    });
+    })
+    .transform((p) => ({ ...p, groupBy: groupByOf(p) }));
 export type ExploreParams = z.infer<typeof ExploreParamsSchema>;
 
 /** The sort key actually used: the given one or the default of the case. */

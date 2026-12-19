@@ -2,11 +2,18 @@
 export const COMPOSE_CONFIG = Object.freeze({
     SELECT_INPUT_CAP: 6000,
     LAYOUT_INPUT_CAP: 16000,
-    SELECT_MAX_OUTPUT: 800,
+    /** Step 1 of the choice: modules only, no settings (spec 011). */
+    SELECT_MAX_OUTPUT: 400,
+    /** Step 2 of the choice: one request per run with the settings of its module only (spec 011). */
+    PARAMS_INPUT_CAP: 4000,
+    PARAMS_MAX_OUTPUT: 500,
     /** Below the 2,048-token output cap of the Apify OpenRouter proxy. */
     LAYOUT_MAX_OUTPUT: 1500,
     CALL_TIMEOUT_MS: 45_000,
-    MAX_LLM_CALLS: 4,
+    /** Worst case of spec 011: 2 (step 1) + 4 (step 2) + 2 (corrections) + 2 (layout). */
+    MAX_LLM_CALLS: 10,
+    /** Calls always kept for the layout and its correction (spec 011, FR-014). */
+    LAYOUT_RESERVE: 2,
     MAX_RUNS: 4,
     CATEGORY_LIST_LIMIT: 40,
     /** Category list sizes tried, in order, when the select input is over its cap. */
@@ -14,6 +21,8 @@ export const COMPOSE_CONFIG = Object.freeze({
     /** Top-K sizes tried, in order, for every composer package when the layout input is over its cap. */
     SELECTION_REDUCTION: Object.freeze([5, 3]),
     MAX_STATEMENTS: 80,
+    /** Statements the partial fallback may drop from a corrected layout (spec 012, research R7). */
+    MAX_DROPPED_STATEMENTS: 2,
     MAX_ERRORS_PER_CORRECTION: 20,
     MAX_ERROR_CHARS: 300,
     MAX_GENERATED_CHARS: 300,
@@ -22,6 +31,9 @@ export const COMPOSE_CONFIG = Object.freeze({
     QUESTION_MAX_LENGTH: 500,
     /** Longest accepted layout program, in characters (about the LAYOUT_MAX_OUTPUT tokens). */
     MAX_PROGRAM_CHARS: 8000,
+    /** Structured-output limits of the primary model's provider, per request (009 real runs, 011 probe). */
+    PROVIDER_MAX_OPTIONAL_FIELDS: 24,
+    PROVIDER_MAX_UNION_FIELDS: 16,
 });
 
 /** Name of the only data tool of the report (O8). */

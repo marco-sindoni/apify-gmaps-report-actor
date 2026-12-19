@@ -16,6 +16,8 @@ export type CallResult =
 
 export interface CallSpec {
     step: LlmStep;
+    /** Module of a `params` request (spec 011). */
+    module?: string;
     attempt: 1 | 2;
     /** Messages for each reduction level, from the fullest; the first under the cap is sent (research R10). */
     candidates: LlmMessage[][];
@@ -43,6 +45,11 @@ export class CallBudget {
         return this.sent;
     }
 
+    /** Calls still allowed in this composition (spec 011: the layout keeps LAYOUT_RESERVE of them). */
+    remaining(): number {
+        return Math.max(0, this.maxCalls - this.sent);
+    }
+
     async call(spec: CallSpec): Promise<CallResult> {
         if (this.sent >= this.maxCalls) return { kind: 'exhausted' };
         const messages = spec.candidates.find((m) => estimateTokens(m) <= spec.inputCap);
@@ -51,9 +58,12 @@ export class CallBudget {
             return { kind: 'too-large' };
         }
         this.sent += 1;
+        // The slot is taken before the call, so calls running in parallel keep their start order (spec 011).
+        const slot = this.record(this.empty(spec));
         const started = this.now();
         const result = await this.llm.complete({
             step: spec.step,
+            ...(spec.module ? { module: spec.module } : {}),
             messages,
             maxOutputTokens: spec.maxOutputTokens,
             timeoutMs: COMPOSE_CONFIG.CALL_TIMEOUT_MS,
@@ -61,19 +71,21 @@ export class CallBudget {
         });
         const durationMs = Math.round(this.now() - started);
         if (!result.ok) {
-            this.record({
+            this.replace(slot, {
                 ...this.empty(spec),
                 durationMs,
                 outcome: 'error',
                 errorKind: result.errorKind,
                 ...(result.finishReason ? { finishReason: result.finishReason } : {}),
                 ...(result.reasoningTokens !== undefined ? { reasoningTokens: result.reasoningTokens } : {}),
+                ...(result.primaryError ? { primaryError: result.primaryError } : {}),
             });
             return { kind: 'error', errorKind: result.errorKind };
         }
         const costEstimated = result.cost === undefined;
-        const index = this.record({
+        const index = this.replace(slot, {
             step: spec.step,
+            ...(spec.module ? { module: spec.module } : {}),
             attempt: spec.attempt,
             model: result.model,
             inputTokens: result.inputTokens,
@@ -85,6 +97,7 @@ export class CallBudget {
             outcome: 'rejected',
             ...(result.finishReason ? { finishReason: result.finishReason } : {}),
             ...(result.reasoningTokens !== undefined ? { reasoningTokens: result.reasoningTokens } : {}),
+            ...(result.primaryError ? { primaryError: result.primaryError } : {}),
         });
         return { kind: 'ok', content: result.content, index, messages };
     }
@@ -113,6 +126,7 @@ export class CallBudget {
     private empty(spec: CallSpec): LlmCall {
         return {
             step: spec.step,
+            ...(spec.module ? { module: spec.module } : {}),
             attempt: spec.attempt,
             model: '',
             inputTokens: 0,
@@ -127,5 +141,10 @@ export class CallBudget {
     private record(call: LlmCall): number {
         this.calls.push(call);
         return this.calls.length - 1;
+    }
+
+    private replace(index: number, call: LlmCall): number {
+        this.calls[index] = call;
+        return index;
     }
 }

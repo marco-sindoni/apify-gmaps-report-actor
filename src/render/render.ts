@@ -8,6 +8,7 @@ import { collectData } from './embed.js';
 import { formatNumber, reportLocale } from './format.js';
 import { prepareBasemap } from './map/basemap.js';
 import { prepareProgram } from './program.js';
+import { moduleTitle, pageFilters } from './filters.js';
 import { fillText, NOTE_TEXTS, PAGE_TEXTS } from './texts.js';
 import {
     BASEMAP_NOTED_REASONS,
@@ -35,10 +36,16 @@ export interface RenderDeps {
     app?: AppCode;
 }
 
-function pageNotes(notes: readonly UserNote[], locale: ReportLocale): PageNote[] {
+function pageNotes(notes: readonly UserNote[], locale: ReportLocale, catalog: Catalog): PageNote[] {
     return notes.map((n) => {
         const base = noteBaseMessage(n.code);
-        const extra = n.message.startsWith(base) ? n.message.slice(base.length).trim() : '';
+        // A note about one analysis names it with its title in the report language (spec 011), not the English
+        // title of the summary message.
+        const extra = n.module
+            ? moduleTitle(n.module, locale.texts, catalog)
+            : n.message.startsWith(base)
+              ? n.message.slice(base.length).trim()
+              : '';
         const message = [NOTE_TEXTS[locale.texts][n.code], extra].filter(Boolean).join(' ');
         return { code: n.code, message, generated: (n.details ?? []).map((d) => d.generated) };
     });
@@ -83,7 +90,8 @@ async function build(
         numberLocale: locale.numberLocale,
         texts: PAGE_TEXTS[locale.texts],
         header: header(meta, locale),
-        notes: pageNotes(allNotes, locale),
+        notes: pageNotes(allNotes, locale, deps.catalog),
+        filters: pageFilters(composition.runs, deps.catalog, locale),
         basemap: basemap ?? null,
     };
     const html = assembleDocument({

@@ -49,6 +49,8 @@ Priorità: **MVP** = necessario al primo lancio · **Dopo** = successivo al lanc
 | A3 | Modulo `quality` (distribuzione voti da `reviewsDistribution`) | Proposto | Dopo |
 | A4 | Modulo generico "raggruppa / filtra / ordina" per le domande fuori catalogo: modulo `explore` (spec 009) | Fatto | MVP |
 | A11 | `explore` con filtri sugli attributi di `additionalInfo` e tabelle a due campi (es. CAP × categoria) | Proposto | Dopo |
+| A12 | Scelta dei moduli con Haiku: uno schema dell'uscita strutturata per modulo (o scelta in due passi: prima i moduli, poi le impostazioni di ciascuno), perché il fornitore di Haiku rifiuta lo schema unico con le impostazioni di tutti i moduli ("Schema is too complex", limiti di 24 campi facoltativi e 16 con tipi alternativi) e oggi risponde sempre DeepSeek. Richiesta di Marco, 2026-12-19; dettagli in `docs/run-reali-009.md`. Fatto (spec 011, scelta in due passi: prima i moduli, poi le impostazioni di ciascuno con il suo schema) | Fatto (011) | MVP |
+| A13 | Meno impaginazioni di riserva: oggi, se Haiku sbaglia l'impaginazione due volte (cifre scritte nei testi invece dei segnaposto, espressioni non permesse), il report esce con l'impaginazione standard (stessi dati, titoli e testi generici). Nelle run della 011 è successo in 2 report su 24 (domande 11 e 18). Da fare: regole più chiare nel prompt con esempi e correzione automatica nel codice dei casi semplici invece di scartare l'impaginazione. Richiesta di Marco, 2026-12-19: spec 012, prima della 010 | Fatto (012, PR in revisione) | MVP |
 | A5 | Niente modulo su orari di affluenza o fascia di prezzo (campi vuoti nei dati reali) | Deciso | — |
 | A6 | Analisi concorrenza su recensioni non prioritaria: già coperta dall'add-on di compass | Deciso | — |
 | A9 | Fasce scoperte anche per gli orari di servizio (consegna, asporto, pranzo e cena): esclusi dalla 008 (decisione di Marco, 2026-12-19) | Proposto | Dopo |
@@ -98,6 +100,6 @@ Priorità: **MVP** = necessario al primo lancio · **Dopo** = successivo al lanc
 |---|---|---|---|
 | L1 | Slug e titolo per la ricerca nello Store (proposta: `google-maps-market-report`) | Proposto | MVP |
 | L2 | Provare l'add-on di analisi concorrenza di compass per definire le differenze | Deciso | MVP |
-| L3 | Registrare le domande degli utenti (anonime, storage con nome sul proprio account) | Deciso | Dopo |
+| L3 | Registrare le domande degli utenti e gli esiti delle run (anonime, storage con nome sul proprio account): un record per run senza identificativi del cliente né dati delle attività, email e telefoni oscurati, al massimo 6 mesi con cancellazione automatica su Apify, avviso privacy nel README. Analisi con LLM (classi di domande) dopo il lancio. Anticipato prima della 010 (decisione di Marco, 2026-12-19); spec in `specs/013-query-telemetry/` | Fatto (013) | MVP |
 | L4 | Change Radar: confronto fra run schedulate | Proposto | Dopo |
 | L5 | MCP App sulla propria infrastruttura AWS, solo dopo la validazione | Deciso | Dopo |

@@ -1,5 +1,6 @@
 import { Actor, log } from 'apify';
 import { createApifyGateway } from './acquire/index.js';
+import { LAYOUT_DIAGNOSTICS_ENV, layoutDiagnosticsOn } from './compose/diagnostics.js';
 import { createOpenRouterClient } from './compose/llm/openrouter.js';
 import { createApifyCharger, createApifyOutputStore } from './output/index.js';
 import { runActor } from './pipeline.js';
@@ -46,6 +47,9 @@ try {
         log.warning(`Map background (${MAP_ENV.switch}) left off: ${map.problems.join('; ')}`);
     }
     const mapDeps = createMapDeps(map.config);
+    // Operator layout diagnostics (spec 012): saves rejected layout answers; only for tests on the project fixtures.
+    const layoutDiagnostics = layoutDiagnosticsOn(process.env);
+    if (layoutDiagnostics) log.warning(`${LAYOUT_DIAGNOSTICS_ENV} is on: rejected layout answers are saved.`);
     const outcome = await runActor(await Actor.getInput(), {
         gateway: createApifyGateway(),
         llm: createOpenRouterClient(),
@@ -55,6 +59,7 @@ try {
         runId: Actor.configuration.actorRunId ?? 'local',
         trace,
         ...(mapDeps ? { map: mapDeps } : {}),
+        ...(layoutDiagnostics ? { layoutDiagnostics } : {}),
     });
     if (outcome.status === 'failed') failMessage = outcome.message;
 } catch (err) {

@@ -53,6 +53,8 @@ chartCard = Card([CardHeader("By category"), HorizontalBarChart(cats.label, [Ser
 
 export interface ComposeOptions {
     layout?: Scripted;
+    /** Answer to the correction request, when the first layout is rejected (spec 012). */
+    correction?: Scripted;
     question?: string;
     language?: string;
     params?: object;
@@ -69,6 +71,7 @@ export async function composeWith(data: AcceptedResult, options: ComposeOptions 
         );
     }
     script.push(options.layout ?? { error: 'http' });
+    if (options.correction !== undefined) script.push(options.correction);
     return compose({
         ...(options.question ? { question: options.question } : {}),
         places: data.places,

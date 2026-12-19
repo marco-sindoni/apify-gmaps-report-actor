@@ -27,6 +27,88 @@ export const DATA_TOOL_SPEC = {
     },
 };
 
+/** Short complete example of a report layout, in place of lang-core's example with @Count and Mutation (spec 012). */
+export const LAYOUT_EXAMPLE = `root = Stack([head, kpis, chartCard, tableCard])
+head = CardHeader("Underserved zones", "Where demand is high and supply is low")
+kpis = Stack([kpiA, kpiB], "row", "m", "stretch", "start", true)
+kpiA = Card([TextContent("Zones compared", "small"), TextContent("{{density.metrics.judgeableZones}}", "large-heavy")], "sunk")
+kpiB = Card([TextContent("Underserved zones", "small"), TextContent("{{density.metrics.underservedZones}}", "large-heavy")], "sunk")
+zones = Query("get_report_data", {key: "density.ranking"}, [])
+chartCard = Card([CardHeader("Score by zone"), HorizontalBarChart(zones.label, [Series("Score", zones.score)])])
+tableCard = Card([CardHeader("Most underserved zones"), Table([Col("Zone", zones.label), Col("Score", zones.score, "number")])])`;
+
+/** Removes the lines of a section that match, and renumbers its "1. " list. */
+function dropLines(section: string, drop: (line: string) => boolean): string {
+    let n = 0;
+    return section
+        .split('\n')
+        .filter((line) => !drop(line))
+        .map((line) => (/^\d+\. /.test(line) ? line.replace(/^\d+\./, `${++n}.`) : line))
+        .join('\n');
+}
+
+/**
+ * lang-core's prompt with the parts that contradict the report rules taken out (spec 012, research R1): operators,
+ * conditions, index access, string concatenation, refresh, Mutation, @functions, $variables, mock data. The library
+ * options cannot remove them. Throws if an expected part is missing, so a new lang-core version is noticed.
+ */
+export function cleanPrompt(prompt: string): string {
+    const sections = prompt.split('\n## ');
+    const find = (title: string) => {
+        const i = sections.findIndex((s) => s.startsWith(title));
+        if (i < 0) throw new Error(`OpenUI prompt: section "${title}" not found`);
+        return i;
+    };
+    const replace = (title: string, update: (s: string) => string) => {
+        const i = find(title);
+        const before = sections[i]!;
+        const after = update(before);
+        if (after === before) throw new Error(`OpenUI prompt: nothing changed in "${title}"`);
+        sections[i] = after;
+    };
+    const remove = (title: string) => sections.splice(find(title), 1);
+
+    replace('Syntax Rules', (s) =>
+        dropLines(s, (l) =>
+            /^\d+\. (String concatenation|Index access|Arithmetic|Comparison|Logical|Ternary|Parentheses)/.test(l),
+        ),
+    );
+    replace('Query', () =>
+        [
+            'Query — Report Data',
+            '',
+            '```',
+            'zones = Query("get_report_data", {key: "density.ranking"}, [])',
+            '```',
+            '',
+            '- First arg: always "get_report_data". Second arg: exactly {key: "<data key>"} with a key listed in the request.',
+            '- Third arg: [] for tables and aggregates, {} for metrics and params. Never data values. No fourth arg.',
+            '- Use dot access on results: zones.label reads the label of every row (array pluck).',
+            '- Query results use regular identifiers: `zones = Query(...)`.',
+            '',
+        ].join('\n'),
+    );
+    remove('Mutation');
+    remove('Data Workflow');
+    replace('Available Tools', (s) =>
+        s
+            .replace(/^Use these with Query\(\).*$/m, 'Use this tool only through Query().')
+            .replace(
+                /^- get_report_data: `null`$/m,
+                '- get_report_data: `[]` for tables and aggregates, `{}` for metrics and params',
+            )
+            .replace(/^CRITICAL: .*$/m, 'CRITICAL: Use ONLY this tool. Never invent tools, keys or data values.'),
+    );
+    replace('Hoisting', (s) => dropLines(s, (l) => /\$variable/.test(l)));
+    replace('Component Signatures', (s) =>
+        s.replace(
+            ' Optional visible is a reactive $boolean — auto-dismisses after 3s by setting $visible to false.',
+            ' Leave visible out.',
+        ),
+    );
+    return sections.join('\n## ');
+}
+
 export async function buildOpenUiSpec(): Promise<string> {
     // Composer view of the library: no React components, no render-only Col.format (spec 005, research R6).
     const placeholders = Object.fromEntries(REPORT_COMPONENTS.map((name) => [name, null])) as Record<
@@ -38,7 +120,14 @@ export async function buildOpenUiSpec(): Promise<string> {
         components: [...ALLOWED_COMPONENTS],
         root: library.root,
         schema: library.toJSONSchema(),
-        prompt: library.prompt({ tools: [DATA_TOOL_SPEC], bindings: false, builtinFunctions: false }),
+        prompt: cleanPrompt(
+            library.prompt({
+                tools: [DATA_TOOL_SPEC],
+                bindings: false,
+                builtinFunctions: false,
+                toolExamples: [LAYOUT_EXAMPLE],
+            }),
+        ),
     };
     return JSON.stringify(spec, null, 2) + '\n';
 }

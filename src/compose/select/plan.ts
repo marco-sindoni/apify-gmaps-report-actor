@@ -1,3 +1,4 @@
+import { foreignLanguage } from '../layout/text-language.js';
 import type { ModuleId, Place, QualityReport } from '../../data/types.js';
 import type { Catalog } from '../../modules/catalog.js';
 import { createResultStore, type ResultStore } from '../../modules/store.js';
@@ -59,6 +60,12 @@ export interface PlanResult {
 }
 
 const DEFAULT_LANGUAGE = 'en';
+/** Report languages (Marco, 2026-12-19): Italian or English; every other question language gets an English report. */
+const REPORT_LANGUAGES = new Set(['it', 'en']);
+export function reportLanguageOf(questionLanguage: string): string {
+    const primary = questionLanguage.trim().toLowerCase().split(/[-_]/)[0] ?? '';
+    return REPORT_LANGUAGES.has(primary) ? primary : DEFAULT_LANGUAGE;
+}
 
 /** Available modules of the report without a question (FR-009); explore stays out (spec 009, FR-016). */
 function defaultModules(catalog: Catalog, quality: QualityReport) {
@@ -181,9 +188,13 @@ async function chooseRuns(input: PlanInput, question: string): Promise<ChosenRun
         corrected = true;
     }
     budget.accept(choiceIndex);
-    const choice = choiceCheck.choice;
+    // The whole report in one language: the choice's question language mapped to a report language.
+    const choice = { ...choiceCheck.choice, language: reportLanguageOf(choiceCheck.choice.language) };
     uncoveredParts = choice.uncovered.map((u) => u.part);
-    const uncoveredTexts = choice.uncovered.map((u) => `${u.part}: ${u.reason}`);
+    // The part is the user's own words; a reason the LLM wrote in another language is left out (spec 012).
+    const uncoveredTexts = choice.uncovered.map((u) =>
+        u.reason.trim() === '' || foreignLanguage(u.reason, choice.language) ? u.part : `${u.part}: ${u.reason}`,
+    );
     if (choice.runs.length === 0) {
         return fallback([note('question-not-covered', undefined, uncoveredTexts)], choice.language);
     }

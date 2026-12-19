@@ -10,7 +10,7 @@
 
 ## Phase 1: Setup
 
-- [ ] T001 `docs/requisiti.md`: L3 rimanda a `specs/013-query-telemetry/`. `docs/stato-progetto.md` riga 013 "In corso": solo dopo il merge della 012 (che rinumera le righe), altrimenti alla fine prima della PR
+- [x] T001 `docs/requisiti.md`: L3 rimanda a `specs/013-query-telemetry/`. `docs/stato-progetto.md` riga 013 "In corso": solo dopo il merge della 012 (che rinumera le righe), altrimenti alla fine prima della PR
 - [x] T002 [P] Creare `src/telemetry/index.ts` e la cartella `test/telemetry/`
 
 ## Phase 2: Foundational (blocca tutte le storie)
@@ -84,7 +84,7 @@
 ## Phase 7: Documenti e chiusura
 
 - [x] T032 [P] `CLAUDE.md`: comando `telemetry-report`, variabili `REPORT_TELEMETRY*`, cartella `actors/telemetry-cleanup/`, regola "il record non contiene identificativi né dati delle attività"
-- [ ] T033 `npm run check` verde; `docs/requisiti.md` L3 "Fatto (013)" dopo la prova reale; `docs/stato-progetto.md` (vedi T001)
+- [x] T033 `npm run check` verde; `docs/requisiti.md` L3 "Fatto (013)" dopo la prova reale; `docs/stato-progetto.md` (vedi T001)
 
 ## Phase 8: Configurazione e prova reale (con Marco)
 

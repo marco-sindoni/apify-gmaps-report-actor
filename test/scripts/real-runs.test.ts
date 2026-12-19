@@ -3,6 +3,11 @@ import { QUESTIONS } from '../../scripts/compose-eval.js';
 import {
     choiceStats,
     composeSecs,
+    corpusEntries,
+    corpusFileName,
+    isFirstTryLayout,
+    isLlmLayout,
+    layoutCounts,
     EXPECTED_CHECKS,
     logData,
     passThreshold,
@@ -127,5 +132,39 @@ describe('real runs script helpers (T039)', () => {
         expect(passThreshold(12)).toBe(10);
         expect(passThreshold(14)).toBe(12);
         expect(passThreshold(3)).toBe(3);
+    });
+});
+
+describe('layout diagnostics and outcomes of spec 012 (T013)', () => {
+    it('names corpus files by question and attempt', () => {
+        expect(corpusFileName(7, 2)).toBe('07-2.json');
+        expect(corpusFileName(18, 1)).toBe('18-1.json');
+    });
+
+    it('builds corpus entries from the record and skips malformed items', () => {
+        const context = { question: 'q', fixture: 'milano', language: 'it', runs: [leads({ topK: 5 })] };
+        const record = [
+            { attempt: 1, program: 'root = Stack([])', errors: [{ code: 'digits-in-text', message: 'm' }] },
+            { attempt: 3, program: 'x', errors: [] },
+            { attempt: 2, program: 42, errors: [] },
+            'junk',
+        ];
+        expect(corpusEntries(record, context)).toEqual([
+            { ...context, attempt: 1, program: 'root = Stack([])', errors: [{ code: 'digits-in-text', message: 'm' }] },
+        ]);
+        expect(corpusEntries(undefined, context)).toEqual([]);
+    });
+
+    it('counts the new layout outcomes as written by the LLM, first try only without correction', () => {
+        for (const layout of ['llm', 'llm-repaired', 'llm-corrected', 'llm-corrected-repaired', 'llm-partial'])
+            expect(isLlmLayout(layout)).toBe(true);
+        expect(isLlmLayout('fallback')).toBe(false);
+        expect(['llm', 'llm-repaired', 'llm-corrected', 'llm-partial'].map(isFirstTryLayout)).toEqual([
+            true,
+            true,
+            false,
+            false,
+        ]);
+        expect(layoutCounts([{ layout: 'llm' }, { layout: 'fallback' }, { layout: 'llm' }])).toBe('fallback 1, llm 2');
     });
 });

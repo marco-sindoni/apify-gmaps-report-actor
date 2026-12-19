@@ -65,9 +65,9 @@ export const ExploreParamsSchema = z
             .describe('Leave out these categories'),
         // atLeast is inclusive, below exclusive: the names say it, no description needed (research R2).
         ratingAtLeast: z.number().min(1).max(5).optional(),
-        ratingBelow: z.number().min(1).max(5).optional().describe('Stars, e.g. rating below 4.5'),
+        ratingBelow: z.number().min(1).max(5).optional().describe('Stars: "rating below 4.5" = 4.5'),
         reviewsAtLeast: z.number().int().min(0).max(100_000).optional(),
-        reviewsBelow: z.number().int().min(1).max(100_000).optional().describe('Review count'),
+        reviewsBelow: z.number().int().min(1).max(100_000).optional().describe('Count, not stars'),
         has: presence.describe('Keep places having all'),
         lacks: presence.describe('Keep places lacking all'),
         postalCodes: texts(20).describe('Keep these postal codes'),
@@ -79,10 +79,7 @@ export const ExploreParamsSchema = z
             .max(EXPLORE.NAME_MAX)
             .optional()
             .describe('Part of the name'),
-        groupBy: z
-            .enum(GROUP_BY)
-            .optional()
-            .describe('Field to group by; none = list. Default category, or none if sortBy is rating or reviews'),
+        groupBy: z.enum(GROUP_BY).optional().describe('none = list; default category, none if sortBy rating/reviews'),
         sortBy: z
             .enum(SORTS)
             .optional()

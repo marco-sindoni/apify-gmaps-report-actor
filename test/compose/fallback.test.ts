@@ -127,3 +127,52 @@ describe('fallback layout with hours (spec 008)', () => {
         }
     });
 });
+
+describe('fallback layout in the report language (008 review)', () => {
+    const allModules = (data: AcceptedResult) => {
+        const store = createResultStore();
+        const runs: ExecutedRun[] = MVP_MODULES.map((m) => {
+            const outcome = catalog.run({ module: m.id, params: {} }, data.places, data.quality, store);
+            if (outcome.status !== 'ok') throw new Error(outcome.message);
+            return { runId: outcome.runId, module: m.id, params: store.params(outcome.runId), source: 'default' };
+        });
+        return { store, runs };
+    };
+
+    it('has Italian texts for every headline, aggregate, table and shown column of every module', async () => {
+        const { FALLBACK_TEXTS } = await import('../../src/compose/layout/fallback-texts.js');
+        for (const m of MVP_MODULES) {
+            const it_ = FALLBACK_TEXTS.it.modules?.[m.id];
+            expect(it_, m.id).toBeDefined();
+            const d = catalog.declaration(m.id);
+            for (const h of d.headline ?? []) expect(it_!.headline[h.metric], `${m.id} ${h.metric}`).toBeDefined();
+            for (const a of d.aggregates) expect(it_!.aggregates[a], `${m.id} ${a}`).toBeDefined();
+            for (const t of d.tables.filter((x) => !x.internal)) {
+                expect(it_!.tables[t.name], `${m.id} ${t.name}`).toBeDefined();
+                if (t.weekValue === undefined) {
+                    for (const c of t.columns.slice(0, 8))
+                        expect(it_!.columns[c.name], `${m.id} ${t.name}.${c.name}`).toBeDefined();
+                }
+            }
+        }
+    });
+
+    it('builds a valid Italian layout without English module texts, and keeps English for English', () => {
+        const { store, runs } = allModules(milano());
+        const it_ = buildFallbackLayout(runs, store, catalog, 'it');
+        expect(validateLayout(it_, store, catalog).ok).toBe(true);
+        for (const english of [
+            'Lead priorities',
+            'Underserved zones',
+            'Uncovered opening hours',
+            '"Map"',
+            '"Notes"',
+            '"Places"',
+        ])
+            expect(it_).not.toContain(english);
+        expect(it_).toContain('Orari scoperti');
+        const en = buildFallbackLayout(runs, store, catalog, 'en');
+        expect(validateLayout(en, store, catalog).ok).toBe(true);
+        expect(en).toContain('Uncovered opening hours');
+    });
+});

@@ -3,9 +3,14 @@ import type { ResultStore } from '../../modules/store.js';
 import { ZONE_BOUNDS_COLUMNS } from '../../modules/types.js';
 import { DATA_TOOL } from '../config.js';
 import type { ExecutedRun } from '../types.js';
+import { FALLBACK_TEXTS, type FallbackTexts } from './fallback-texts.js';
 
 const MAX_TABLE_COLUMNS = 8;
-const ORDINALS = ['first', 'second', 'third', 'fourth', 'fifth'];
+
+/** Fallback texts for a report language: Italian or English (any other language). */
+export function fallbackTexts(language: string): FallbackTexts {
+    return language.toLowerCase().startsWith('it') ? FALLBACK_TEXTS.it : FALLBACK_TEXTS.en;
+}
 
 /** "reviewsCount" → "Reviews count", "byGap" → "By gap". */
 export function humanize(name: string): string {
@@ -19,21 +24,33 @@ const query = (key: string, empty: '[]' | '{}') => `Query(${str(DATA_TOOL)}, {ke
 /**
  * Layout built by code from the module declarations only (FR-017, research R9): for each run a card with
  * the headline metrics as placeholders, a bar chart per non-empty aggregate, the declared tables and the notes.
- * Deterministic; fixed English texts without digits; passes validateLayout by construction (tested).
+ * Deterministic; fixed texts in the report language without digits; passes validateLayout by construction (tested).
  */
-export function buildFallbackLayout(runs: readonly ExecutedRun[], store: ResultStore, catalog: Catalog): string {
+export function buildFallbackLayout(
+    runs: readonly ExecutedRun[],
+    store: ResultStore,
+    catalog: Catalog,
+    language = 'en',
+): string {
     const lines: string[] = [];
     const sections: string[] = [];
+    const t = fallbackTexts(language);
 
     runs.forEach((run, i) => {
         const declaration = catalog.declaration(run.module);
+        const m = t.modules?.[run.module];
+        const tableTitle = (name: string) => m?.tables[name] ?? humanize(name === 'all' ? 'details' : name);
+        const columnLabel = (name: string) => m?.columns[name] ?? humanize(name);
         const id = `r${String.fromCharCode(97 + i)}`; // ra, rb, … (identifiers without digits)
         const parts: string[] = [];
         const sameModuleBefore = runs.slice(0, i).filter((r) => r.module === run.module).length;
+        const moduleTitle = m?.title ?? declaration.title;
         const title =
             sameModuleBefore === 0
-                ? declaration.title
-                : `${declaration.title}, ${ORDINALS[sameModuleBefore] ?? 'another'} view`;
+                ? moduleTitle
+                : t.view
+                      .replace('{title}', moduleTitle)
+                      .replace('{ordinal}', t.ordinals[sameModuleBefore] ?? t.another);
         lines.push(`${id}Head = CardHeader(${str(title)})`);
         parts.push(`${id}Head`);
 
@@ -42,7 +59,7 @@ export function buildFallbackLayout(runs: readonly ExecutedRun[], store: ResultS
             const kpis = headline.map((h, k) => {
                 const name = `${id}Kpi${String.fromCharCode(65 + k)}`;
                 lines.push(
-                    `${name} = Card([TextContent(${str(h.label)}, "small"), TextContent(${str(`{{${run.runId}.metrics.${h.metric}}}`)}, "large-heavy")], "sunk")`,
+                    `${name} = Card([TextContent(${str(m?.headline[h.metric] ?? h.label)}, "small"), TextContent(${str(`{{${run.runId}.metrics.${h.metric}}}`)}, "large-heavy")], "sunk")`,
                 );
                 return name;
             });
@@ -58,7 +75,7 @@ export function buildFallbackLayout(runs: readonly ExecutedRun[], store: ResultS
             const card = `${id}Agg${String.fromCharCode(65 + k)}`;
             lines.push(`${q} = ${query(key, '[]')}`);
             lines.push(
-                `${card} = Card([CardHeader(${str(humanize(aggregate))}), HorizontalBarChart(${q}.label, [Series("Places", ${q}.count)])])`,
+                `${card} = Card([CardHeader(${str(m?.aggregates[aggregate] ?? humanize(aggregate))}), HorizontalBarChart(${q}.label, [Series(${str(t.places)}, ${q}.count)])])`,
             );
             parts.push(card);
         });
@@ -72,30 +89,28 @@ export function buildFallbackLayout(runs: readonly ExecutedRun[], store: ResultS
             if (table.weekValue !== undefined) {
                 lines.push(`${q} = ${query(key, '[]')}`);
                 lines.push(
-                    `${card} = Card([CardHeader(${str(humanize(table.name))}), WeekGrid(${q}, ${str(table.weekValue)})])`,
+                    `${card} = Card([CardHeader(${str(tableTitle(table.name))}), WeekGrid(${q}, ${str(table.weekValue)})])`,
                 );
                 parts.push(card);
                 return;
             }
             const columns = table.columns
                 .slice(0, MAX_TABLE_COLUMNS)
-                .map((c) => `Col(${str(humanize(c.name))}, ${q}.${c.name})`)
+                .map((c) => `Col(${str(columnLabel(c.name))}, ${q}.${c.name})`)
                 .join(', ');
             lines.push(`${q} = ${query(key, '[]')}`);
-            lines.push(
-                `${card} = Card([CardHeader(${str(humanize(table.name === 'all' ? 'details' : table.name))}), Table([${columns}])])`,
-            );
+            lines.push(`${card} = Card([CardHeader(${str(tableTitle(table.name))}), Table([${columns}])])`);
             parts.push(card);
             // A zone map for zone tables (spec 007), otherwise a map for every table with coordinates (spec 005).
             const names = table.columns.map((c) => c.name);
             const zones = ZONE_BOUNDS_COLUMNS.every((c) => names.includes(c));
             if (zones && table.zoneValue !== undefined) {
                 const mapCard = `${id}Map${String.fromCharCode(65 + k)}`;
-                lines.push(`${mapCard} = Card([CardHeader("Map"), ZoneMap(${q}, ${str(table.zoneValue)})])`);
+                lines.push(`${mapCard} = Card([CardHeader(${str(t.map)}), ZoneMap(${q}, ${str(table.zoneValue)})])`);
                 parts.push(mapCard);
             } else if (!zones && names.includes('lat') && names.includes('lng')) {
                 const mapCard = `${id}Map${String.fromCharCode(65 + k)}`;
-                lines.push(`${mapCard} = Card([CardHeader("Map"), PlaceMap(${q})])`);
+                lines.push(`${mapCard} = Card([CardHeader(${str(t.map)}), PlaceMap(${q})])`);
                 parts.push(mapCard);
             }
         });
@@ -103,7 +118,9 @@ export function buildFallbackLayout(runs: readonly ExecutedRun[], store: ResultS
         const notes = store.get(`${run.runId}.notes`);
         if (Array.isArray(notes) && notes.length > 0) {
             lines.push(`${id}NotesData = ${query(`${run.runId}.notes`, '[]')}`);
-            lines.push(`${id}Notes = Card([CardHeader("Notes"), Table([Col("Note", ${id}NotesData.message)])])`);
+            lines.push(
+                `${id}Notes = Card([CardHeader(${str(t.notes)}), Table([Col(${str(t.note)}, ${id}NotesData.message)])])`,
+            );
             parts.push(`${id}Notes`);
         }
 

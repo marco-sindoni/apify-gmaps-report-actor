@@ -40,7 +40,8 @@ import {
 } from './schema.js';
 import { compareZones, isJudgeable, scoreZone, zoneFigures, type AreaContext, type ZoneFigures } from './score.js';
 
-const note = (code: DensityNoteCode, message: string): Note => ({ code, message });
+const note = (code: DensityNoteCode, message: string, values?: Note['values']): Note =>
+    values ? { code, message, values } : { code, message };
 const round = (x: number, digits: number) => Math.round(x * 10 ** digits) / 10 ** digits;
 
 interface BuiltZone {
@@ -200,6 +201,7 @@ export function runDensity(places: readonly Place[], params: DensityParams, ctx:
             note(
                 'too-few-zones',
                 `Too few places or zones to compare (${included.length} places, ${judgeable.length} zones with at least ${DENSITY.MIN_ZONE_PLACES} places): no ranking of underserved zones.`,
+                { places: included.length, zones: judgeable.length, minPlaces: DENSITY.MIN_ZONE_PLACES },
             ),
         );
     }
@@ -221,7 +223,9 @@ export function runDensity(places: readonly Place[], params: DensityParams, ctx:
     }
     if (isolated.size > 0) {
         notes.push(
-            note('isolated-excluded', `${isolated.size} places far from all the others were left out of the zones.`),
+            note('isolated-excluded', `${isolated.size} places far from all the others were left out of the zones.`, {
+                count: isolated.size,
+            }),
         );
     }
     if (collection.truncatedByLimit > 0 || collection.searchLimitReached) {
@@ -237,6 +241,7 @@ export function runDensity(places: readonly Place[], params: DensityParams, ctx:
             note(
                 'possible-gaps',
                 `${gaps.length} empty zones are surrounded by zones with places: they may be parks, water or areas without residents, so check them before drawing conclusions.`,
+                { count: gaps.length },
             ),
         );
     }
@@ -245,6 +250,7 @@ export function runDensity(places: readonly Place[], params: DensityParams, ctx:
             note(
                 'cell-size-raised',
                 `The zone size was raised to ${size} m to stay within ${DENSITY.MAX_GRID_CELLS} zones.`,
+                { size, maxZones: DENSITY.MAX_GRID_CELLS },
             ),
         );
     }

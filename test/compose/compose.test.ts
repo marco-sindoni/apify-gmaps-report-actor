@@ -83,7 +83,7 @@ describe('compose (US2, contracts/compose.md)', () => {
         expect(llm.requests).toHaveLength(3);
         expect(composition.origin).toEqual({ selection: 'llm', layout: 'fallback' });
         expect(composition.notes.map((n) => n.code)).toEqual(['layout-fallback']);
-        expect(composition.layout?.program).toContain('Lead priorities');
+        expect(composition.layout?.program).toContain('Contatti prioritari'); // Italian question → Italian fallback (008 review);
     });
 
     it.each([

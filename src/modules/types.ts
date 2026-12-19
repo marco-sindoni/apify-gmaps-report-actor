@@ -9,7 +9,10 @@ export interface UntrustedText {
 /** A code-generated note about a module result (closed list of codes per module). */
 export interface Note {
     code: string;
+    /** English message (summary, logs); the page translates it by code with `values` (008 review). */
     message: string;
+    /** Numbers and codes of the message, for the translated page text. */
+    values?: Record<string, number | string>;
 }
 
 /** One row of an aggregate; `label` is UntrustedText when it comes from scraped data. */

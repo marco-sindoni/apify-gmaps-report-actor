@@ -14,7 +14,7 @@ const en: ReportLocale = { language: 'en', numberLocale: 'en-US', texts: 'en' };
 
 describe('fixed module labels in the report language (008 review)', () => {
     it('keeps the English table equal to the module labels', () => {
-        expect(FIXED_LABELS.en).toEqual({ ...GAP_LABELS, ...ZONE_REASONS, ...HOUR_REASONS });
+        expect(FIXED_LABELS.en).toEqual({ ...GAP_LABELS, ...ZONE_REASONS, ...HOUR_REASONS, other: 'Other categories' });
     });
 
     it('translates reasons, gaps and aggregate rows by code, and rebuilds bands and days', () => {
@@ -44,8 +44,53 @@ describe('fixed module labels in the report language (008 review)', () => {
         const mi = milano();
         const store = createResultStore();
         catalog.run({ module: 'leads' }, mi.places, mi.quality, store);
-        const byGap = collectData(['leads.byGap'], store, it_)['leads.byGap'] as { label: string }[];
+        const byGap = collectData(['leads.byGap'], store, { locale: it_, moduleOf: () => 'leads' })['leads.byGap'] as {
+            label: string;
+        }[];
         expect(byGap.map((r) => r.label)).toContain('Senza sito web');
         expect((store.get('leads.byGap') as { label: string }[]).map((r) => r.label)).toContain('No website');
+    });
+});
+
+describe('module notes in the report language (008 review)', () => {
+    it('translates every note code of every module into Italian, with numbers in the locale', async () => {
+        const { MODULE_NOTE_TEXTS, localizeNotes } = await import('../../src/render/module-notes.js');
+        const { LEADS_NOTE_CODES } = await import('../../src/modules/leads/schema.js');
+        const { DENSITY_NOTE_CODES } = await import('../../src/modules/density/schema.js');
+        const { HOURS_NOTE_CODES } = await import('../../src/modules/hours/schema.js');
+        const it = MODULE_NOTE_TEXTS.it!;
+        expect(Object.keys(it.leads).sort()).toEqual([...LEADS_NOTE_CODES].sort());
+        expect(Object.keys(it.density).sort()).toEqual([...DENSITY_NOTE_CODES].sort());
+        expect(Object.keys(it.hours).sort()).toEqual([...HOURS_NOTE_CODES].sort());
+        const notes = [
+            { code: 'hours-missing', message: '1234 places have no opening hours…', values: { count: 1234 } },
+            { code: 'unknown', message: 'kept' },
+        ];
+        expect(localizeNotes('hours', notes, it_)).toEqual([
+            { ...notes[0], message: it.hours['hours-missing'].replace('{count}', '1.234') },
+            notes[1],
+        ]);
+        expect(localizeNotes('hours', notes, en)).toEqual(notes);
+        const gap = [{ code: 'gap-not-evaluable', message: 'x', values: { gap: 'noWebsite', field: 'website' } }];
+        expect((localizeNotes('leads', gap, it_) as { message: string }[])[0]!.message).toContain('"Senza sito web"');
+    });
+
+    it('leaves no placeholder unfilled for the notes the modules write', () => {
+        const mi = milano();
+        const store = createResultStore();
+        catalog.run({ module: 'hours', params: {} }, mi.places, mi.quality, store);
+        const data = collectData(['hours.notes'], store, { locale: it_, moduleOf: () => 'hours' });
+        const messages = (data['hours.notes'] as { message: string }[]).map((n) => n.message);
+        expect(messages.length).toBeGreaterThan(0);
+        for (const m of messages) expect(m).not.toMatch(/\{\w+\}|places|hours/);
+    });
+});
+
+describe('coded values shown as text (008 review)', () => {
+    it('translates the leads contact channel', () => {
+        expect(localizeLabels('leads.all', [{ contact: 'none' }, { contact: 'phone' }], it_)).toEqual([
+            { contact: 'Nessuno' },
+            { contact: 'Telefono' },
+        ]);
     });
 });

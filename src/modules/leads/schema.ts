@@ -78,5 +78,11 @@ export const LeadsResultSchema = z.strictObject({
     metrics: z.strictObject(
         Object.fromEntries(LEADS_METRICS.map((m) => [m, z.number()])) as Record<LeadsMetric, z.ZodNumber>,
     ),
-    notes: z.array(z.strictObject({ code: z.enum(LEADS_NOTE_CODES), message: z.string() })),
+    notes: z.array(
+        z.strictObject({
+            code: z.enum(LEADS_NOTE_CODES),
+            message: z.string(),
+            values: z.record(z.string(), z.union([z.number(), z.string()])).optional(),
+        }),
+    ),
 });

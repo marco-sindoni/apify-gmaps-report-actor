@@ -106,6 +106,20 @@ if (realTiles >= 0) {
         ['preview-newyork-en.html', await composeWith(ny, { layout: SIMPLE_LAYOUT_EN }), nyMeta],
         ['preview-newyork-fallback.html', await composeWith(ny), nyMeta],
         [
+            // Fallback layout in Italian for the three modules (008 review: every report in its language).
+            'preview-milano-fallback-it.html',
+            await composeWith(mi, {
+                question: 'farmacie: contatti, zone e orari',
+                layout: { error: 'http' },
+                runs: [
+                    { module: 'leads', params: { categories: ['Farmacia'] } },
+                    { module: 'density', params: { categories: ['Farmacia'] } },
+                    { module: 'hours', params: { categories: ['Farmacia'] } },
+                ],
+            }),
+            metaFor(mi),
+        ],
+        [
             'preview-milano-zone-it.html',
             await composeWith(mi, {
                 layout: ZONE_LAYOUT_IT,

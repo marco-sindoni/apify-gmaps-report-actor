@@ -1,6 +1,8 @@
 /** Data embedded in the page and its safe encoding (research R5, FR-003, FR-016). */
 import type { ResultStore } from '../modules/store.js';
+import type { ModuleId } from '../data/types.js';
 import { localizeLabels } from './labels.js';
+import { localizeNotes } from './module-notes.js';
 import type { EmbeddedData, ReportLocale } from './types.js';
 
 const isUntrusted = (v: unknown): v is { untrusted: string } =>
@@ -21,12 +23,23 @@ export function unwrapUntrusted(value: unknown): unknown {
 }
 
 /** Only the keys the layout reads, sorted (data-model.md EmbeddedData), fixed labels in the report language. */
-export function collectData(dataKeys: readonly string[], store: ResultStore, locale?: ReportLocale): EmbeddedData {
+export interface EmbedLanguage {
+    locale: ReportLocale;
+    /** The module of a run, for its notes. */
+    moduleOf: (runId: string) => ModuleId | undefined;
+}
+
+export function collectData(dataKeys: readonly string[], store: ResultStore, language?: EmbedLanguage): EmbeddedData {
     const data: EmbeddedData = {};
     for (const key of [...dataKeys].sort()) {
         if (!store.has(key)) continue;
         // Fixed labels first, while scraped labels are still UntrustedText objects (never translated).
-        const value = locale ? localizeLabels(key, store.get(key), locale) : store.get(key);
+        let value = store.get(key);
+        if (language) {
+            value = localizeLabels(key, value, language.locale);
+            if (key.endsWith('.notes'))
+                value = localizeNotes(language.moduleOf(key.slice(0, -'.notes'.length)), value, language.locale);
+        }
         data[key] = unwrapUntrusted(value);
     }
     return data;

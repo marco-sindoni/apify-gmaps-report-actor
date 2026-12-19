@@ -92,7 +92,12 @@ async function build(
         noscript: PAGE_TEXTS[locale.texts].noscript,
         config,
         program: prepared?.program ?? '',
-        data: prepared ? collectData(prepared.dataKeys, composition.store, locale) : {},
+        data: prepared
+            ? collectData(prepared.dataKeys, composition.store, {
+                  locale,
+                  moduleOf: (runId) => composition.runs.find((r) => r.runId === runId)?.module,
+              })
+            : {},
         ...(deps.app ? { app: deps.app } : {}),
     });
     return {
@@ -122,7 +127,7 @@ export async function renderReport(
         deps.logger.warning('Rendering the custom layout failed: using the standard layout', {
             error: error instanceof Error ? error.message : String(error),
         });
-        const fallback = buildFallbackLayout(composition.runs, composition.store, deps.catalog);
+        const fallback = buildFallbackLayout(composition.runs, composition.store, deps.catalog, locale.language);
         result = await build(
             fallback,
             composition,

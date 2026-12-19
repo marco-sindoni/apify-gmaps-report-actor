@@ -66,7 +66,7 @@ async function composeLayout(
             places: [...new Set(errors.map(errorPlace).filter((p): p is string => p !== undefined))],
         });
     const fallback = (notes: UserNote[]): LayoutOutcome => {
-        const program = buildFallbackLayout(runs, store, catalog);
+        const program = buildFallbackLayout(runs, store, catalog, language);
         const checked = validateLayout(program, store, catalog);
         // The fallback is valid by construction (tested); a failure here is a bug.
         if (!checked.ok) throw new Error(`Fallback layout is invalid: ${checked.errors.map(formatError).join(' ')}`);

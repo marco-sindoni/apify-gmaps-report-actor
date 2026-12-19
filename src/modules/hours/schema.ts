@@ -139,5 +139,11 @@ export const HoursResultSchema = z.strictObject({
     metrics: z.strictObject(
         Object.fromEntries(HOURS_METRICS.map((m) => [m, z.number()])) as Record<HoursMetric, z.ZodNumber>,
     ),
-    notes: z.array(z.strictObject({ code: z.enum(HOURS_NOTE_CODES), message: z.string() })),
+    notes: z.array(
+        z.strictObject({
+            code: z.enum(HOURS_NOTE_CODES),
+            message: z.string(),
+            values: z.record(z.string(), z.union([z.number(), z.string()])).optional(),
+        }),
+    ),
 });

@@ -17,7 +17,8 @@ import {
 import { scoreWeek } from './score.js';
 import { countWeek, DAYS, knownDay } from './week.js';
 
-const note = (code: HoursNoteCode, message: string): Note => ({ code, message });
+const note = (code: HoursNoteCode, message: string, values?: Note['values']): Note =>
+    values ? { code, message, values } : { code, message };
 const round3 = (x: number) => Math.round(x * 1000) / 1000;
 const DAY_NAMES = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'];
 
@@ -100,6 +101,7 @@ export function runHours(places: readonly Place[], params: HoursParams): ModuleR
             note(
                 'too-few-places',
                 `Too few places with readable opening hours to compare (${withHours.length}, at least ${HOURS.MIN_PLACES} needed): no ranking of time bands.`,
+                { places: withHours.length, minPlaces: HOURS.MIN_PLACES },
             ),
         );
     } else {
@@ -133,6 +135,7 @@ export function runHours(places: readonly Place[], params: HoursParams): ModuleR
             note(
                 'hours-missing',
                 `${hoursMissing.length} places have no opening hours or some unreadable days: they are left out of those days, not counted as closed.`,
+                { count: hoursMissing.length },
             ),
         );
     }

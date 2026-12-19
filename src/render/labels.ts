@@ -10,7 +10,8 @@ import { decodeWeekband } from '../modules/weekband.js';
 import { formatWeekband } from './format.js';
 import type { ReportLocale, TextsLanguage } from './types.js';
 
-type FixedLabelCode = GapCode | ZoneReasonCode | HourReasonCode;
+/** `other`: the remainder row of the leads category aggregate. */
+type FixedLabelCode = GapCode | ZoneReasonCode | HourReasonCode | 'other';
 
 export const FIXED_LABELS: Record<TextsLanguage, Record<FixedLabelCode, string>> = {
     en: {
@@ -24,6 +25,7 @@ export const FIXED_LABELS: Record<TextsLanguage, Record<FixedLabelCode, string>>
         highDemand: 'Many reviews per place compared with the area',
         dayDrop: 'Fewer open than on other days at the same hour',
         contextDrop: 'Other businesses open, few of the searched ones',
+        other: 'Other categories',
     },
     it: {
         noWebsite: 'Senza sito web',
@@ -36,12 +38,19 @@ export const FIXED_LABELS: Record<TextsLanguage, Record<FixedLabelCode, string>>
         highDemand: "Molte recensioni per attività rispetto all'area",
         dayDrop: 'Meno aperti che negli altri giorni alla stessa ora',
         contextDrop: 'Altre attività aperte, poche di quelle cercate',
+        other: 'Altre categorie',
     },
+};
+
+/** Values of the leads `contact` column (codes shown as text). */
+export const CONTACT_TEXTS: Record<TextsLanguage, Record<string, string>> = {
+    en: { phone: 'Phone', website: 'Website', none: 'None' },
+    it: { phone: 'Telefono', website: 'Sito web', none: 'Nessuno' },
 };
 
 const isRecord = (v: unknown): v is Record<string, unknown> => typeof v === 'object' && v !== null && !Array.isArray(v);
 
-const fixedLabel = (language: TextsLanguage, code: unknown): string | undefined =>
+export const fixedLabel = (language: TextsLanguage, code: unknown): string | undefined =>
     typeof code === 'string' && Object.hasOwn(FIXED_LABELS[language], code)
         ? FIXED_LABELS[language][code as FixedLabelCode]
         : undefined;
@@ -53,13 +62,16 @@ const weekdayName = (day: number, numberLocale: string) =>
 /**
  * Replaces plain-string labels that the renderer can rebuild: `{code, label}` (gaps, reasons),
  * aggregate rows `{key, label, count}` with a fixed code, rows with a valid `band` (time bands),
- * and, for a `.byDay` aggregate, day keys "0"–"6".
+ * for a `.byDay` aggregate, day keys "0"–"6", and the `contact` codes of leads.
  */
 export function localizeLabels(dataKey: string, value: unknown, locale: ReportLocale): unknown {
     const visit = (v: unknown): unknown => {
         if (Array.isArray(v)) return v.map(visit);
         if (!isRecord(v)) return v;
         const out = Object.fromEntries(Object.entries(v).map(([k, x]) => [k, visit(x)]));
+        if (typeof out.contact === 'string' && Object.hasOwn(CONTACT_TEXTS[locale.texts], out.contact)) {
+            out.contact = CONTACT_TEXTS[locale.texts][out.contact];
+        }
         if (typeof out.label !== 'string') return out;
         const byCode =
             fixedLabel(locale.texts, out.code) ??

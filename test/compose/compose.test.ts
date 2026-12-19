@@ -204,7 +204,7 @@ describe('range settings of explore (009 real runs: grouped thresholds)', () => 
         const catalog = createCatalog();
         const schema = selectionJsonSchema(catalog.moduleIds().map((id) => catalog.declaration(id).paramsSchema));
         const params = schema.schema.properties.runs.items.properties.params as {
-            properties: Record<string, { type?: unknown; properties?: object; additionalProperties?: boolean }>;
+            properties: Record<string, { type?: string; properties?: object; additionalProperties?: boolean }>;
         };
         expect(params.properties.rating).toMatchObject({
             type: 'object',

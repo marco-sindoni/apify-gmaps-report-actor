@@ -26,26 +26,22 @@ export type Selection = z.infer<typeof SelectionSchema>;
 
 type JsonNode = Record<string, unknown>;
 
-/**
- * Keeps the parts of a JSON schema node that the primary model's provider accepts in structured output:
- * type, enum, description; limits stay in the catalog text and the code checks. Settings stay optional and
- * not nullable: the provider allows at most 24 optional fields and 16 nullable or union fields in a schema
- * (009 real runs, where every choice of modules had gone to the fallback model). A test keeps both counts.
- */
+/** Keeps the parts of a JSON schema node that structured output supports; drops defaults and length limits. */
 function plainNode(node: JsonNode): JsonNode {
     const out: JsonNode = {};
-    for (const key of ['type', 'enum', 'description']) if (node[key] !== undefined) out[key] = node[key];
+    for (const key of ['type', 'enum', 'description', 'minimum', 'maximum', 'minItems', 'maxItems']) {
+        if (node[key] !== undefined) out[key] = node[key];
+    }
     if (node.items && typeof node.items === 'object') out.items = plainNode(node.items as JsonNode);
     if (node.properties && typeof node.properties === 'object') {
         // Object settings such as a range {atLeast, below} (spec 009): closed, nothing required.
-        const props = node.properties as Record<string, JsonNode>;
-        out.properties = Object.fromEntries(Object.entries(props).map(([k, v]) => [k, plainNode(v)]));
+        out.properties = Object.fromEntries(
+            Object.entries(node.properties as Record<string, JsonNode>).map(([k, v]) => [k, plainNode(v)]),
+        );
         out.additionalProperties = false;
     }
     return out;
 }
-
-const SHARED_SETTINGS = ['categories', 'topK'];
 
 /**
  * Typed `params` for structured output: every setting of every module of the catalog, none required. A free
@@ -63,19 +59,20 @@ export function paramsJsonSchema(paramsSchemas: readonly z.ZodType[]): JsonNode 
             else if (JSON.stringify(known) !== JSON.stringify(plain)) properties[name] = { anyOf: [known, plain] };
         }
     }
-    // Settings every module has are required (categories: [] = all), to keep the optional fields under the
-    // provider limit of 24 (009 real runs).
-    const shared = SHARED_SETTINGS.filter((name) => properties[name] !== undefined);
     return {
         type: 'object',
         description: 'Settings of the module, as in the catalog; omit a setting to use its default',
         additionalProperties: false,
-        ...(shared.length > 0 ? { required: shared } : {}),
         properties,
     };
 }
 
-/** JSON schema sent as structured output, with `params` typed from the catalog (not strict: none is required; no run names, a second run of a module is named by code). */
+/**
+ * Note (009 real runs): the primary model's provider refuses this schema (24+ optional fields, then
+ * "Schema is too complex" even within its stated limits), so the choice of modules is answered by the
+ * fallback model; the refusal is logged as primaryError. A schema per module is the way to bring it back.
+ */
+/** JSON schema sent as structured output, with `params` typed from the catalog (not strict: none is required). */
 export function selectionJsonSchema(paramsSchemas: readonly z.ZodType[]) {
     return {
         name: 'module_selection',
@@ -95,6 +92,7 @@ export function selectionJsonSchema(paramsSchemas: readonly z.ZodType[]) {
                         properties: {
                             module: { type: 'string', description: 'Module id from the catalog' },
                             params: paramsJsonSchema(paramsSchemas),
+                            as: { type: 'string', description: 'Run name, only for a second run of the same module' },
                         },
                     },
                 },

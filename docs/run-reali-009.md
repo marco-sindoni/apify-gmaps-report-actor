@@ -1,6 +1,6 @@
 # Run reali della 009 (modulo `explore`)
 
-Data: 2026-12-19, con l'ok di Marco. Actor privato sull'account del gestore, scritto con `scripts/real-runs.ts`. Spesa totale circa 0,08 $ (LLM e calcolo), in tredici giri.
+Data: 2026-12-19, con l'ok di Marco. Actor privato sull'account del gestore, scritto con `scripts/real-runs.ts`. Spesa totale circa 0,095 $ (LLM e calcolo), in quattordici giri.
 
 ## Esito
 
@@ -105,3 +105,18 @@ DeepSeek di nuovo affidabile (18 giusta al primo colpo, 5 impaginazioni su 5), m
 - Impaginazioni senza riserva: 5 su 5 (soglia 5) ✅
 - Costo medio della composizione: 0.0020 $ per report (soglia 0,05 $) ✅
 - Modalità dataset (100 attività): costo medio della run 0.0004 $, di cui LLM 0.0020 $.
+
+## Giro 13 (schema nei limiti dichiarati del fornitore)
+
+Il fornitore di Haiku rifiuta ancora: "Schema is too complex", anche dentro i limiti dichiarati. DeepSeek, senza i limiti numerici e senza `as`, sceglie peggio (2 su 5). **Decisione**: lo schema torna com'era al giro 10 (quello con cui la domanda 18 è giusta), Haiku resta escluso dalla scelta dei moduli e il rifiuto resta nel log. Per riportare Haiku serve uno schema per modulo (lavoro a parte). Restano: Haiku provato per primo con il motivo del rifiuto nel log, nome automatico della seconda esecuzione, impostazioni di altri moduli e valori vuoti tolti dalle risposte, controllo dei numeri, impostazioni usate nel report.
+
+| Run | Domanda | Attesa | Esito | Moduli | Impaginazione | Chiamate LLM | Token (in/out) | Costo LLM | Costo run | Costo scraper | Durata | Memoria max |
+| #11 | Which neighborhood has the fewest restaurants? | density (spec 007) or explore by neighborhood (spec 009) | ❌ | explore {"categories":["Restaurant"],"order":"desc","minGroupSize":1,"topK":3,"groupBy":"category"}; explore {"categories":["Restaurant"],"order":"desc","minGroupSize":1,"topK":3,"groupBy":"category"} | llm-corrected | 3 | 22408/960 | 0.0028 $ | 0.0007 $ | 0.0000 $ | 11 s | 69 MB |
+| #17 | quante farmacie ci sono per CAP? | explore, Farmacia, groupBy postalCode | ❌ | explore {"categories":["Farmacia"],"sortBy":"count","order":"desc","minGroupSize":1,"topK":25,"groupBy":"category"}; explore {"categories":["Farmacia omeopatica","Farmacia veterinaria","Parafarmacia"],"sortBy":"count","order":"desc","minGroupSize":1,"topK":25,"groupBy":"category"} | llm-corrected | 3 | 20658/1472 | 0.0028 $ | 0.0010 $ | 0.0000 $ | 15 s | 147 MB |
+| #18 | Restaurants with at least 1,000 reviews and a rating below 4.5, most reviewed first | explore, list, reviews.atLeast 1000, rating.below 4.5 | ❌ | explore {"categories":["Restaurant"],"order":"desc","minGroupSize":1,"topK":25,"groupBy":"category"} | llm-corrected | 4 | 24615/1775 | 0.0039 $ | 0.0008 $ | 0.0000 $ | 12 s | 68 MB |
+| #19 | farmacie senza sito web, e quante farmacie ci sono per CAP | leads (Farmacia, noWebsite) + explore (Farmacia, postalCode) | ✅ | leads {"categories":["Farmacia"],"gaps":["noWebsite"],"minReviews":0,"topK":25}; explore {"categories":["Farmacia"],"groupBy":"postalCode","sortBy":"count","order":"desc","minGroupSize":1,"topK":25} | fallback | 3 | 26117/2149 | 0.0035 $ | 0.0008 $ | 0.0000 $ | 12 s | 147 MB |
+| #20 | Who should I call first to sell a website? | leads, not explore | ✅ | leads {"categories":[],"gaps":["noWebsite","unclaimed","noPhone","noHours","lowRating"],"minReviews":0,"topK":25} | llm | 2 | 12769/472 | 0.0018 $ | 0.0004 $ | 0.0000 $ | 6 s | 69 MB |
+- Scelte attese: 2 su 5 (soglia 5) ❌
+- Impaginazioni senza riserva: 4 su 5 (soglia 5) ❌
+- Costo medio della composizione: 0.0030 $ per report (soglia 0,05 $) ✅
+- Modalità dataset (100 attività): costo medio della run 0.0008 $, di cui LLM 0.0030 $.

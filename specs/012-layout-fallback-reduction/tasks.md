@@ -108,8 +108,8 @@
 - [x] T038 [P] Aggiornare `CLAUDE.md` (variabile `REPORT_LAYOUT_DIAGNOSTICS`, opzione `--layout-diagnostics`) e la checklist di lancio della spec 010 in `specs/010-monetization-launch/spec.md` se presente su `main`, altrimenti una riga in `docs/stato-progetto.md` "In sospeso": controllare che la variabile non sia impostata prima della pubblicazione
 - [x] T039 `npm run check` completo verde; `npm run build`
 - [x] T039a Controllo della lingua dei testi (FR-016a): `src/compose/layout/text-language.ts` (lessici it/en, parole in comune escluse), errore `wrong-language` in `validate.ts` con la lingua del report, riparazione in `repair.ts`, motivi delle parti non coperte e lingua del report (italiano o inglese, inglese per le altre) in `select/plan.ts`, regola 4 del prompt e suggerimento di correzione; prove in `test/compose/text-language.test.ts`, `repair.test.ts`, `layout-corpus.test.ts` (06-1), `no-question.test.ts`, `compose.test.ts`
-- [ ] T040 **Prova reale finale a pagamento, solo con l'ok di Marco** (circa 0,06 $): `real-runs.ts --confirm-paid-run 1 2 … 20`; esito in `docs/run-reali-012.md` con SC-001, SC-002, SC-004
-- [ ] T041 Aggiornare `docs/stato-progetto.md` (riga 012 "PR in revisione", decisioni della 012) e `docs/requisiti.md` (A13); scarti dal piano in fondo a questo file; PR verso `main` con assegnatario e revisione chiesta a Marco
+- [x] T040 **Prova reale finale a pagamento, solo con l'ok di Marco** (circa 0,06 $): `real-runs.ts --confirm-paid-run 1 2 … 20`; esito in `docs/run-reali-012.md` con SC-001, SC-002, SC-004
+- [x] T041 Aggiornare `docs/stato-progetto.md` (riga 012 "PR in revisione", decisioni della 012) e `docs/requisiti.md` (A13); scarti dal piano in fondo a questo file; PR verso `main` con assegnatario e revisione chiesta a Marco
 
 ---
 
@@ -137,3 +137,14 @@ T016–T018 (prompt di lang-core) · T023–T024 (numeri nei testi) · T025 (tes
 4. Rifinitura, ok per T040, PR.
 
 MVP: US3 + US1 (le cifre nei testi sono la prima causa dei report standard); US2 e US4 completano.
+
+## Scarti dal piano
+
+1. `.actor/dataset_schema.json` non elenca i valori di `layout`: non è stato toccato; i tre nuovi valori (`llm-repaired`, `llm-corrected-repaired`, `llm-partial`) e `layoutRepairs` sono in `src/output/summary.ts` e nei suoi test.
+2. Invece di un tokenizzatore (`tokenize`) le riparazioni usano una vista del testo del programma (`src/compose/layout/program-text.ts`: stringhe, chiamate, istruzioni), più semplice e sufficiente per modifiche puntuali.
+3. Nuovo tipo di riparazione `inline-query` (Query scritta dentro un componente, spostata in un'istruzione a sé), emerso dal corpus.
+4. Una riparazione che lascia il report senza dati (tutti gli elementi tolti) conta come rifiuto; la correzione riceve il programma riparato solo se ha meno errori dell'originale.
+5. Il ripiego parziale rifiuta quando non resta nessuna vista scritta dall'LLM (sarebbe un report standard senza la nota).
+6. Numeri ambigui (lo stesso valore in due segnaposto) non vengono mai sostituiti: il testo segue la regola dei testi con cifre.
+7. FR-016a aggiunto durante l'implementazione su richiesta di Marco: controllo della lingua dei testi (errore `wrong-language`, riparazione senza traduzione) e lingue del report limitate a italiano e inglese, inglese per tutte le altre.
+8. `CLAUDE.md` e la nota di lancio in `docs/stato-progetto.md` "In sospeso" (la spec 010 non è ancora su `main`).

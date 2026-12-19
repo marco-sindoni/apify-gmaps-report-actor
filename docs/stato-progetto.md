@@ -44,13 +44,13 @@ Actor Apify "Google Maps Market Report": dai dati del Google Maps Scraper (compa
 | 009 | Modulo generico `explore` (filtra, raggruppa, ordina) | Fatta, su `main` (PR 11; correzioni dalle run reali nella PR 12) |
 | 010 | Monetizzazione e lancio | Da fare |
 | 011 | Scelta dei moduli con Haiku, in due passi (requisito A12; fatta prima della 010) | Fatta, su `main` (PR 13; prove reali in `docs/run-reali-011.md`) |
-| 012 | Meno impaginazioni standard: diagnosi, esempi nel prompt, riparazione nel codice (requisito A13; prima della 010) | Task approvati, implementazione in corso |
+| 012 | Meno impaginazioni standard: diagnosi, esempi nel prompt, riparazione nel codice (requisito A13; prima della 010) | PR in revisione |
 
 Dopo il lancio (numeri spostati per la 011 e la 012): 013 registrazione domande, 014 modulo `quality`, 015 esportazione CSV, 016 traduzioni e dati ISTAT, 017 Change Radar, 018 MCP App.
 
 ## In sospeso
 
-- **Meno impaginazioni di riserva** (requisito A13): spec 012, da fare prima della 010. Sulle 97 run reali del 18–19 dicembre l'impaginazione è passata alla riserva nel 12% dei report e alla correzione nel 33% (`specs/012-layout-fallback-reduction/spec.md`).
+- **Meno impaginazioni di riserva** (requisito A13): spec 012 fatta, PR in revisione. Prova finale del 2026-12-19: 20 su 20 impaginazioni dell'LLM alla prima risposta (17 accettate, 3 riparate nel codice), nessuna correzione e nessuna riserva (prima: 12% riserva, 33% correzione). Ogni testo del report nella sua lingua (controllo nel codice); report in italiano o inglese, inglese per le altre lingue (`docs/run-reali-012.md`).
 - **Prima della pubblicazione (lancio, 010)**: controllare che la variabile `REPORT_LAYOUT_DIAGNOSTICS` NON sia impostata sull'actor pubblico (spec 012). Se accesa salva le risposte di impaginazione scartate nello store della run; `scripts/real-runs.ts --layout-diagnostics` la toglie da sola a fine prova.
 - Prova reale della composizione (SC-005 della 004): **fatta** il 2026-12-18 con le prime run reali su Apify (spec 006): 12/12 scelte attese, 12/12 impaginazioni senza riserva, 0,0017 $ di LLM per report. Ha fatto emergere tre problemi corretti nella 006 (permessi sul dataset dell'utente, ragionamento del modello, impostazioni dei moduli nell'uscita strutturata). Dettagli in `docs/run-reali.md`. Dal cloud il proxy OpenRouter di Apify risponde solo da dentro una run; le run si lanciano con `scripts/real-runs.ts` (ambiente cloud con `api.apify.com` permesso).
 - Scheda Output della console (T5): verificata a mano da Marco il 2026-12-18 su run reali; il link pubblico firmato funziona.

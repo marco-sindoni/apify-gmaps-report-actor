@@ -10,10 +10,14 @@ export interface FakeGatewayOptions {
     /** When set, runScraper throws this error. */
     scraperStartError?: Error;
     secondsLeft?: number | undefined;
+    /** Store record returned by getScraperListing; an Error makes it resolve undefined as the real one does. */
+    scraperListing?: unknown;
+    userIsPaying?: boolean;
 }
 
 export interface FakeGatewayCalls {
-    runScraper: Array<{ input: ScraperInput; timeoutSecs: number }>;
+    runScraper: Array<{ input: ScraperInput; timeoutSecs: number; maxTotalChargeUsd?: number }>;
+    getScraperListing: number;
     getDataset: string[];
     listItems: Array<{ datasetId: string; limit: number }>;
 }
@@ -22,12 +26,16 @@ export interface FakeGatewayCalls {
 export function createFakeGateway(options: FakeGatewayOptions = {}): ApifyGateway & { calls: FakeGatewayCalls } {
     const datasets: Record<string, unknown[]> = { ...options.datasets };
     if (options.scraperRows) datasets['scraper-dataset'] = options.scraperRows;
-    const calls: FakeGatewayCalls = { runScraper: [], getDataset: [], listItems: [] };
+    const calls: FakeGatewayCalls = { runScraper: [], getScraperListing: 0, getDataset: [], listItems: [] };
 
     return {
         calls,
-        async runScraper(input, { timeoutSecs }): Promise<ScraperRun> {
-            calls.runScraper.push({ input, timeoutSecs });
+        async runScraper(input, { timeoutSecs, maxTotalChargeUsd }): Promise<ScraperRun> {
+            calls.runScraper.push({
+                input,
+                timeoutSecs,
+                ...(maxTotalChargeUsd !== undefined ? { maxTotalChargeUsd } : {}),
+            });
             if (options.scraperStartError) throw options.scraperStartError;
             datasets['scraper-dataset'] ??= [];
             return { runId: 'scraper-run', status: options.scraperStatus ?? 'SUCCEEDED', datasetId: 'scraper-dataset' };
@@ -41,6 +49,11 @@ export function createFakeGateway(options: FakeGatewayOptions = {}): ApifyGatewa
             calls.listItems.push({ datasetId, limit });
             return (datasets[datasetId] ?? []).slice(0, limit);
         },
+        async getScraperListing() {
+            calls.getScraperListing++;
+            return options.scraperListing instanceof Error ? undefined : options.scraperListing;
+        },
+        userIsPaying: () => options.userIsPaying ?? false,
         secondsLeft: () => options.secondsLeft,
     };
 }

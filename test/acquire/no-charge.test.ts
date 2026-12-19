@@ -16,6 +16,13 @@ describe('acquisition never charges (FR-014)', () => {
 
     it('exposes a gateway without any charging method', () => {
         const methods = Object.keys(createFakeGateway()).filter((k) => k !== 'calls');
-        expect(methods.sort()).toEqual(['getDataset', 'listItems', 'runScraper', 'secondsLeft']);
+        expect(methods.sort()).toEqual([
+            'getDataset',
+            'getScraperListing',
+            'listItems',
+            'runScraper',
+            'secondsLeft',
+            'userIsPaying',
+        ]);
     });
 });

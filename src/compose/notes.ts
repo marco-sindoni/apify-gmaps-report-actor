@@ -16,6 +16,7 @@ const MESSAGES: Record<UserNoteCode, string> = {
     'question-number-unused': 'Some numbers in the question were not applied as filters; check the settings used:',
     'run-params-invalid': 'This requested analysis could not be set up and is not shown:',
     'run-params-default': 'This analysis uses its default settings because the request limit was reached:',
+    'spending-limit-reduced': 'Fewer places were collected than requested, to stay within your maximum cost per run:',
 };
 
 /** English base message of a note code (the page translates it, spec 005). */

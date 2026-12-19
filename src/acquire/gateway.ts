@@ -16,7 +16,11 @@ export interface ScraperRun {
  */
 export interface ApifyGateway {
     /** Starts the scraper as a child run aborted with this run, and waits for it to finish. */
-    runScraper(input: ScraperInput, options: { timeoutSecs: number }): Promise<ScraperRun>;
+    runScraper(input: ScraperInput, options: { timeoutSecs: number; maxTotalChargeUsd?: number }): Promise<ScraperRun>;
+    /** The scraper's public Store record (price list included), or undefined when it cannot be read (spec 010 R4). */
+    getScraperListing(): Promise<unknown>;
+    /** True when the customer is on a paid Apify plan (`APIFY_USER_IS_PAYING`). */
+    userIsPaying(): boolean;
     /** Dataset metadata, or undefined when it does not exist or is not accessible. */
     getDataset(datasetId: string): Promise<{ id: string; itemCount: number } | undefined>;
     /** First `limit` items of a dataset, in dataset order. */
@@ -39,10 +43,11 @@ function statusCodeOf(err: unknown): number | undefined {
  */
 export function createApifyGateway(): ApifyGateway {
     return {
-        async runScraper(input, { timeoutSecs }) {
+        async runScraper(input, { timeoutSecs, maxTotalChargeUsd }) {
             const run = await Actor.call(ACQUIRE.scraperActorId, input, {
                 abortWithParent: true,
                 timeout: timeoutSecs,
+                ...(maxTotalChargeUsd !== undefined ? { maxTotalChargeUsd } : {}),
             });
             return { runId: run.id, status: run.status, datasetId: run.defaultDatasetId };
         },
@@ -59,6 +64,22 @@ export function createApifyGateway(): ApifyGateway {
         async listItems(datasetId, limit) {
             const { items } = await Actor.apifyClient.dataset(datasetId).listItems({ limit });
             return items;
+        },
+        async getScraperListing() {
+            let timer: NodeJS.Timeout | undefined;
+            const timeout = new Promise<undefined>((resolve) => {
+                timer = setTimeout(() => resolve(undefined), ACQUIRE.scraperListingTimeoutSecs * 1000);
+            });
+            try {
+                return await Promise.race([Actor.apifyClient.actor(ACQUIRE.scraperActorId).get(), timeout]);
+            } catch {
+                return undefined;
+            } finally {
+                clearTimeout(timer);
+            }
+        },
+        userIsPaying() {
+            return Actor.configuration.userIsPaying === true;
         },
         secondsLeft() {
             const timeoutAt = Actor.configuration.timeoutAt;

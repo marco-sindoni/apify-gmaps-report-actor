@@ -95,9 +95,11 @@ describe('spending limit stage 1b (FR-012, SC-003)', () => {
             reason: 'spending-limit',
             code: 'spending-limit',
             message:
-                'Your maximum cost per run (0.55 $) does not cover a report with at least 10 places: set it to at least 0.60 $.',
+                'Your maximum cost per run (0.55 $) does not cover the Google Maps Scraper run and a report with at least ' +
+                '10 places: set it to at least 1.11 $.',
         });
-        expect(gateway.calls).toEqual({ runScraper: [], getDataset: [], listItems: [] });
+        // Spec 010: the limit covers the scraper too: fallback minimum 0.50 $ for its run, 0.005 $ for the LLM.
+        expect(gateway.calls).toEqual({ runScraper: [], getScraperListing: 1, getDataset: [], listItems: [] });
         expect(output.calls).toEqual([]);
         expect(charger.charges).toEqual([]);
     });
@@ -113,13 +115,32 @@ describe('spending limit stage 1b (FR-012, SC-003)', () => {
         expect(lines).toContain(
             'warning Maximum places reduced from 100 to 30 to stay within your maximum cost per run.',
         );
+        // Spec 010 FR-008: the report says it too.
+        expect(outcome.summary.notes).toContainEqual({
+            code: 'spending-limit-reduced',
+            message: 'Fewer places were collected than requested, to stay within your maximum cost per run: 100 → 30',
+        });
     });
 
-    it('passes the reduced limit to the scraper in search mode', async () => {
-        const charger = new FakeCharger(true, undefined, 0.8);
+    it('passes the reduced limit to the scraper in search mode, scraper cost included (spec 010 FR-006)', async () => {
+        const charger = new FakeCharger(true, undefined, 1.2);
+        const { deps, gateway, lines } = actorDeps({ charger });
+        await runActor({ searchTerms: ['pizza'], location: 'Bergamo, Italy', maxPlaces: 100 }, deps);
+        // 0.5 report + 19 × 0.01 + 0.50 scraper minimum + 0.005 LLM = 1.195 ≤ 1.2; 20 places would be 1.205.
+        expect(gateway.calls.runScraper[0]?.input.maxCrawledPlacesPerSearch).toBe(19);
+        expect(gateway.calls.runScraper[0]?.maxTotalChargeUsd).toBe(0.5);
+        expect(lines).toContain(
+            'warning Maximum places reduced from 100 to 19 so that the Google Maps Scraper run and this report ' +
+                'together stay within your maximum cost per run (1.20 $).',
+        );
+    });
+
+    it('does not read the scraper price or limit the scraper without a spending limit', async () => {
+        const charger = new FakeCharger(true);
         const { deps, gateway } = actorDeps({ charger });
         await runActor({ searchTerms: ['pizza'], location: 'Bergamo, Italy', maxPlaces: 100 }, deps);
-        expect(gateway.calls.runScraper[0]?.input.maxCrawledPlacesPerSearch).toBe(30);
+        expect(gateway.calls.getScraperListing).toBe(0);
+        expect(gateway.calls.runScraper[0]?.maxTotalChargeUsd).toBeUndefined();
     });
 });
 

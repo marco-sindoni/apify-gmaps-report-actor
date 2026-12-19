@@ -15,7 +15,7 @@ interface ChatResponse {
         cost?: number;
         completion_tokens_details?: { reasoning_tokens?: number };
     };
-    error?: { message?: string };
+    error?: { message?: string; metadata?: { raw?: unknown; provider_name?: string } };
 }
 
 /**
@@ -75,7 +75,12 @@ export function createOpenRouterClient(
             parsed = undefined;
         }
         if (!response.ok) {
-            const detail = parsed?.error?.message ? `: ${parsed.error.message.slice(0, 200)}` : '';
+            // The provider's own reason (e.g. a schema feature it refuses) is in metadata.raw (009 real runs).
+            const raw = parsed?.error?.metadata?.raw;
+            const reason = [parsed?.error?.message, typeof raw === 'string' ? raw : raw ? JSON.stringify(raw) : '']
+                .filter(Boolean)
+                .join(' | ');
+            const detail = reason ? `: ${reason.slice(0, 400)}` : '';
             return fail(response.status === 402 ? 'credit' : 'http', `HTTP ${response.status}${detail}`);
         }
         const content = parsed?.choices?.[0]?.message?.content;
@@ -111,7 +116,7 @@ export function createOpenRouterClient(
                 // modules to the fallback without saying why (009 real runs). Its refusal is now kept.
                 const primary = await send(PRIMARY_MODEL, request, controller.signal);
                 if (primary.ok || primary.errorKind === 'timeout' || primary.errorKind === 'credit') return primary;
-                const primaryError = `${primary.errorKind}: ${primary.message}`.slice(0, 300);
+                const primaryError = `${primary.errorKind}: ${primary.message}`.slice(0, 500);
                 const fallback = await send(FALLBACK_MODEL, request, controller.signal);
                 return { ...fallback, primaryError };
             } catch (err) {

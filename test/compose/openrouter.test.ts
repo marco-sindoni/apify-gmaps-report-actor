@@ -165,3 +165,28 @@ describe('OpenRouter client (research R2)', () => {
         expect(fetchFn).toHaveBeenCalledTimes(1);
     });
 });
+
+describe('provider reason of a refusal (009 real runs)', () => {
+    it('adds metadata.raw to the error message', async () => {
+        const fetchFn = vi.fn<typeof fetch>(
+            async () =>
+                new Response(
+                    JSON.stringify({
+                        error: {
+                            message: 'Provider returned error',
+                            metadata: { raw: '{"error":{"message":"output_format: minimum is not supported"}}' },
+                        },
+                    }),
+                    { status: 400 },
+                ),
+        );
+        const result = await createOpenRouterClient({ APIFY_TOKEN: 't' }, fetchFn).complete({
+            step: 'select',
+            messages: [{ role: 'user', content: 'q' }],
+            maxOutputTokens: 10,
+            timeoutMs: 1000,
+        });
+        expect(result).toMatchObject({ ok: false });
+        expect(result.ok ? '' : result.primaryError).toContain('minimum is not supported');
+    });
+});

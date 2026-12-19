@@ -19,7 +19,7 @@ Esito: 20 scelte attese su 20, nessuna impaginazione standard, ma 8 report su 20
 
 Lettura: l'ipotesi della ricerca (R2) è confermata. In 6 casi su 8 il modello scrive la chiave dei dati come se fosse un nome, in uno la Query dentro l'espressione, in uno una frase prima del programma. Nessun caso di cifre nei testi in questo giro (erano la prima causa dei report standard nei giri precedenti). Con le riparazioni della spec 012 tutte e 8 le risposte passano il controllo senza correzione (test `test/compose/layout-corpus.test.ts`, SC-003: 8 su 8).
 
-Altra osservazione (fuori da questa spec): nella 06-1, report in italiano, tre sottotitoli sono in inglese ("Leads found", "Relative to the places found", "Declared hours"). Il validatore non controlla la lingua dei testi.
+Altra osservazione (poi entrata nella spec come FR-016a, su richiesta di Marco): nella 06-1, report in italiano, tre sottotitoli sono in inglese ("Leads found", "Relative to the places found", "Declared hours"). Il validatore non controlla la lingua dei testi.
 
 ### Dettaglio delle 20 run
 

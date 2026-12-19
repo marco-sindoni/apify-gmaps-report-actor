@@ -45,6 +45,8 @@ export const UNTRUSTED_RULE =
 const LAYOUT_HINTS: Record<string, string> = {
     'digits-in-text':
         'Digits in text: WRONG CardHeader("Top 5 zones"), RIGHT CardHeader("Top {{<run>.params.topK}} zones") or CardHeader("Most underserved zones"). Use only placeholders of "placeholders", or words without numbers; drop names with digits.',
+    'wrong-language':
+        'Every text (titles, subtitles, labels, captions, notes) must be in the language given by "language", also short ones: WRONG CardHeader("Farmacie", "Leads found") in an Italian report, RIGHT CardHeader("Farmacie", "Lead trovati"). Translate the words of the data keys, never copy them.',
     'unresolved-reference':
         'A name is used but never defined. Data keys are not names: WRONG Col("Zone", density.ranking.label), RIGHT zones = Query("get_report_data", {key: "density.ranking"}, []) and Col("Zone", zones.label). Check also unescaped quotes inside texts.',
     'member-of-non-query':

@@ -159,6 +159,7 @@ Dopo la correzione, l'impaginazione ha ancora un errore in un solo elemento (per
 - **FR-014**: Nessun testo del report DEVE contenere cifre fuori dai segnaposto, testo estratto copiato o testo in un'altra lingua, anche dopo le riparazioni (principio III; regola di Marco del 2026-12-19).
 - **FR-015**: Numero massimo di chiamate, tetti di token e costo della composizione NON DEVONO crescere; il costo medio per report DEVE restare sotto la soglia di oggi.
 - **FR-016**: L'impaginazione standard DEVE restare l'ultimo ripiego, con la nota di oggi.
+- **FR-016a** (aggiunto il 2026-12-19 su richiesta di Marco, dopo la prova diagnostica): nessun testo scritto dall'LLM può arrivare nel report in una lingua diversa da quella del report (titoli, sottotitoli, testi, etichette, didascalie, motivi delle parti non coperte). Il controllo è nel codice, senza chiamate in più: un testo in un'altra lingua è un errore di validazione; la riparazione lo tratta come un testo con cifre (testo facoltativo svuotato, testo o riquadro tolto, titolo o etichetta standard nella lingua del report), mai tradotto da noi; il motivo di una parte non coperta in un'altra lingua viene tolto e resta la parte della domanda. Il prompt dice di tradurre anche i testi brevi, con un esempio sbagliato/giusto.
 
 **Prove**
 

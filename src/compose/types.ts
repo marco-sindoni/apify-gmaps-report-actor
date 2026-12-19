@@ -28,6 +28,8 @@ export const LAYOUT_ERROR_CODES = [
     'invalid-map',
     // spec 008
     'invalid-chart',
+    // spec 012
+    'wrong-language',
 ] as const;
 export type LayoutErrorCode = (typeof LAYOUT_ERROR_CODES)[number];
 

@@ -109,7 +109,7 @@ async function composeLayout(
     const first = await budget.call({ ...spec, attempt: 1, candidates });
     if (first.kind === 'too-large') return fallback([note('input-too-large')]);
     if (first.kind !== 'ok') return fallback([note('llm-unavailable')]);
-    const firstCheck = validateLayout(first.content, store, catalog);
+    const firstCheck = validateLayout(first.content, store, catalog, { language });
     if (firstCheck.ok) {
         budget.accept(first.index);
         return { layout: toLayout(firstCheck), origin: 'llm', notes: [] };
@@ -127,7 +127,7 @@ async function composeLayout(
     const tryRepair = (attempt: 1 | 2, program: string) => {
         const repaired = repairLayout(program, repairContext);
         if (!repaired.changed) return { program, check: undefined, empty: false };
-        const validated = validateLayout(repaired.program, store, catalog);
+        const validated = validateLayout(repaired.program, store, catalog, { language });
         // A repair that leaves no data on the page (every element dropped) is not a report: keep the rejection.
         const empty = validated.ok && validated.dataKeys.length === 0 && validated.placeholders.length === 0;
         const check: typeof validated = empty
@@ -166,7 +166,7 @@ async function composeLayout(
         ],
     });
     if (second.kind !== 'ok') return fallback([note('layout-fallback')]);
-    const secondCheck = validateLayout(second.content, store, catalog);
+    const secondCheck = validateLayout(second.content, store, catalog, { language });
     if (secondCheck.ok) {
         budget.accept(second.index);
         return { layout: toLayout(secondCheck), origin: 'llm-corrected', notes: [] };
@@ -189,7 +189,7 @@ async function composeLayout(
         useRepaired && secondRepair.check && !secondRepair.check.ok ? secondRepair.check.errors : secondCheck.errors;
     const salvaged = salvageLayout(base, baseErrors, { store, catalog, language, runs });
     if (salvaged) {
-        const check = validateLayout(salvaged.program, store, catalog);
+        const check = validateLayout(salvaged.program, store, catalog, { language });
         logger.info('Layout salvaged', {
             droppedStatements: salvaged.droppedStatements,
             addedRuns: salvaged.addedRuns.length,

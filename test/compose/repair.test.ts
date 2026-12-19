@@ -117,3 +117,45 @@ describe('repairLayout (spec 012, US1, contracts/layout-repair.md)', () => {
         expect(repairLayout(good, ctx())).toMatchObject({ program: good, repairs: [], changed: false });
     });
 });
+
+describe('texts in another language than the report (spec 012)', () => {
+    const it_ = (program: string) => validateLayout(program, store, catalog, { language: 'it' });
+
+    it('the validator rejects them, with the statement and without quoting the text', () => {
+        const check = it_(
+            `root = Stack([h, t])\nh = CardHeader("Zone", "Relative to the places found")\n${ZONES}\n${TABLE}`,
+        );
+        expect(check.ok).toBe(false);
+        if (check.ok) return;
+        expect(check.errors).toHaveLength(1);
+        expect(check.errors[0]).toMatchObject({ code: 'wrong-language', statementId: 'h' });
+        expect(check.errors[0]!.message).not.toContain('Relative');
+    });
+
+    it('optional text emptied, title from the standard texts, column label from the standard labels', () => {
+        const program = `root = Stack([h, t])\nh = CardHeader("Underserved zones", "Relative to the places found")\n${ZONES}\nt = Table([Col("Zona", z.label), Col("Score", z.score)])`;
+        const r = repairLayout(program, ctx());
+        expect(r.program).not.toMatch(/Underserved|Relative|"Score"/);
+        expect(r.repairs.map((x) => x.kind).sort()).toEqual(['standard-title', 'standard-title', 'text-dropped']);
+        expect(it_(r.program).ok).toBe(true);
+    });
+
+    it('a TextContent in another language is dropped, never translated', () => {
+        const program = `root = Stack([h, n, t])\nh = CardHeader("Zone poco servite")\nn = TextContent("These are the zones with the fewest pharmacies")\n${ZONES}\n${TABLE}`;
+        const r = repairLayout(program, ctx());
+        expect(r.program).not.toContain('These are');
+        expect(it_(r.program).ok).toBe(true);
+    });
+
+    it('Italian texts in an English report are caught too', () => {
+        const check = validateLayout(
+            `root = Stack([h, t])\nh = CardHeader("Zone poco servite")\n${ZONES}\n${TABLE}`,
+            store,
+            catalog,
+            {
+                language: 'en',
+            },
+        );
+        expect(check.ok).toBe(false);
+    });
+});

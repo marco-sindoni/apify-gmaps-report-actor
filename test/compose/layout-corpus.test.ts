@@ -44,7 +44,7 @@ function replay(entry: CorpusEntry) {
     const before = validateLayout(entry.program, store, catalog);
     const placeholders = describeKeys(runs, store, catalog).placeholders.map((p) => p.key);
     const repaired = repairLayout(entry.program, { store, catalog, language: entry.language, placeholders });
-    const after = validateLayout(repaired.program, store, catalog);
+    const after = validateLayout(repaired.program, store, catalog, { language: entry.language });
     return { before, repaired, after };
 }
 
@@ -84,5 +84,14 @@ describe('corpus of real rejected layouts (spec 012, SC-003)', () => {
         );
         const share = outcomes.filter((o) => o.ok).length / outcomes.length;
         expect(share).toBeGreaterThanOrEqual(0.7);
+    });
+
+    it('06-1: the English subtitles of an Italian report are gone after the repairs (every text in its language)', () => {
+        const entry = JSON.parse(readFileSync(new URL('06-1.json', DIR), 'utf8')) as CorpusEntry;
+        const { repaired, after } = replay(entry);
+        expect(after.ok).toBe(true);
+        for (const text of ['Leads found', 'Relative to the places found', 'Declared hours'])
+            expect(repaired.program).not.toContain(text);
+        expect(repaired.repairs.map((r) => r.kind)).toContain('text-dropped');
     });
 });

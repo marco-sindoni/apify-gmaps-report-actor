@@ -18,6 +18,7 @@ import {
     type Edit,
     type ProgramView,
 } from './program-text.js';
+import { foreignLanguage } from './text-language.js';
 import { normalizeProgram } from './validate.js';
 
 /** What the repairs may use (contracts/layout-repair.md): only data and placeholders the LLM was offered. */
@@ -63,6 +64,19 @@ const OPTIONAL_TEXT = new Set([
     'PlaceMap.caption',
     'ZoneMap.caption',
     'WeekGrid.caption',
+]);
+
+/** Props whose strings are shown as text (checked for the report language, spec 012). */
+const TEXT_PLACES = new Set([
+    'TextContent.text',
+    'CardHeader.title',
+    'CardHeader.subtitle',
+    'Callout.title',
+    'Callout.description',
+    'Series.category',
+    'Col.label',
+    'TabItem.trigger',
+    ...OPTIONAL_TEXT,
 ]);
 
 const KEY_ARG = /^\{\s*key\s*:\s*"([^"\\]+)"\s*\}$/;
@@ -244,7 +258,10 @@ function dropElement(program: string, view: ProgramView, call: Call): Edit[] | u
     return statement ? dropStatement(program, view, statement.id) : undefined;
 }
 
-/** digits-to-placeholder, text-dropped, standard-title (FR-006). */
+/**
+ * digits-to-placeholder, text-dropped, standard-title (FR-006), and the same drops and standard texts for texts
+ * written in another language than the report (wrong-language; never translated by us, never kept).
+ */
 function repairDigits(s: Session, ctx: RepairContext): void {
     const view = viewProgram(s.program);
     const queries = queryStatements(s.program, view);
@@ -255,22 +272,27 @@ function repairDigits(s: Session, ctx: RepairContext): void {
         return false;
     };
     for (const str of view.strings) {
-        if (!DIGIT.test(stripPlaceholders(str.value))) continue;
         if (str.call >= 0 && insideQuery(str.call)) continue;
         const call = str.call >= 0 ? view.calls[str.call] : undefined;
         const prop = call && !str.inArray ? PROPS[call.name]?.[str.arg] : undefined;
         const place = call && prop ? `${call.name}.${prop}` : call?.name;
+        const digits = DIGIT.test(stripPlaceholders(str.value));
+        const foreign =
+            !digits && TEXT_PLACES.has(place ?? '') && foreignLanguage(str.value, ctx.language) !== undefined;
+        if (!digits && !foreign) continue;
 
         // (a) every number maps to exactly one offered placeholder.
-        let value = str.value;
-        for (const n of numbersInText(str.value).reverse()) {
-            const key = matchPlaceholder(n.raw, ctx.placeholders, ctx.store, ctx.catalog, locale);
-            if (key) value = `${value.slice(0, n.start)}{{${key}}}${value.slice(n.end)}`;
-        }
-        if (!DIGIT.test(stripPlaceholders(value))) {
-            edits.push({ start: str.start, end: str.end, text: quote(value) });
-            s.repairs.push({ kind: 'digits-to-placeholder', ...(place ? { place } : {}) });
-            continue;
+        if (digits) {
+            let value = str.value;
+            for (const n of numbersInText(str.value).reverse()) {
+                const key = matchPlaceholder(n.raw, ctx.placeholders, ctx.store, ctx.catalog, locale);
+                if (key) value = `${value.slice(0, n.start)}{{${key}}}${value.slice(n.end)}`;
+            }
+            if (!DIGIT.test(stripPlaceholders(value)) && !foreignLanguage(value, ctx.language)) {
+                edits.push({ start: str.start, end: str.end, text: quote(value) });
+                s.repairs.push({ kind: 'digits-to-placeholder', ...(place ? { place } : {}) });
+                continue;
+            }
         }
         if (!call || !prop) continue;
 
@@ -304,7 +326,7 @@ function repairDigits(s: Session, ctx: RepairContext): void {
                 standard = standardColumnLabel(module, data[2]!, ctx.language);
             }
         }
-        if (standard && !DIGIT.test(standard)) {
+        if (standard && !DIGIT.test(standard) && !foreignLanguage(standard, ctx.language)) {
             edits.push({ start: str.start, end: str.end, text: quote(standard) });
             s.repairs.push({ kind: 'standard-title', place: place! });
         } else if (place === 'CardHeader.title') {

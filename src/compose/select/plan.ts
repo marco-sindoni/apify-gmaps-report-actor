@@ -1,3 +1,4 @@
+import { foreignLanguage } from '../layout/text-language.js';
 import type { ModuleId, Place, QualityReport } from '../../data/types.js';
 import type { Catalog } from '../../modules/catalog.js';
 import { createResultStore, type ResultStore } from '../../modules/store.js';
@@ -172,7 +173,10 @@ async function chooseRuns(input: PlanInput, question: string): Promise<ChosenRun
     }
     budget.accept(choiceIndex);
     const choice = choiceCheck.choice;
-    const uncoveredTexts = choice.uncovered.map((u) => `${u.part}: ${u.reason}`);
+    // The part is the user's own words; a reason the LLM wrote in another language is left out (spec 012).
+    const uncoveredTexts = choice.uncovered.map((u) =>
+        u.reason.trim() === '' || foreignLanguage(u.reason, choice.language) ? u.part : `${u.part}: ${u.reason}`,
+    );
     if (choice.runs.length === 0) {
         return fallback([note('question-not-covered', undefined, uncoveredTexts)], choice.language);
     }

@@ -7,6 +7,13 @@ kpi = TextContent("{{leads.metrics.leadCount}} farmacie da contattare")
 q = Query("get_report_data", {key: "leads.all"}, [])
 table = Table([Col("Nome", q.name), Col("Punteggio", q.score)])`;
 
+/** GOOD_LAYOUT in English, for English questions (every text in the report language, spec 012). */
+export const GOOD_LAYOUT_EN = `root = Stack([head, kpi, table])
+head = CardHeader("Pizza places to call")
+kpi = TextContent("{{leads.metrics.leadCount}} places to contact")
+q = Query("get_report_data", {key: "leads.all"}, [])
+table = Table([Col("Name", q.name), Col("Score", q.score)])`;
+
 /**
  * Rejected for digits in a series name, which no repair of spec 012 can fix, written in the root statement so that
  * the partial fallback cannot drop it either.

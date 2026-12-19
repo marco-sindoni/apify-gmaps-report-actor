@@ -1,3 +1,4 @@
+import { foreignLanguage } from './text-language.js';
 import { createCatalog, type Catalog } from '../../modules/catalog.js';
 import type { ResultStore } from '../../modules/store.js';
 import { COMPOSE_CONFIG, DATA_TOOL } from '../config.js';
@@ -50,6 +51,7 @@ export function validateLayout(
     rawProgram: string,
     store: ResultStore,
     catalog: Catalog = defaultCatalog(),
+    options: { language?: string } = {},
 ): LayoutValidation {
     const program = normalizeProgram(rawProgram);
     const errors: LayoutError[] = [];
@@ -159,6 +161,15 @@ export function validateLayout(
                     statementId,
                 );
             } else placeholders.add(key);
+        }
+        const foreign = options.language ? foreignLanguage(text, options.language) : undefined;
+        if (foreign) {
+            push(
+                'wrong-language',
+                // The text is not quoted (principle III); only the two language codes.
+                `${where} is written in "${foreign}", not in the report language "${options.language}": write every text in "${options.language}".`,
+                statementId,
+            );
         }
         if (DIGIT.test(stripPlaceholders(text))) {
             push(

@@ -16,7 +16,7 @@ async function summaryOf(input: Record<string, unknown>, options: Parameters<typ
     return { summary: output.items[0] as RunSummary, outcome, output };
 }
 
-const MARKER = 'GENERATED-BY-THE-FAKE-LLM';
+const MARKER = 'GENERATO-DAL-FINTO-LLM';
 
 describe('summary for agents (US2, FR-007–FR-009)', () => {
     it.each([

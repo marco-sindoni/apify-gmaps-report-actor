@@ -6,7 +6,12 @@ Ask a question about a local market in plain English or Italian and get an **int
 
 <!-- examples:start -->
 
-Example reports (real Google Maps data, opened in your browser, no sign-in): _links added before publication_.
+Example reports built from real Google Maps data (open in your browser, no sign-in):
+
+- [Which restaurants should I contact first to sell them a new website?](https://api.apify.com/v2/key-value-stores/j9TOTtymob8zYpkIJ/records/example-new-york-en.html) (New York, English)
+- [Dove conviene aprire una nuova farmacia?](https://api.apify.com/v2/key-value-stores/j9TOTtymob8zYpkIJ/records/example-milano-it.html) (Milan, Italian: underserved areas)
+
+[![Top of the New York example report](https://api.apify.com/v2/key-value-stores/j9TOTtymob8zYpkIJ/records/example-new-york-en.png)](https://api.apify.com/v2/key-value-stores/j9TOTtymob8zYpkIJ/records/example-new-york-en.html)
 <!-- examples:end -->
 
 Each run saves:

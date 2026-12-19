@@ -104,7 +104,7 @@ description: 'Task list for 010 – Monetizzazione e lancio'
 
 - [x] T030 [US2] Ask Marco's ok (about 0.10 $), then run one search of 20 places with a 0.30 $ limit through `scripts/real-runs.ts` (add a `--max-charge` option if missing); record whether the scraper run accepted the limit below its 0.50 $ minimum and its real cost in `docs/run-reali-010.md`. If it was refused, implement the "minimum 0.50 $" branch of research R3 with its tests (`src/output/budget.ts`, `test/output/budget.test.ts`) and update README and `docs/prezzi.md`
 - [ ] T031 [US4] Ask Marco to follow `docs/lancio.md` on a private copy of the actor (monetization visible without publishing); fix the steps he reports
-- [ ] T032 [US4] Ask Marco's ok (about 0.01 $), then `scripts/publish-examples.ts`: two dataset-mode runs on the fixtures (one Italian, one English question), report HTML and top-of-page PNG screenshots (Chromium) saved in the named store `gmaps-report-examples`; verify the links open in a private window and replace the README placeholders
+- [x] T032 [US4] Ask Marco's ok (about 0.01 $), then `scripts/publish-examples.ts`: two dataset-mode runs on the fixtures (one Italian, one English question), report HTML and top-of-page PNG screenshots (Chromium) saved in the named store `gmaps-report-examples`; verify the links open in a private window and replace the README placeholders
 
 ---
 
@@ -134,6 +134,8 @@ description: 'Task list for 010 – Monetizzazione e lancio'
 - **T013**: nessun test nuovo della telemetria: la forma di `limitReduced` e il codice `spending-limit` non cambiano, e i test esistenti della telemetria passano.
 - **T020**: i controlli del README e della memoria sono in `test/actor-config.test.ts` invece che in `test/scripts/readme.test.ts`.
 - **T030** (fatto il 2026-12-19 con l'ok di Marco): le run del gestore sul proprio actor non sono a eventi, quindi lo scraper è stato lanciato direttamente dal conto di Marco. Con `maxTotalChargeUsd` 0,30 $ la piattaforma rifiuta la partenza (`max-total-charge-usd-below-minimum`, nessun costo); con 0,50 $ la run parte, il limite risulta impostato e la spesa è 0,0802 $ (20 `place-scraped` + 4 `apify-actor-start` a 4 GB). Applicato il ramo "minimo 0,50 $" di R3: la quota dello scraper non scende mai sotto il suo `minimalMaxTotalChargeUsd` (letto dal listino, riserva 0,50 $), quindi il limite minimo per una ricerca nuova è circa 0,57 $. Dettagli in `docs/run-reali-010.md`.
+
+- **T032** (fatto il 2026-12-19 con l'ok di Marco, circa 0,002 $ di run più l'LLM): store con nome `gmaps-report-examples` sul conto di Marco, leggibile da chiunque abbia il link (`ANYONE_WITH_ID_CAN_READ`); il controllo dei link è stato fatto senza token. Lo script `scripts/publish-examples.ts` prima ricostruisce l'actor privato dal branch. Nel report di Milano resta il difetto noto del titolo "Le prime 5 zone" sopra una tabella di 12 zone (testo dell'LLM, già annotato nella 007).
 
 ## Dependencies & Execution Order
 

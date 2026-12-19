@@ -88,3 +88,46 @@ describe('OpenUI library (research R6, R7)', () => {
         expect(defs.Col?.properties).not.toHaveProperty('format');
     });
 });
+
+describe('prompt cleaned of what the report forbids (spec 012, research R1)', () => {
+    it.each([
+        '@Count',
+        '@Each',
+        '@Filter',
+        '@Sort',
+        '@Run',
+        'Mutation',
+        '$',
+        'refresh',
+        'mock data',
+        'Ternary',
+        'Arithmetic',
+        'String concatenation',
+        'Index access',
+    ])('has no "%s"', (word) => {
+        expect(OPENUI_SPEC.prompt).not.toContain(word);
+    });
+
+    it('still lists the signature of every allowed component', () => {
+        for (const name of ALLOWED_COMPONENTS) expect(OPENUI_SPEC.prompt).toContain(`${name}(`);
+    });
+
+    it('its example is a valid report layout for a density run', async () => {
+        const { LAYOUT_EXAMPLE } = await import('../../scripts/build-openui-spec.js');
+        const { createCatalog } = await import('../../src/modules/index.js');
+        const { createResultStore } = await import('../../src/modules/store.js');
+        const { validateLayout } = await import('../../src/compose/layout/validate.js');
+        const { milano } = await import('../modules/helpers.js');
+        const catalog = createCatalog();
+        const mi = milano();
+        const store = createResultStore();
+        catalog.run({ module: 'density', params: { categories: ['Farmacia'] } }, mi.places, mi.quality, store);
+        expect(validateLayout(LAYOUT_EXAMPLE, store, catalog)).toMatchObject({ ok: true });
+        expect(OPENUI_SPEC.prompt).toContain(LAYOUT_EXAMPLE);
+    });
+
+    it('fails loudly when lang-core changes a section it cleans', async () => {
+        const { cleanPrompt } = await import('../../scripts/build-openui-spec.js');
+        expect(() => cleanPrompt('## Syntax Rules\n1. a')).toThrow(/not found|nothing changed/);
+    });
+});

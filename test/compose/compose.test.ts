@@ -3,7 +3,7 @@ import { compose, validateLayout, type ComposeInput } from '../../src/compose/in
 import { createCatalog } from '../../src/modules/index.js';
 import { FakeLlm, selection, type Scripted } from './fake-llm.js';
 import { milano, newYork } from '../modules/helpers.js';
-import { BAD_LAYOUT, EXPLORE_LIST_LAYOUT, GOOD_LAYOUT } from './layouts.js';
+import { BAD_LAYOUT, EXPLORE_LIST_LAYOUT, GOOD_LAYOUT, GOOD_LAYOUT_EN } from './layouts.js';
 import type { AcceptedResult } from '../../src/data/types.js';
 
 const mi = milano();
@@ -114,14 +114,36 @@ describe('compose (US2, contracts/compose.md)', () => {
     });
 
     it('works on the New York fixture with an English question', async () => {
-        const layout = GOOD_LAYOUT.replace('Farmacie senza sito web', 'Pizza places to call');
         const { composition } = await run(
-            [selection([{ module: 'leads', params: { categories: ['pizza restaurant'] } }]), layout],
+            [selection([{ module: 'leads', params: { categories: ['pizza restaurant'] } }], 'en'), GOOD_LAYOUT_EN],
             'pizza places without a website',
             ny,
         );
         expect(composition.origin).toEqual({ selection: 'llm', layout: 'llm' });
         expect(composition.runs[0]?.params).toMatchObject({ categories: ['Pizza restaurant'] });
+    });
+
+    it('a subtitle in another language than the report never reaches the page (spec 012)', async () => {
+        const layout = GOOD_LAYOUT.replace(
+            'CardHeader("Farmacie senza sito web")',
+            'CardHeader("Farmacie senza sito web", "Leads found")',
+        );
+        const { composition } = await run([farmacie, layout], 'farmacie senza sito web');
+        expect(composition.origin.layout).toBe('llm-repaired');
+        expect(composition.layout?.program).not.toContain('Leads found');
+        expect(composition.layoutRepairs?.kinds).toEqual(['text-dropped']);
+    });
+
+    it('a question in another language than Italian or English gets an English report (Marco, 2026-12-19)', async () => {
+        const { composition, llm } = await run(
+            [selection([{ module: 'leads', params: { categories: ['pizza restaurant'] } }], 'es'), GOOD_LAYOUT_EN],
+            'pizzerías sin sitio web',
+            ny,
+        );
+        expect(composition.language).toBe('en');
+        expect(composition.origin.layout).toBe('llm');
+        const layoutContext = llm.requests.find((r) => r.step === 'layout')!.messages[1]!.content;
+        expect(layoutContext).toContain('"language":"en"');
     });
 
     it('uses the catalog it is given', async () => {

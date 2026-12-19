@@ -35,7 +35,21 @@ export const RunSummarySchema = z.strictObject({
     modules: z.array(
         z.strictObject({ runId: z.string(), module: z.string(), params: z.record(z.string(), z.unknown()) }),
     ),
-    layout: z.enum(['llm', 'llm-corrected', 'fallback', 'none', 'render-fallback']),
+    layout: z.enum([
+        'llm',
+        'llm-corrected',
+        'fallback',
+        'none',
+        'render-fallback',
+        // spec 012
+        'llm-repaired',
+        'llm-corrected-repaired',
+        'llm-partial',
+    ]),
+    /** Repairs by code and statements dropped by the partial fallback (spec 012); absent when none. */
+    layoutRepairs: z
+        .strictObject({ kinds: z.array(z.string()), droppedStatements: z.number().int().min(0) })
+        .optional(),
     keyFindings: z.array(
         z.strictObject({ runId: z.string(), metric: z.string(), label: z.string(), value: z.number() }),
     ),
@@ -145,6 +159,9 @@ export function buildSummary(input: SummaryInput): RunSummary {
                 : null,
         modules: composition.runs.map((r) => ({ runId: r.runId, module: r.module, params: r.params })),
         layout: input.report.layoutOrigin,
+        ...(composition.layoutRepairs && input.report.layoutOrigin !== 'render-fallback'
+            ? { layoutRepairs: composition.layoutRepairs }
+            : {}),
         keyFindings,
         topRows,
         notes: summaryNotes(input.report.notes),

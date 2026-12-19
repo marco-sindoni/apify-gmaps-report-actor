@@ -1,9 +1,10 @@
+import { foreignLanguage } from './text-language.js';
 import { createCatalog, type Catalog } from '../../modules/catalog.js';
 import type { ResultStore } from '../../modules/store.js';
 import { COMPOSE_CONFIG, DATA_TOOL } from '../config.js';
 import { getParser } from '../openui/parser.js';
 import { isTextArrayProp, isTextProp } from '../openui/text-props.js';
-import type { LayoutError, LayoutValidation } from '../types.js';
+import type { ExpressionKind, LayoutError, LayoutValidation } from '../types.js';
 import { WEEK_GRID_COLUMNS, ZONE_BOUNDS_COLUMNS } from '../../modules/types.js';
 import { availableFields, columnFormat } from './fields.js';
 import { DIGIT, extractPlaceholders, stripPlaceholders } from './placeholders.js';
@@ -50,14 +51,15 @@ export function validateLayout(
     rawProgram: string,
     store: ResultStore,
     catalog: Catalog = defaultCatalog(),
+    options: { language?: string } = {},
 ): LayoutValidation {
     const program = normalizeProgram(rawProgram);
     const errors: LayoutError[] = [];
     const dataKeys = new Set<string>();
     const placeholders = new Set<string>();
     const numericKeys = new Set(store.numericKeys());
-    const push = (code: LayoutError['code'], message: string, statementId?: string) =>
-        errors.push({ code, message, ...(statementId ? { statementId } : {}) });
+    const push = (code: LayoutError['code'], message: string, statementId?: string, kind?: ExpressionKind) =>
+        errors.push({ code, message, ...(statementId ? { statementId } : {}), ...(kind ? { kind } : {}) });
 
     if (program.length > COMPOSE_CONFIG.MAX_PROGRAM_CHARS) {
         push('too-large', `The program is too long: keep it under ${COMPOSE_CONFIG.MAX_PROGRAM_CHARS} characters.`);
@@ -81,10 +83,15 @@ export function validateLayout(
     if (!result.root) push('missing-root', 'The program has no root: the first line must be root = Stack([...]).');
 
     if (result.mutationStatements.length > 0) {
-        push('forbidden-expression', 'Mutation is not allowed: the report only reads data with Query.');
+        push(
+            'forbidden-expression',
+            'Mutation is not allowed: the report only reads data with Query.',
+            undefined,
+            'mutation',
+        );
     }
     if (Object.keys(result.stateDeclarations ?? {}).length > 0) {
-        push('forbidden-expression', '$variables are not allowed: the report has no state.');
+        push('forbidden-expression', '$variables are not allowed: the report has no state.', undefined, 'variable');
     }
 
     // Query statements: only get_report_data with a literal, existing key (O9).
@@ -131,9 +138,11 @@ export function validateLayout(
                 'forbidden-expression',
                 'Query defaults must be null, [] or {}: never write data values.',
                 q.statementId,
+                'query-defaults',
             );
         }
-        if (q.refreshAST) push('forbidden-expression', 'Query refresh intervals are not allowed.', q.statementId);
+        if (q.refreshAST)
+            push('forbidden-expression', 'Query refresh intervals are not allowed.', q.statementId, 'query-refresh');
     }
 
     // Text: placeholders must be numeric keys; no digits outside them.
@@ -152,6 +161,15 @@ export function validateLayout(
                     statementId,
                 );
             } else placeholders.add(key);
+        }
+        const foreign = options.language ? foreignLanguage(text, options.language) : undefined;
+        if (foreign) {
+            push(
+                'wrong-language',
+                // The text is not quoted (principle III); only the two language codes.
+                `${where} is written in "${foreign}", not in the report language "${options.language}": write every text in "${options.language}".`,
+                statementId,
+            );
         }
         if (DIGIT.test(stripPlaceholders(text))) {
             push(
@@ -308,18 +326,25 @@ export function validateLayout(
                     'forbidden-expression',
                     `${where}: only fields of a Query result are allowed (e.g. q.name).`,
                     statementId,
+                    'member-of-non-query',
                 );
                 return;
             }
             case 'RuntimeRef':
                 if (node.refType === 'query') return;
-                push('forbidden-expression', `${where}: reference "${String(node.n)}" is not allowed.`, statementId);
+                push(
+                    'forbidden-expression',
+                    `${where}: reference "${String(node.n)}" is not allowed.`,
+                    statementId,
+                    'reference',
+                );
                 return;
             case 'Num':
                 push(
                     'forbidden-expression',
                     `${where}: number literals are not allowed; numbers come from data.`,
                     statementId,
+                    'number',
                 );
                 return;
             default:
@@ -327,6 +352,7 @@ export function validateLayout(
                     'forbidden-expression',
                     `${where}: ${describeAst(node)} is not allowed. Use only text, components and Query data fields; no operators, conditions, @functions or $variables.`,
                     statementId,
+                    expressionKind(node),
                 );
         }
     };
@@ -352,6 +378,7 @@ export function validateLayout(
                 'forbidden-expression',
                 `${where}: number literals are not allowed; numbers come from data.`,
                 statementId,
+                'number',
             );
             return;
         }
@@ -373,6 +400,73 @@ export function validateLayout(
 
     if (errors.length > 0) return { ok: false, errors };
     return { ok: true, program, dataKeys: [...dataKeys].sort(), placeholders: [...placeholders].sort() };
+}
+
+/**
+ * Function names of lang-core (built-ins and action steps), logged by name; any other name is `function:other`,
+ * so the log never carries generated text (spec 012, research R3).
+ */
+const KNOWN_FUNCTIONS: ReadonlySet<string> = new Set([
+    'Count',
+    'Sum',
+    'Avg',
+    'Min',
+    'Max',
+    'Round',
+    'Abs',
+    'Floor',
+    'Ceil',
+    'Filter',
+    'Sort',
+    'Each',
+    'Map',
+    'First',
+    'Last',
+    'Slice',
+    'Concat',
+    'Join',
+    'Len',
+    'Format',
+    'Run',
+    'Set',
+    'Reset',
+    'Refresh',
+    'Action',
+    'ToAssistant',
+    'OpenUrl',
+    'Query',
+    'Mutation',
+]);
+
+/** Kind of a forbidden expression node, from a closed vocabulary (data-model.md ExpressionKind). */
+export function expressionKind(node: AstNode): ExpressionKind {
+    switch (node.k) {
+        case 'BinOp':
+        case 'UnaryOp': {
+            const op = String(node.op);
+            return /^(?:[-+*/%!]|==|!=|>=?|<=?|&&|\|\|)$/.test(op) ? `operator:${op}` : 'operator:other';
+        }
+        case 'Ternary':
+            return 'ternary';
+        case 'Comp': {
+            const name = String(node.name);
+            return `function:${KNOWN_FUNCTIONS.has(name) ? name : 'other'}`;
+        }
+        case 'StateRef':
+        case 'Assign':
+            return 'variable';
+        case 'Index':
+            return 'index';
+        case 'Num':
+            return 'number';
+        case 'Ref':
+        case 'RuntimeRef':
+            return 'reference';
+        case 'Member':
+            return 'member-of-non-query';
+        default:
+            return 'reference';
+    }
 }
 
 function describeAst(node: AstNode): string {

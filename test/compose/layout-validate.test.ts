@@ -321,3 +321,53 @@ describe('WeekGrid validation (spec 008, contracts/hours.md)', () => {
         );
     });
 });
+
+describe('kind of forbidden expressions (spec 012, FR-001)', () => {
+    const q = 'q = Query("get_report_data", {key: "leads.all"}, [])';
+    it.each([
+        [
+            'concatenation',
+            `root = Stack([a])\na = TextContent("Found " + m.leadCount)\nm = Query("get_report_data", {key: "leads.metrics"}, {})`,
+            'operator:+',
+        ],
+        [
+            'condition',
+            `root = Stack([a])\na = TextContent(m.leadCount > m.placesAnalyzed ? "x" : "y")\nm = Query("get_report_data", {key: "leads.metrics"}, {})`,
+            'ternary',
+        ],
+        [
+            'known function',
+            `root = Stack([a])\n${q}\na = Table([Col("Name", @Each(q, "item", item.name))])`,
+            'function:Each',
+        ],
+        ['index', `root = Stack([a])\n${q}\na = Table([Col("Name", q[0])])`, 'index'],
+        [
+            'number',
+            `root = Stack([a])\nq = Query("get_report_data", {key: "leads.byGap"}, [])\na = BarChart(q.label, [Series("Leads", [12, 3])])`,
+            'number',
+        ],
+        [
+            'data key as identifier',
+            `root = Stack([a])\na = Table([Col("Name", leads.all.name)])`,
+            'member-of-non-query',
+        ],
+        [
+            'Query defaults',
+            `root = Stack([a])\nq = Query("get_report_data", {key: "leads.all"}, [{name: "x"}])\na = Table([Col("Name", q.name)])`,
+            'query-defaults',
+        ],
+        [
+            'Mutation',
+            `root = Stack([a])\nr = Mutation("get_report_data", {key: "leads.all"})\na = TextContent("x")`,
+            'mutation',
+        ],
+    ])('%s', (_name, program, kind) => {
+        const found = errors(program).filter((e) => e.code === 'forbidden-expression');
+        expect(found.map((e) => e.kind)).toContain(kind);
+    });
+
+    it('never carries program text in the kind', () => {
+        const program = `root = Stack([a])\nm = Query("get_report_data", {key: "leads.metrics"}, {})\na = TextContent(@SECRETNAME(m))`;
+        for (const e of errors(program)) expect(JSON.stringify(e.kind ?? '')).not.toContain('SECRETNAME');
+    });
+});

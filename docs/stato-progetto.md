@@ -37,9 +37,9 @@ Actor Apify "Google Maps Market Report": dai dati del Google Maps Scraper (compa
 | 002 | Acquisizione dati (modalità autonoma e da dataset) | Fatta, su `main` (PR 3) |
 | 003 | Catalogo moduli + modulo `leads` | Fatta, su `main` (PR 4) |
 | 004 | Composizione con LLM | Fatta, su `main` (PR 5) |
-| 005 | Rendering del report | Fatta, su main (PR 6) |
-| 006 | Output e pipeline completa | Fatta, PR in revisione (run reali in `docs/run-reali.md`) |
-| 007 | Modulo `density` | Da fare |
+| 005 | Rendering del report | Fatta, su `main` (PR 6) |
+| 006 | Output e pipeline completa | Fatta, su `main` (PR 8; run reali in `docs/run-reali.md`) |
+| 007 | Modulo `density` (zone poco servite) | Fatta, PR in revisione |
 | 008 | Modulo `hours` | Da fare |
 | 009 | Modulo generico | Da fare |
 | 010 | Monetizzazione e lancio | Da fare |
@@ -51,6 +51,8 @@ Dopo il lancio: 011 registrazione domande, 012 modulo `quality`, 013 esportazion
 - Prova reale della composizione (SC-005 della 004): **fatta** il 2026-12-18 con le prime run reali su Apify (spec 006): 12/12 scelte attese, 12/12 impaginazioni senza riserva, 0,0017 $ di LLM per report. Ha fatto emergere tre problemi corretti nella 006 (permessi sul dataset dell'utente, ragionamento del modello, impostazioni dei moduli nell'uscita strutturata). Dettagli in `docs/run-reali.md`. Dal cloud il proxy OpenRouter di Apify risponde solo da dentro una run; le run si lanciano con `scripts/real-runs.ts` (ambiente cloud con `api.apify.com` permesso).
 - Scheda Output della console (T5): verificata a mano da Marco il 2026-12-18 su run reali; il link pubblico firmato funziona.
 - **Calcolo del prezzo di vendita** (richiesta di Marco, 2026-12-13): stabilire a quanto vendere il servizio partendo dai costi reali misurati di scraper, LLM e calcolo. Costi misurati (2026-12-18, `docs/run-reali.md`): per un report da 100 attività calcolo ≈ 0,0004 $ e LLM ≈ 0,0017 $; scraper ≈ 0,38 $ per 100 attività (0,076 $ per 20; 0,50 $ nella prova della 002). Prezzi da fissare nella 010 (requisiti M1–M3).
-- Dati reali in inglese (fixture `test/fixtures/new-york-restaurants.json`, su `main` con la PR 2): nessun testo delle recensioni (il modulo sui temi delle recensioni non è eseguibile), lo stato compare sia come "New York" sia come "NY", il campo città contiene il quartiere o il distretto. Da tenere presente per la 007 (`density`).
+- Dati reali in inglese (fixture `test/fixtures/new-york-restaurants.json`, su `main` con la PR 2): nessun testo delle recensioni (il modulo sui temi delle recensioni non è eseguibile), lo stato compare sia come "New York" sia come "NY", il campo città contiene il quartiere o il distretto. Usato nella 007 (`density`): il quartiere viene dal campo `neighborhood`.
 - **Mappa Geoapify**: prima di accenderla in produzione, chiedere a Geoapify conferma che le tessere incorporate in file consegnati ai clienti siano permesse dal piano gratuito; creare l'account (gratuito, senza metodo di pagamento) e provare `npx tsx scripts/render-preview.ts --real-tiles milano` (gratis, 6 crediti) con l'ok di Marco.
+- Decisioni della 007 (2026-12-18): zone a griglia quadrata (lato automatico 250 m–10 km, Milano 1 km, New York 1 km), nome della zona dal CAP più frequente e dal quartiere (con il riferimento di griglia se due zone hanno lo stesso nome); punteggio 0–100 = 50% domanda (recensioni per attività rispetto alla mediana) + 50% scarsità (quota della categoria rispetto all'area, solo se il dataset ha altre categorie); zona poco servita da 60; zone vuote mai in classifica, quelle circondate elencate come "possibili vuoti" (possono essere parchi o acqua); nuovo componente `ZoneMap` (celle colorate). Mancano dati di popolazione (D9): la misura è relativa e il report lo dice.
+- Prova reale delle 3 domande sulle zone: **fatta** il 2026-12-18 con l'ok di Marco. 3 su 3 corrette, circa 0,013 $ in tutto (`docs/run-reali-007.md`).
 - Il lavoro si fa nell'ambiente cloud (richiesta di Marco, 2026-12-14); le PR si aprono da lì con `gh api`.

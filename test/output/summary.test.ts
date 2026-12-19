@@ -34,9 +34,14 @@ describe('summary for agents (US2, FR-007–FR-009)', () => {
         expect(summary.placesAnalyzed).toBe(
             p.rowsRead - p.invalid - p.permanentlyClosed - p.temporarilyClosed - p.duplicates - p.overLimit,
         );
-        expect(summary.modules.map((m) => m.module)).toEqual(['leads']);
+        expect(summary.modules.map((m) => m.module)).toEqual(['leads', 'density']);
         expect(summary.limitReduced).toBeNull();
-        expect(summary.keyFindings.map((k) => k.metric)).toEqual(['leadCount', 'noWebsite', 'unclaimed', 'noContact']);
+        expect(summary.keyFindings.filter((k) => k.runId === 'leads').map((k) => k.metric)).toEqual([
+            'leadCount',
+            'noWebsite',
+            'unclaimed',
+            'noContact',
+        ]);
         for (const k of summary.keyFindings) expect(Number.isFinite(k.value)).toBe(true);
         const top = summary.topRows[0];
         expect(top?.table).toBe('all');
@@ -68,7 +73,7 @@ describe('summary for agents (US2, FR-007–FR-009)', () => {
         if (rendered.status !== 'rendered') throw new Error('not rendered');
         const summary = output.items[0] as RunSummary;
         for (const k of summary.keyFindings) {
-            expect(k.value).toBe(rendered.composition.store.get(`leads.metrics.${k.metric}`));
+            expect(k.value).toBe(rendered.composition.store.get(`${k.runId}.metrics.${k.metric}`));
         }
         const leads = rendered.composition.store.get('leads.all') as { name: string; score: number }[];
         expect(summary.topRows[0]?.rows.map((r) => r.name)).toEqual(leads.slice(0, 5).map((l) => l.name));
@@ -148,5 +153,34 @@ describe('hostile and large data (FR-009, research R5)', () => {
     it('cuts the question to 500 characters at most', async () => {
         const { summary } = await summaryOf({ datasetId: 'ny', question: 'q'.repeat(500) });
         expect(summary.query?.length).toBe(500);
+    });
+});
+
+describe('density in the summary (spec 007)', () => {
+    it('has the density headline and its first ranked zones with reason codes', async () => {
+        const { summary, outcome } = await summaryOf({ datasetId: 'ny' });
+        if (outcome.status !== 'delivered') throw new Error('not delivered');
+        expect(summary.keyFindings.filter((k) => k.runId === 'density').map((k) => k.metric)).toEqual([
+            'underservedZones',
+            'judgeableZones',
+            'possibleGaps',
+            'cellSizeMeters',
+        ]);
+        const top = summary.topRows.find((t) => t.runId === 'density');
+        expect(top?.table).toBe('ranking');
+        expect(top?.rows.length).toBeGreaterThan(0);
+        for (const row of top?.rows ?? []) {
+            expect(Object.keys(row)).toEqual([
+                'rank',
+                'ref',
+                'label',
+                'score',
+                'reasons',
+                'offer',
+                'context',
+                'reviewsPerPlace',
+            ]);
+            expect((row.reasons as unknown[]).every((r) => typeof r === 'string')).toBe(true);
+        }
     });
 });

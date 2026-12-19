@@ -1,9 +1,12 @@
 /**
  * First real runs on the Apify platform (spec 006, US5; research R8). PAID: builds the private actor on the account of
- * APIFY_TOKEN, runs the 12 questions of the real-LLM test (spec 004 SC-005) in dataset mode on the two fixtures
+ * APIFY_TOKEN, runs the questions of the real-LLM test (spec 004 SC-005, 14 with spec 007) in dataset mode on the two fixtures
  * uploaded as datasets, plus one small search, and writes docs/run-reali.md. Run only with Marco's ok.
  *
  *   NODE_USE_ENV_PROXY=1 npx tsx scripts/real-runs.ts --confirm-paid-run [--skip-push] [questionNumber ...]
+ *
+ * Question numbers start at 1; number QUESTIONS.length + 1 is the paid search (scraper cost), which a full run includes.
+ * A run of some questions only writes docs/run-reali-<date>-domande-<numbers>.md and keeps docs/run-reali.md.
  *
  * Needs api.apify.com reachable and APIFY_TOKEN. Writes the raw results to out/real-runs.json too.
  */
@@ -59,8 +62,10 @@ const list = (v: unknown): unknown[] => (Array.isArray(v) ? v : []);
 const leadsRuns = (s: SummaryView) => s.modules.filter((m) => m.module === 'leads');
 const hasNote = (s: SummaryView, ...codes: string[]) => s.notes.some((n) => codes.includes(n.code));
 const firstParams = (s: SummaryView) => leadsRuns(s)[0]?.params ?? {};
+const densityRuns = (s: SummaryView) => s.modules.filter((m) => m.module === 'density');
+const densityCategories = (s: SummaryView) => list(densityRuns(s)[0]?.params.categories);
 
-/** Expected choice of each of the 12 questions, as a check on the summary (quickstart of spec 004). */
+/** Expected choice of each question, as a check on the summary (quickstart of specs 004 and 007). */
 export const EXPECTED_CHECKS: ((s: SummaryView, selection: string) => boolean)[] = [
     (s) => list(firstParams(s).categories).includes('Farmacia') && list(firstParams(s).gaps).includes('noWebsite'),
     (s) => list(firstParams(s).categories).some((c) => /ristorante|restaurant|pizzeria|trattoria/i.test(String(c))),
@@ -73,8 +78,10 @@ export const EXPECTED_CHECKS: ((s: SummaryView, selection: string) => boolean)[]
     (s) => list(firstParams(s).categories).includes('Steak house') && list(firstParams(s).gaps).includes('noWebsite'),
     (s) => leadsRuns(s).length === 1 && list(firstParams(s).categories).length === 0,
     (s) => leadsRuns(s).length === 2,
-    (s, selection) => hasNote(s, 'question-not-covered') || selection === 'default',
-    (s) => s.modules.every((m) => m.module === 'leads'),
+    (s) => densityRuns(s).length >= 1,
+    (s) => s.modules.every((m) => m.module === 'leads' || m.module === 'density'),
+    (s) => densityCategories(s).some((c) => /farmaci/i.test(String(c))),
+    (s) => densityCategories(s).includes('Steak house'),
 ];
 
 export interface RealRunOutcome {
@@ -98,12 +105,18 @@ export interface RealRunOutcome {
 
 const usd = (n: number) => `${n.toFixed(4)} $`;
 
+/** SC-005 of spec 004 asked 10 of 12: the same share, rounded up, of the questions run. */
+export function passThreshold(questions: number): number {
+    return Math.ceil((questions * 10) / 12);
+}
+
 /** Markdown of the results (data-model.md RealRunOutcome), with the SC-005 verdict of spec 004. */
 export function resultsMarkdown(rows: RealRunOutcome[], date: string): string {
     const evalRows = rows.filter((r) => r.question !== undefined && r.label.startsWith('#'));
     const asExpected = evalRows.filter((r) => r.asExpected).length;
     const noFallback = evalRows.filter((r) => r.layout === 'llm' || r.layout === 'llm-corrected').length;
     const avgLlm = evalRows.length > 0 ? evalRows.reduce((s, r) => s + r.llmCostUsd, 0) / evalRows.length : 0;
+    const need = passThreshold(evalRows.length);
     const avgRun = evalRows.length > 0 ? evalRows.reduce((s, r) => s + r.runCostUsd, 0) / evalRows.length : 0;
     const lines = [
         '# Run reali sulla piattaforma Apify',
@@ -121,8 +134,8 @@ export function resultsMarkdown(rows: RealRunOutcome[], date: string): string {
         '',
         '## Prova reale della composizione (SC-005 della 004)',
         '',
-        `- Scelte attese: ${asExpected} su ${evalRows.length} (soglia 10) ${asExpected >= 10 ? '✅' : '❌'}`,
-        `- Impaginazioni senza riserva: ${noFallback} su ${evalRows.length} (soglia 10) ${noFallback >= 10 ? '✅' : '❌'}`,
+        `- Scelte attese: ${asExpected} su ${evalRows.length} (soglia ${need}) ${asExpected >= need ? '✅' : '❌'}`,
+        `- Impaginazioni senza riserva: ${noFallback} su ${evalRows.length} (soglia ${need}) ${noFallback >= need ? '✅' : '❌'}`,
         `- Costo medio della composizione: ${usd(avgLlm)} per report (soglia 0,05 $) ${avgLlm < 0.05 ? '✅' : '❌'}`,
         '',
         '## Costo per report',
@@ -187,7 +200,7 @@ async function main(argv: string[]): Promise<number> {
             n: i,
             input: { datasetId: datasetIds[q.fixture], question: q.question, maxPlaces: 100 },
         })).filter((j) => picked.length === 0 || picked.includes(j.n + 1)),
-        ...(picked.length === 0 || picked.includes(13) ? [{ label: 'search', input: SEARCH }] : []),
+        ...(picked.length === 0 || picked.includes(QUESTIONS.length + 1) ? [{ label: 'search', input: SEARCH }] : []),
     ];
 
     const results: RealRunOutcome[] = [];
@@ -237,8 +250,10 @@ async function main(argv: string[]): Promise<number> {
 
     mkdirSync('out', { recursive: true });
     writeFileSync('out/real-runs.json', JSON.stringify(results, null, 2));
-    writeFileSync('docs/run-reali.md', resultsMarkdown(results, new Date().toISOString().slice(0, 10)));
-    console.log('Written docs/run-reali.md and out/real-runs.json');
+    const date = new Date().toISOString().slice(0, 10);
+    const doc = picked.length === 0 ? 'docs/run-reali.md' : `docs/run-reali-${date}-domande-${picked.join('-')}.md`;
+    writeFileSync(doc, resultsMarkdown(results, date));
+    console.log(`Written ${doc} and out/real-runs.json`);
     return 0;
 }
 

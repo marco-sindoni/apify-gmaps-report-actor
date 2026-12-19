@@ -4,7 +4,8 @@ import { COMPOSE_CONFIG, DATA_TOOL } from '../config.js';
 import { getParser } from '../openui/parser.js';
 import { isTextArrayProp, isTextProp } from '../openui/text-props.js';
 import type { LayoutError, LayoutValidation } from '../types.js';
-import { availableFields } from './fields.js';
+import { ZONE_BOUNDS_COLUMNS } from '../../modules/types.js';
+import { availableFields, columnFormat } from './fields.js';
 import { DIGIT, extractPlaceholders, stripPlaceholders } from './placeholders.js';
 
 interface AstNode {
@@ -87,7 +88,9 @@ export function validateLayout(
     }
 
     // Query statements: only get_report_data with a literal, existing key (O9).
-    const available = store.keys();
+    // Internal tables (spec 007) exist in the store but are not data keys of the report.
+    const usable = (key: string) => store.has(key) && availableFields(key, store, catalog) !== undefined;
+    const available = store.keys().filter(usable);
     const queryKeys = new Map<string, string>();
     for (const q of result.queryStatements) {
         const tool = q.toolAST as AstNode | null;
@@ -109,8 +112,8 @@ export function validateLayout(
             );
             continue;
         }
-        if (store.has(key)) queryKeys.set(q.statementId, key);
-        if (!store.has(key)) {
+        if (usable(key)) queryKeys.set(q.statementId, key);
+        if (!usable(key)) {
             push(
                 'unknown-data-key',
                 `Unknown data key "${key}". Available keys: ${listKeys(available)}.`,
@@ -175,23 +178,70 @@ export function validateLayout(
         );
     };
 
-    // PlaceMap needs a whole table with lat and lng (spec 005).
+    const hasBounds = (fields: readonly string[]) => ZONE_BOUNDS_COLUMNS.every((c) => fields.includes(c));
+
+    // PlaceMap needs a whole table with lat and lng (spec 005); zone tables (with bounds) go on a ZoneMap (spec 007),
+    // or their centers would be drawn as places, with the places legend.
+    const placeTable = (fields: ReturnType<typeof availableFields>) =>
+        fields?.kind === 'table' &&
+        fields.fields.includes('lat') &&
+        fields.fields.includes('lng') &&
+        !hasBounds(fields.fields);
     const checkMap = (element: ElementNode, statementId?: string) => {
         const rows = element.props.rows;
         const ref = isAst(rows) && rows.k === 'RuntimeRef' && rows.refType === 'query' ? String(rows.n) : undefined;
         const key = ref ? queryKeys.get(ref) : undefined;
         if (ref && !key) return; // unknown key: already reported
         const fields = key ? availableFields(key, store, catalog) : undefined;
-        if (fields?.kind === 'table' && fields.fields.includes('lat') && fields.fields.includes('lng')) return;
-        const tables = available.filter((k) => {
-            const f = availableFields(k, store, catalog);
-            return f?.kind === 'table' && f.fields.includes('lat') && f.fields.includes('lng');
-        });
+        if (placeTable(fields)) return;
+        if (key && fields?.kind === 'table' && hasBounds(fields.fields)) {
+            push(
+                'invalid-map',
+                `${key} holds zones, not places: draw it with ZoneMap(q, "<numeric column>") instead of PlaceMap.`,
+                statementId,
+            );
+            return;
+        }
+        const tables = available.filter((k) => placeTable(availableFields(k, store, catalog)));
         push(
             'invalid-map',
             `PlaceMap needs a whole table Query with lat and lng columns, e.g. PlaceMap(q) with q reading one of: ${listKeys(tables)}.`,
             statementId,
         );
+    };
+
+    // ZoneMap needs a whole table with bounds and a numeric column of it as value (spec 007).
+    const checkZoneMap = (element: ElementNode, statementId?: string) => {
+        const rows = element.props.rows;
+        const ref = isAst(rows) && rows.k === 'RuntimeRef' && rows.refType === 'query' ? String(rows.n) : undefined;
+        const key = ref ? queryKeys.get(ref) : undefined;
+        if (ref && !key) return; // unknown key: already reported
+        const fields = key ? availableFields(key, store, catalog) : undefined;
+        if (!key || fields?.kind !== 'table' || !hasBounds(fields.fields)) {
+            const tables = available.filter((k) => {
+                const f = availableFields(k, store, catalog);
+                return f?.kind === 'table' && hasBounds(f.fields);
+            });
+            push(
+                'invalid-map',
+                `ZoneMap needs a whole table Query with south, west, north and east columns, e.g. ZoneMap(q, "score") with q reading one of: ${listKeys(tables)}.`,
+                statementId,
+            );
+            return;
+        }
+        const value = element.props.value;
+        const numericValues = fields.fields.filter(
+            (f) =>
+                columnFormat(key, f, store, catalog) !== undefined &&
+                columnFormat(key, f, store, catalog) !== 'coordinate',
+        );
+        if (typeof value !== 'string' || !numericValues.includes(value)) {
+            push(
+                'invalid-map',
+                `ZoneMap value${typeof value === 'string' ? ` "${value}"` : ''} is not a numeric column of ${key}: use one of: ${listKeys(numericValues)}.`,
+                statementId,
+            );
+        }
     };
 
     // Expressions: only literals, components and Query data references (member access on a Query result).
@@ -279,6 +329,7 @@ export function validateLayout(
     const visitElement = (element: ElementNode, parentStatement?: string): void => {
         const statementId = element.statementId ?? parentStatement;
         if (element.typeName === 'PlaceMap') checkMap(element, statementId);
+        if (element.typeName === 'ZoneMap') checkZoneMap(element, statementId);
         for (const [prop, value] of Object.entries(element.props))
             visitValue(value, element.typeName, prop, statementId);
     };

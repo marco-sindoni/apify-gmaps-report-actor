@@ -105,3 +105,24 @@ describe('pipeline: input → acquire → validate → compose (spec 004 T044)',
         }
     });
 });
+
+describe('pipeline with a zone question (spec 007, SC-005)', () => {
+    it('composes the density report with a ZoneMap layout, without fallback', async () => {
+        const gateway = createFakeGateway({ datasets: { ny: newYorkRows() } });
+        const layout = `root = Stack([head, kpi, mapCard])
+head = CardHeader("Where steak houses are")
+kpi = Card([TextContent("Zones compared", "small"), TextContent("{{density.metrics.judgeableZones}}", "large-heavy")])
+z = Query("get_report_data", {key: "density.ranking"}, [])
+mapCard = Card([CardHeader("Underserved zones"), ZoneMap(z, "score", "Score by zone")])`;
+        const llm = new FakeLlm([selection([{ module: 'density', params: { categories: ['Steak house'] } }]), layout]);
+        const { logger } = recordingLogger();
+        const outcome = await runPipeline(
+            { datasetId: 'ny', question: 'In which areas are steak houses concentrated?' },
+            { gateway, llm, logger },
+        );
+        if (outcome.status !== 'rendered') throw new Error(`not rendered: ${JSON.stringify(outcome)}`);
+        expect(outcome.composition.origin).toEqual({ selection: 'llm', layout: 'llm' });
+        expect(outcome.composition.runs.map((r) => r.module)).toEqual(['density']);
+        expect(outcome.report.html).toContain('ZoneMap(z, \\"score\\", \\"Score by zone\\", \\"score\\")');
+    });
+});

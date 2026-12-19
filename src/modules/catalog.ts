@@ -1,11 +1,20 @@
 import type { DatasetProfile, ModuleId, Place, QualityReport } from '../data/types.js';
 import { describeParams, summarizeParams, type ParamDescription } from './describe.js';
+import { densityModule } from './density/index.js';
 import { leadsModule } from './leads/index.js';
 import type { ResultStore } from './store.js';
-import { RUN_ID_PATTERN, type RegisteredModule, type RunRefusal, type RunRequest } from './types.js';
+import {
+    COMPLETE_COLLECTION,
+    RUN_ID_PATTERN,
+    ZONE_BOUNDS_COLUMNS,
+    type CollectionInfo,
+    type RegisteredModule,
+    type RunRefusal,
+    type RunRequest,
+} from './types.js';
 
-/** Modules of the MVP catalog; density, hours and the generic module register here (specs 007-009). */
-export const MVP_MODULES: readonly RegisteredModule[] = [leadsModule];
+/** Modules of the MVP catalog; hours and the generic module register here (specs 008-009). */
+export const MVP_MODULES: readonly RegisteredModule[] = [leadsModule, densityModule];
 
 export interface ModuleDescription {
     id: ModuleId;
@@ -37,6 +46,7 @@ export interface Catalog {
         places: readonly Place[],
         quality: QualityReport,
         store: ResultStore,
+        collection?: CollectionInfo,
     ): { status: 'ok'; runId: string } | RunRefusal;
 }
 
@@ -60,6 +70,20 @@ export function checkTableDeclarations(definition: RegisteredModule): void {
         }
         if (table.placeColumns !== undefined && table.placeKey === undefined) {
             throw new Error(`Module "${definition.id}", table "${table.name}": placeColumns needs placeKey`);
+        }
+        if (table.zoneValue !== undefined) {
+            const value = table.columns.find((c) => c.name === table.zoneValue);
+            if (value?.format === undefined) {
+                throw new Error(
+                    `Module "${definition.id}", table "${table.name}": zoneValue must be a numeric declared column`,
+                );
+            }
+            const missing = ZONE_BOUNDS_COLUMNS.filter((name) => !columns.has(name));
+            if (missing.length > 0) {
+                throw new Error(
+                    `Module "${definition.id}", table "${table.name}": zoneValue needs columns ${missing.join(', ')}`,
+                );
+            }
         }
     }
 }
@@ -144,10 +168,12 @@ export function createCatalog(definitions: readonly RegisteredModule[] = MVP_MOD
                         available,
                         ...(available ? {} : { reason: status?.reason ?? 'Not available.' }),
                         params: describeParams(d.paramsSchema),
-                        tables: d.tables.map((t) => ({
-                            key: `${d.id}.${t.name}`,
-                            columns: t.columns.map((c) => c.name),
-                        })),
+                        tables: d.tables
+                            .filter((t) => !t.internal)
+                            .map((t) => ({
+                                key: `${d.id}.${t.name}`,
+                                columns: t.columns.map((c) => c.name),
+                            })),
                         aggregates: d.aggregates.map((a) => `${d.id}.${a}`),
                         metrics: Object.fromEntries(d.metrics.map((m) => [m.name, m.description])),
                     };
@@ -160,11 +186,11 @@ export function createCatalog(definitions: readonly RegisteredModule[] = MVP_MOD
             return 'status' in prepared ? prepared : undefined;
         },
 
-        run(request, places, quality, store) {
+        run(request, places, quality, store, collection = COMPLETE_COLLECTION) {
             const prepared = prepare(request, quality, store);
             if ('status' in prepared) return prepared;
             const { definition, runId, params } = prepared;
-            const result = definition.run(places, params, { profile: quality.profile });
+            const result = definition.run(places, params, { profile: quality.profile, collection });
             // A result that breaks its declared schema is a bug, not a user error (FR-007).
             definition.resultSchema.parse(result);
             store.add(runId, definition.id, result, params as Record<string, unknown>);

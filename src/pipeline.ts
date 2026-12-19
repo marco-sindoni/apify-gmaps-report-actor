@@ -7,6 +7,7 @@ import { renderReport, type MapDeps, type RenderedReport, type RunMetadata } fro
 import type { DataProvenance } from './acquire/types.js';
 import type { Place, QualityReport } from './data/types.js';
 import type { Catalog } from './modules/catalog.js';
+import type { CollectionInfo } from './modules/types.js';
 import {
     deliverReport,
     spendingCap,
@@ -55,6 +56,17 @@ export type PipelineOutcome =
       };
 
 /** Header data of the report, from the acquisition (data-model.md RunMetadata). */
+/**
+ * How complete the analyzed data may be (spec 007, research R9): places cut by maxPlaces after validation,
+ * and in search mode whether the scraper returned at least maxPlaces rows (so it probably stopped early).
+ */
+export function collectionInfo(provenance: DataProvenance, quality: QualityReport): CollectionInfo {
+    return {
+        truncatedByLimit: quality.truncatedByLimit,
+        searchLimitReached: provenance.mode === 'search' && provenance.rowsReceived >= provenance.maxPlaces,
+    };
+}
+
 export function runMetadata(provenance: DataProvenance, placeCount: number): RunMetadata {
     return {
         source:
@@ -135,6 +147,7 @@ export async function runPipeline(rawInput: unknown, deps: PipelineDeps): Promis
         ...(input.question ? { question: input.question } : {}),
         places: validation.places,
         quality: validation.quality,
+        collection: collectionInfo(acquired.provenance, validation.quality),
         catalog,
         llm,
         logger,

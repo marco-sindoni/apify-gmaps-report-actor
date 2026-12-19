@@ -120,7 +120,7 @@ describe('call budget and caps (US5, SC-004)', () => {
         });
 
         it.each([
-            [400, 20],
+            [300, 20],
             [600, 10],
         ])('categories of %i characters are reduced to %i', async (length, expected) => {
             const places = manyCategories(45, length);

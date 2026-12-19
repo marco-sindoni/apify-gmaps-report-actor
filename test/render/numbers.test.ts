@@ -24,8 +24,9 @@ describe('every number in generated text comes from a placeholder (SC-003)', () 
             });
             const original = composition.layout!.program;
             const rendered = programOf((await render(composition, metaFor(c.data))).html);
+            // Empty literals carry no text (the ZoneMap caption slot added by the renderer, spec 007).
             const keep = (l: string) =>
-                !['number', 'count', 'rating', 'score', 'percent', 'decimal', 'coordinate'].includes(l);
+                l !== '' && !['number', 'count', 'rating', 'score', 'percent', 'decimal', 'coordinate'].includes(l);
             const before = literals(original).filter(keep);
             const after = literals(rendered).filter(keep);
             expect(after).toHaveLength(before.length);

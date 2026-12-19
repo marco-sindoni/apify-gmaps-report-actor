@@ -48,6 +48,8 @@ export const RawPlaceSchema = z.object({
     language: optional(z.string()),
     address: optional(z.string()),
     url: optional(z.string()),
+    postalCode: optional(z.string()),
+    neighborhood: optional(z.string()),
 });
 
 export type RawPlace = z.infer<typeof RawPlaceSchema>;

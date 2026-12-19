@@ -3,6 +3,7 @@ import { defineModule, type ModuleContext, type ModuleResult, type Note, type Nu
 import * as aggregate from './aggregate.js';
 import { chainKey, findChainKeys } from './chains.js';
 import { findGaps, GAP_LABELS, gapFieldOf, splitEvaluable } from './gaps.js';
+import { categorySet, matchesCategories } from '../shared.js';
 import { LeadsParamsSchema, type LeadsParams } from './params.js';
 import { LEADS_METRICS, LeadsResultSchema, type Contact, type Lead } from './schema.js';
 import { compareLeads, leadScore } from './score.js';
@@ -11,11 +12,6 @@ function contactOf(p: Place): Contact {
     if (p.phone !== null) return 'phone';
     if (p.website !== null) return 'website';
     return 'none';
-}
-
-function matchesCategories(p: Place, wanted: ReadonlySet<string>): boolean {
-    if (wanted.size === 0) return true;
-    return [p.category, ...p.categories].some((c) => wanted.has(c.trim().toLowerCase()));
 }
 
 /** Ranks places with weak online presence by demand and gaps (spec 003, US1/US3/US4). Pure and deterministic. */
@@ -30,7 +26,7 @@ export function runLeads(places: readonly Place[], params: LeadsParams, ctx: Mod
     }
 
     const chains = findChainKeys(places);
-    const wanted = new Set(params.categories.map((c) => c.toLowerCase()));
+    const wanted = categorySet(params.categories);
     const inCategory = places.filter((p) => matchesCategories(p, wanted));
     const candidates = inCategory.filter((p) => (p.reviewsCount ?? 0) >= params.minReviews);
 

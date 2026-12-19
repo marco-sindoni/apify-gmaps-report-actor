@@ -44,7 +44,15 @@ describe('places.json (US4, FR-002)', () => {
             });
         }
         const leadIds = new Set(leads.map((l) => l.id));
-        for (const place of detail.places.filter((p) => !leadIds.has(p.id ?? ''))) expect(place.results).toEqual({});
+        for (const place of detail.places.filter((p) => !leadIds.has(p.id ?? ''))) {
+            expect(place.results.leads).toBeUndefined();
+        }
+        // Zone of every place from the internal density table (spec 007).
+        const zones = new Set((r.composition.store.get('density.zones') as { ref: string }[]).map((z) => z.ref));
+        for (const place of detail.places) {
+            expect(zones.has(String((place.results.density as { zone?: unknown } | undefined)?.zone))).toBe(true);
+        }
+        expect(detail.places.every((p) => 'postalCode' in p && 'neighborhood' in p)).toBe(true);
         const first = detail.places[0];
         expect(first).toEqual(
             expect.objectContaining({

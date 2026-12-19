@@ -149,3 +149,42 @@ describe('address and Google Maps link (spec 006, places.json)', () => {
         expect(byId.get(rows[7]?.placeId as string)?.address).toBeNull();
     });
 });
+
+describe('postal code and neighborhood (spec 007, zone names)', () => {
+    it('copies them verbatim from both real fixtures', () => {
+        const milano = accepted(milanoRows());
+        expect(milano.places.every((p) => p.postalCode !== null)).toBe(true);
+        expect(milano.places.every((p) => p.neighborhood === null)).toBe(true);
+        const rows = newYorkRows();
+        const newYork = accepted(rows);
+        for (const place of newYork.places) {
+            const row = rows.find((r) => r.placeId === place.id);
+            expect(place.postalCode).toBe(row?.postalCode ?? null);
+            expect(place.neighborhood).toBe(row?.neighborhood ?? null);
+        }
+        expect(newYork.places.some((p) => p.neighborhood === 'Charleston')).toBe(true);
+    });
+
+    it('treats missing, blank or wrongly typed values as null and keeps hostile text as is', () => {
+        const rows = milanoRows().slice(0, 12);
+        const values: unknown[] = ['', '   ', null, 20124, '<img src=x onerror=alert(1)>'];
+        values.forEach((value, i) => {
+            const row = rows[i];
+            if (row) {
+                row.postalCode = value;
+                row.neighborhood = value;
+            }
+        });
+        const row5 = rows[5];
+        if (row5) {
+            delete row5.postalCode;
+            delete row5.neighborhood;
+        }
+        const byId = new Map(accepted(rows).places.map((p) => [p.id, p]));
+        const of = (i: number) => byId.get(rows[i]?.placeId as string);
+        expect([0, 1, 2, 3, 5].map((i) => of(i)?.postalCode)).toEqual([null, null, null, null, null]);
+        expect([0, 1, 2, 3, 5].map((i) => of(i)?.neighborhood)).toEqual([null, null, null, null, null]);
+        expect(of(4)?.postalCode).toBe('<img src=x onerror=alert(1)>');
+        expect(of(4)?.neighborhood).toBe('<img src=x onerror=alert(1)>');
+    });
+});

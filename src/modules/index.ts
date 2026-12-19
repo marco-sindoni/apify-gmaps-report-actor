@@ -11,6 +11,8 @@ export { runDefaultModules, type DefaultRunSummary } from './defaults.js';
 export { estimateTokens, CATALOG_TOKEN_CAP } from './tokens.js';
 export { COMPOSER_TOKEN_CAP } from './leads/config.js';
 export { leadsModule, runLeads } from './leads/index.js';
+export { densityModule, runDensity } from './density/index.js';
+export { DensityParamsSchema, type DensityParams } from './density/params.js';
 export { LeadsParamsSchema, GAP_CODES, type GapCode, type LeadsParams } from './leads/params.js';
 export type { Lead, LeadSelectionRow, Gap } from './leads/schema.js';
 export * from './types.js';

@@ -95,8 +95,41 @@ describe('select step (US1)', () => {
         expect(result.origin).toBe('fallback');
         expect(result.runs).toEqual([
             { runId: 'leads', module: 'leads', params: expect.any(Object), source: 'default' },
+            { runId: 'density', module: 'density', params: expect.any(Object), source: 'default' },
         ]);
         expect(result.notes.map((n) => n.code)).toEqual(['selection-fallback', 'category-not-found']);
         expect(result.notes[1]?.details).toEqual([{ generated: 'Palestra' }]);
+    });
+});
+
+describe('zone questions choose density (spec 007, FR-022)', () => {
+    it.each([
+        ['dove conviene aprire una farmacia?', mi, ['Farmacia'], 'it'],
+        ['In which areas are steak houses concentrated?', ny, ['Steak house'], 'en'],
+        ['Which neighborhood has the fewest restaurants?', ny, [], 'en'],
+    ] as const)('"%s" runs density with the expected categories', async (question, data, categories, language) => {
+        const { result } = await plan(
+            question,
+            [selection([{ module: 'density', params: { categories: [...categories] } }], language)],
+            data,
+        );
+        expect(result.origin).toBe('llm');
+        expect(result.runs).toEqual([
+            {
+                runId: 'density',
+                module: 'density',
+                params: expect.objectContaining({ categories: [...categories] }),
+                source: 'llm',
+            },
+        ]);
+        expect(result.store.has('density.ranking')).toBe(true);
+    });
+
+    it('a misspelled density category gets the same correction as leads', async () => {
+        const wrong = selection([{ module: 'density', params: { categories: ['Pharmacy'] } }], 'it');
+        const right = selection([{ module: 'density', params: { categories: ['Farmacia'] } }], 'it');
+        const { result, llm } = await plan('dove aprire una farmacia', [wrong, right]);
+        expect(llm.requests[1]!.messages.at(-1)?.content).toContain('Pharmacy');
+        expect(result.runs[0]?.params).toEqual(expect.objectContaining({ categories: ['Farmacia'] }));
     });
 });

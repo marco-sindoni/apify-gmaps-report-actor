@@ -77,3 +77,20 @@ describe('planTiles (research R7)', () => {
         expect(tileCredits(5)).toBe(2);
     });
 });
+
+describe('zone rows on the street background (spec 007)', () => {
+    it('reads the four corners of zone rows and the center of place rows', () => {
+        const zone = { lat: 45.5, lng: 9.2, south: 45.49, west: 9.19, north: 45.51, east: 9.21 };
+        expect(mapPoints([zone, { lat: 45.4, lng: 9.1 }])).toEqual([
+            { lat: 45.49, lng: 9.19 },
+            { lat: 45.51, lng: 9.21 },
+            { lat: 45.4, lng: 9.1 },
+        ]);
+    });
+
+    it('falls back to the center when the bounds are invalid', () => {
+        expect(mapPoints([{ lat: 45.5, lng: 9.2, south: 'x', west: 9.19, north: 45.51, east: 9.21 }])).toEqual([
+            { lat: 45.5, lng: 9.2 },
+        ]);
+    });
+});

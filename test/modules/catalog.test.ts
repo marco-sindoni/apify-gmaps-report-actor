@@ -23,7 +23,7 @@ describe('catalog description (FR-002, FR-004, FR-005)', () => {
     const json = JSON.stringify(description);
 
     it('lists leads as available with params, tables, aggregates and metrics', () => {
-        expect(description.modules.map((m) => m.id)).toEqual(['leads']);
+        expect(description.modules.map((m) => m.id)).toEqual(['leads', 'density']);
         const leads = description.modules[0];
         expect(leads?.available).toBe(true);
         expect(leads?.reason).toBeUndefined();
@@ -61,7 +61,7 @@ describe('catalog description (FR-002, FR-004, FR-005)', () => {
 
 describe('requests (FR-003, FR-006, SC-006)', () => {
     it('refuses an unknown module, naming the modules in the catalog', () => {
-        const refusal = catalog.check({ module: 'density' }, mi.quality, createResultStore());
+        const refusal = catalog.check({ module: 'hours' }, mi.quality, createResultStore());
         expect(refusal).toEqual(expect.objectContaining({ code: 'unknown-module' }));
         expect(refusal?.message).toMatch(/leads/);
     });
@@ -176,5 +176,83 @@ describe('table declarations for the run output (spec 006)', () => {
         expect(() => createCatalog([withTable({ placeKey: 'placeId' })])).toThrow(/placeId/);
         expect(() => createCatalog([withTable({ placeKey: undefined, placeColumns: ['rank'] })])).toThrow(/placeKey/);
         expect(() => createCatalog([leadsModule])).not.toThrow();
+    });
+});
+
+describe('zone and internal tables (spec 007)', () => {
+    const bounds = ['south', 'west', 'north', 'east'].map((name) => ({
+        name,
+        description: name,
+        format: 'coordinate' as const,
+    }));
+    const base = leadsModule.tables[0]!;
+    const withTable = (extra: Record<string, unknown>) => ({ ...leadsModule, tables: [{ ...base, ...extra }] });
+
+    it('accepts a numeric zoneValue on a table with the four bounds columns', () => {
+        expect(() =>
+            createCatalog([withTable({ columns: [...base.columns, ...bounds], zoneValue: 'score' })]),
+        ).not.toThrow();
+    });
+
+    it('refuses a zoneValue that is not a numeric declared column, or without bounds', () => {
+        expect(() => createCatalog([withTable({ columns: [...base.columns, ...bounds], zoneValue: 'name' })])).toThrow(
+            /numeric/,
+        );
+        expect(() => createCatalog([withTable({ columns: [...base.columns, ...bounds], zoneValue: 'nope' })])).toThrow(
+            /numeric/,
+        );
+        expect(() => createCatalog([withTable({ zoneValue: 'score' })])).toThrow(/south, west, north, east/);
+    });
+
+    it('leaves internal tables out of the composer description and of the layout keys', async () => {
+        const { availableFields } = await import('../../src/compose/layout/fields.js');
+        const internal = createCatalog([withTable({ internal: true })]);
+        expect(internal.describe(mi.quality).modules[0]?.tables).toEqual([]);
+        const store = createResultStore();
+        internal.run({ module: 'leads' }, mi.places, mi.quality, store);
+        expect(store.has('leads.all')).toBe(true);
+        expect(availableFields('leads.all', store, internal)).toBeUndefined();
+        expect(availableFields('leads.metrics', store, internal)).toBeDefined();
+    });
+});
+
+describe('density in the catalog (spec 007, contracts/density.md)', () => {
+    it('is available with coordinates and described without rows or scraped text', () => {
+        const description = catalog.describe(mi.quality);
+        const density = description.modules.find((m) => m.id === 'density');
+        expect(density?.available).toBe(true);
+        expect(Object.keys(density?.params ?? {})).toEqual(['categories', 'cellSizeMeters', 'topK']);
+        expect(density?.params.cellSizeMeters).toEqual(expect.objectContaining({ min: 200, max: 10_000 }));
+        expect(density?.tables.map((t) => t.key)).toEqual(['density.ranking', 'density.zones', 'density.gaps']);
+        expect(density?.aggregates).toEqual(['density.byZone']);
+        expect(Object.keys(density?.metrics ?? {})).toContain('underservedZones');
+        const json = JSON.stringify(density);
+        for (const p of mi.places) if (p.postalCode) expect(json).not.toContain(p.postalCode);
+    });
+
+    it('is unavailable with the 001 reason when coordinates are missing', () => {
+        const reason = 'Coordinates are available for 50% of places; at least 90% is required.';
+        const quality = { ...mi.quality, modules: { ...mi.quality.modules, density: { available: false, reason } } };
+        expect(catalog.describe(quality).modules.find((m) => m.id === 'density')).toEqual(
+            expect.objectContaining({ available: false, reason }),
+        );
+        expect(catalog.run({ module: 'density' }, mi.places, quality, createResultStore())).toEqual(
+            expect.objectContaining({ code: 'module-unavailable' }),
+        );
+    });
+
+    it('gives one structured-output entry for shared settings (categories, topK)', async () => {
+        const { paramsJsonSchema } = await import('../../src/compose/select/schema.js');
+        const schema = paramsJsonSchema(
+            createCatalog()
+                .moduleIds()
+                .map((id) => catalog.declaration(id).paramsSchema),
+        );
+        const props = schema.properties as Record<string, Record<string, unknown>>;
+        expect(props.categories).not.toHaveProperty('anyOf');
+        expect(props.topK).not.toHaveProperty('anyOf');
+        expect(props.cellSizeMeters).toEqual(
+            expect.objectContaining({ type: 'integer', minimum: 200, maximum: 10_000 }),
+        );
     });
 });

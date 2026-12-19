@@ -79,9 +79,9 @@ describe('selection check (FR-008, research R4)', () => {
     });
 
     it('rejects an unknown module with the catalog message', () => {
-        const [error] = errorsOf(selection([{ module: 'density' }]));
-        expect(error).toMatchObject({ code: 'unknown-module', module: 'density' });
-        expect(error?.message).toContain('Modules in the catalog: leads');
+        const [error] = errorsOf(selection([{ module: 'hours' }]));
+        expect(error).toMatchObject({ code: 'unknown-module', module: 'hours' });
+        expect(error?.message).toContain('Modules in the catalog: leads, density');
     });
 
     it('rejects an unavailable module with the 001 reason', () => {

@@ -9,6 +9,9 @@
  * Requests: the step-1 choice schema, one step-2 schema per catalog module, and the single schema of today
  * (control: expected to be refused). Messages are built from the Milano fixture with a fixed question.
  * Writes the raw results to out/schema-probe.json.
+ *
+ * With --latency, it times instead variants of the explore settings schema (011 real runs: its first request in a
+ * run took about 15 s): each variant is sent twice, with a fresh name so that no earlier compilation is reused.
  */
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { ApifyClient } from 'apify-client';
@@ -113,6 +116,68 @@ function singleSchema(paramsSchemas: Parameters<typeof paramsJsonSchema>[0]) {
     };
 }
 
+type Json = Record<string, unknown>;
+
+/** Removes numeric and length bounds (the catalog still checks them after the answer). */
+function withoutBounds(node: Json): Json {
+    const out: Json = {};
+    for (const [k, v] of Object.entries(node)) {
+        if (['minimum', 'maximum', 'minItems', 'maxItems'].includes(k)) continue;
+        if (k === 'properties') {
+            out[k] = Object.fromEntries(
+                Object.entries(v as Record<string, Json>).map(([n, c]) => [n, withoutBounds(c)]),
+            );
+        } else if (k === 'items' && v && typeof v === 'object') out[k] = withoutBounds(v as Json);
+        else out[k] = v;
+    }
+    return out;
+}
+
+/** Ranges as flat settings: rating {atLeast, below} becomes ratingAtLeast and ratingBelow (latency only). */
+function flatRanges(node: Json): Json {
+    const properties: Record<string, Json> = {};
+    for (const [name, child] of Object.entries(node.properties as Record<string, Json>)) {
+        const nested = child.properties as Record<string, Json> | undefined;
+        if (!nested) properties[name] = child;
+        else for (const [k, v] of Object.entries(nested)) properties[`${name}${k[0]!.toUpperCase()}${k.slice(1)}`] = v;
+    }
+    return { ...node, properties };
+}
+
+function latencyRequests(): ProbeRequest[] {
+    const accepted = validateAndNormalize(milanoRows as unknown[]);
+    if (accepted.status !== 'accepted') throw new Error('The Milano fixture does not validate.');
+    const { places, quality } = accepted;
+    const catalog = createCatalog();
+    const description = catalog.describe(quality);
+    const categories = buildCategoryList(places, COMPOSE_CONFIG.CATEGORY_LIST_LIMIT);
+    const base = moduleParamsJsonSchema('explore', catalog.declaration('explore').paramsSchema).schema as Json;
+    const nonce = Date.now().toString(36);
+    const variants: [string, Json][] = [
+        ['current', base],
+        ['no-bounds', withoutBounds(base)],
+        ['flat-ranges', flatRanges(base)],
+        ['no-bounds-flat', flatRanges(withoutBounds(base))],
+    ];
+    const messages = paramsMessages(QUESTION, description, categories, {
+        module: 'explore',
+        part: QUESTION,
+        others: [],
+    });
+    return variants.flatMap(([label, schema]) =>
+        [1, 2].map((n) => ({
+            label: `${label}#${n}`,
+            maxTokens: COMPOSE_CONFIG.PARAMS_MAX_OUTPUT,
+            jsonSchema: {
+                name: `explore_params_${label.replace(/-/g, '_')}_${nonce}`,
+                strict: false,
+                schema: { ...schema, description: `Settings of the module (${label} ${nonce})` },
+            },
+            messages,
+        })),
+    );
+}
+
 function probeRequests(): ProbeRequest[] {
     const accepted = validateAndNormalize(milanoRows as unknown[]);
     if (accepted.status !== 'accepted') throw new Error('The Milano fixture does not validate.');
@@ -146,7 +211,7 @@ function probeRequests(): ProbeRequest[] {
 }
 
 async function main(argv: string[]): Promise<number> {
-    const requests = probeRequests();
+    const requests = argv.includes('--latency') ? latencyRequests() : probeRequests();
     if (argv.includes('--dry-run')) {
         for (const r of requests) console.log(r.label, JSON.stringify(r.jsonSchema).length, 'chars of schema');
         return 0;
@@ -198,12 +263,15 @@ async function main(argv: string[]): Promise<number> {
         for (const item of items as {
             label: string;
             status: number;
+            ms: number;
             model: string | null;
             error: string | null;
+            content: string | null;
             usage?: { cost?: number };
         }[]) {
             console.log(
-                `${item.label}: HTTP ${item.status} ${item.model ?? ''} ${item.error ?? 'ok'} ${item.usage?.cost ?? ''}`,
+                `${item.label}: HTTP ${item.status} ${item.ms} ms ${item.model ?? ''} ${item.error ?? 'ok'} ` +
+                    `${item.usage?.cost ?? ''} ${argv.includes('--latency') ? (item.content ?? '').slice(-200) : ''}`,
             );
         }
         const full = await client.run(run.id).get();

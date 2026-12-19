@@ -45,10 +45,15 @@ export type ModuleChoice = z.infer<typeof ModuleChoiceSchema>;
 
 type JsonNode = Record<string, unknown>;
 
-/** Keeps the parts of a JSON schema node that structured output supports; drops defaults and length limits. */
+/**
+ * Keeps the parts of a JSON schema node that structured output needs: type, enum, description. Defaults, length
+ * limits and numeric bounds are dropped: with bounds, the provider took 5–16 s to compile the explore schema at
+ * the first request of a run, without them 1.5 s (011 latency probe). The catalog still checks every bound after
+ * the answer, the module description sent in the messages still lists them, and a refusal gets a correction.
+ */
 function plainNode(node: JsonNode): JsonNode {
     const out: JsonNode = {};
-    for (const key of ['type', 'enum', 'description', 'minimum', 'maximum', 'minItems', 'maxItems']) {
+    for (const key of ['type', 'enum', 'description']) {
         if (node[key] !== undefined) out[key] = node[key];
     }
     if (node.items && typeof node.items === 'object') out.items = plainNode(node.items as JsonNode);

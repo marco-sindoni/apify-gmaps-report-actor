@@ -67,3 +67,18 @@ Osservazioni per l'implementazione:
 - **Numeri**: nella 18 la prima risposta lasciava fuori 4,5; la correzione mirata l'ha aggiunto (controllo dei numeri ✅, SC-005).
 - **Impaginazione**: nella 18 Haiku ha scritto due volte un'espressione vietata e un titolo con cifre; il report usa l'impaginazione di riserva. Non dipende da questa spec (passo `layout` invariato).
 - **Costo**: composizione media 0,0025 $ per report (prima 0,0020–0,0035 $), run 0,0006 $.
+
+## Prova dei tempi dello schema di `explore`, 2026-12-19
+
+Scelta di Marco: provare a snellire lo schema. `scripts/schema-probe.ts --latency --confirm-paid-run`, run `LgLhHzMAN0xUk7p9f` (circa 0,007 $ in tutto). Ogni variante ha un nome nuovo, quindi nessuna compilazione precedente viene riusata, e viene mandata due volte di fila.
+
+| Variante | 1ª richiesta | 2ª richiesta | Esito |
+|---|---|---|---|
+| Schema attuale (con limiti numerici e di lunghezza) | 4,7 s | 16,5 s | accettato |
+| Senza limiti numerici e di lunghezza (`minimum`, `maximum`, `minItems`, `maxItems`) | 1,5 s | 1,7 s | accettato |
+| Soglie piatte (`ratingAtLeast`, `ratingBelow`, …) | 35 s | 35 s | ❌ "Schema is too complex" |
+| Senza limiti e con soglie piatte | 35 s | 35 s | ❌ "Schema is too complex" |
+
+**Decisione applicata**: gli schemi delle impostazioni non portano più i limiti numerici e di lunghezza. Il catalogo li controlla comunque dopo la risposta, la descrizione del modulo nei messaggi li elenca ancora, e una risposta fuori limite riceve la correzione. Le soglie restano raggruppate (`rating: { atLeast, below }`): la forma piatta fa rifiutare lo schema, e spiega anche il rifiuto del giro 13 della 009.
+
+In due risposte su quattro con lo schema intero Haiku ha lasciato fuori "voto sotto 4,5": è il caso che il controllo dei numeri corregge (domanda 18 della prova reale).

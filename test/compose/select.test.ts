@@ -153,7 +153,8 @@ describe('typed params in the structured output schema (spec 006, first real run
             type: 'array',
             items: { type: 'string', enum: expect.arrayContaining(['noWebsite']) },
         });
-        expect(params.properties.topK).toMatchObject({ type: 'integer', minimum: 1, maximum: 25 });
+        // Bounds stay out of the schema (011 latency probe): the catalog checks them after the answer.
+        expect(params.properties.topK).toEqual({ type: 'integer', description: expect.any(String) });
         expect(JSON.stringify(params)).not.toContain('"default"');
         expect(params.required).toBeUndefined();
         expect(params.additionalProperties).toBe(false);

@@ -275,9 +275,9 @@ describe('density in the catalog (spec 007, contracts/density.md)', () => {
         const props = schema.properties as Record<string, Record<string, unknown>>;
         expect(props.categories).not.toHaveProperty('anyOf');
         expect(props.topK).not.toHaveProperty('anyOf');
-        expect(props.cellSizeMeters).toEqual(
-            expect.objectContaining({ type: 'integer', minimum: 200, maximum: 10_000 }),
-        );
+        // Bounds are checked by the catalog, not sent in the schema (spec 011 latency probe).
+        expect(props.cellSizeMeters).toEqual(expect.objectContaining({ type: 'integer' }));
+        expect(props.cellSizeMeters).not.toHaveProperty('minimum');
     });
 });
 

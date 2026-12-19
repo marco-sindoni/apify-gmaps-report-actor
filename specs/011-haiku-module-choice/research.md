@@ -70,3 +70,9 @@ Misure fatte sul codice di `main` (1b76388) con la fixture di Milano e 40 catego
 - **Decision**: `scripts/schema-probe.ts --confirm-paid-run` costruisce gli schemi e i messaggi veri (fixture di Milano, domanda "Restaurants with at least 1,000 reviews and a rating below 4.5, most reviewed first", `part` fisso per il passo 2), crea con `apify-client` un actor privato temporaneo `gmaps-report-schema-probe` con un solo `main.js` (fetch verso `openrouter.apify.actor`, modello `PRIMARY_MODEL`, nessuna riserva, `reasoning` spento come nel client), lo esegue con 256 MB, legge il risultato dal dataset della run e cancella l'actor. Sei richieste: passo 1, i 4 passo 2, schema unico di oggi (controllo: atteso il rifiuto). Stima: circa 15.000 token di Haiku (0,002 $) più il calcolo (sotto 0,005 $).
 - **Rationale**: il proxy LLM di Apify risponde solo dentro una run (memoria `real-llm-test.md`); un actor temporaneo evita di toccare l'actor del prodotto.
 - **Alternatives considered**: provare direttamente con `real-runs.ts` dopo l'implementazione (si scopre un rifiuto solo a lavoro finito); una chiave OpenRouter diretta (non c'è nell'MVP).
+
+## R10. Limiti numerici fuori dallo schema (dopo la prova reale)
+
+- **Decision**: gli schemi delle impostazioni portano solo tipo, valori ammessi e descrizione; niente `minimum`, `maximum`, `minItems`, `maxItems`.
+- **Rationale**: nella prova reale la prima richiesta di `explore` in ogni run impiegava circa 15 s; la prova dei tempi ha mostrato che sono i limiti a rallentare la compilazione (5–16 s contro 1,5 s). Il catalogo controlla ogni limite dopo la risposta, quindi nessuna garanzia si perde.
+- **Alternatives considered**: soglie piatte (schema rifiutato, "Schema is too complex"); accettare i 15 s (scelta scartata da Marco).

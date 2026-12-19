@@ -2,7 +2,7 @@
 
 **Branch**: `claude/project-thread-dzhoh7` (cartella `specs/008-hours-module`) | **Date**: 2026-12-19 | **Spec**: [spec.md](./spec.md)
 
-**Status**: Bozza, in attesa dell'ok di Marco
+**Status**: Approvato (2026-12-19)
 
 ## Summary
 

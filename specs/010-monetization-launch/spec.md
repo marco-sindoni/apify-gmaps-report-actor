@@ -4,9 +4,9 @@
 
 **Created**: 2026-12-19
 
-**Status**: Draft
+**Status**: Approved (Marco, 2026-12-19)
 
-**Aggiornata**: 2026-12-19, dopo l'unione di 008 (PR 10) e 009 (PR 11) su `main`: quattro moduli MVP e report interamente nella lingua della domanda.
+**Aggiornata**: 2026-12-19, dopo l'unione di 008 (PR 10) e 009 (PR 11) su `main`: quattro moduli MVP e report interamente nella lingua della domanda. Riallineata dopo l'approvazione con 011 (scelta dei moduli in due passi, PR 13), 012 (report solo in italiano o inglese, PR 15) e 013 (registrazione anonima delle domande, PR 16): costi misurati aggiornati, lingue, avviso privacy e variabili della telemetria al lancio.
 
 **Input**: User description: "Spec 010: monetizzazione e lancio. Prezzi pay-per-event calcolati dai costi misurati (scraper circa 0,38 $/100 luoghi, LLM + calcolo circa 0,002 $ per report da 100 luoghi; `docs/run-reali.md`, `docs/run-reali-007.md`), verifica dell'addebito al cliente finale dopo la pubblicazione, licenza Geoapify per la mappa (oggi spenta), README con costo totale, pubblicazione nello Store. Requisiti M1–M4, T4, L1, L2, O11; costituzione principi II e VI."
 
@@ -21,12 +21,13 @@ Con il modello pay per event (documentazione Apify letta il 2026-12-19, sorgenti
 - Lo scraper (compass) è un actor a pagamento a sé: in modalità autonoma la nostra run lo lancia con il token del cliente, quindi **si assume** che i suoi eventi vadano sul conto del cliente. Lo stesso per il proxy LLM di Apify (anch'esso un actor a eventi, `apify/openrouter`). Questa ipotesi non si può osservare con le run del gestore sul proprio actor: va verificata dopo la pubblicazione (US3).
 - Aumentare i prezzi o aggiungere un evento a pagamento dopo che l'actor ha clienti paganti richiede 14 giorni di preavviso ed è possibile una volta al mese; ridurli è immediato. Prima del primo cliente pagante ogni cambio è immediato.
 
-Costi misurati (2026-12-18/19, run reali della 006, 007 e 008: `docs/run-reali.md`, `docs/run-reali-007.md`, `docs/run-reali-008.md`):
+Costi misurati (2026-12-18/19, run reali dalla 006 alla 013: `docs/run-reali*.md`):
 
 | Voce | Chi la paga | Costo per un report da 100 attività |
 |---|---|---|
-| Calcolo e storage della nostra run | gestore (solo clienti paganti) | 0,0004–0,0008 $ |
-| LLM (proxy OpenRouter di Apify) | cliente (da verificare) | 0,0017–0,0030 $ |
+| Calcolo e storage della nostra run | gestore (solo clienti paganti) | 0,0004–0,0008 $ da dataset; 0,0014 $ in modalità autonoma (la run attende lo scraper) |
+| LLM (proxy OpenRouter di Apify) | cliente (da verificare) | 0,0017–0,0033 $ (scelta dei moduli in due passi dalla 011) |
+| Registrazione anonima della run (013) | gestore | meno di 0,0001 $ |
 | Scraper compass, solo modalità autonoma | cliente (da verificare) | 0,40 $ al livello FREE, 0,30 BRONZE, 0,20 SILVER, 0,15 GOLD (0,004–0,0015 $ per attività, listino del 2026-12-19) |
 
 Il costo vivo del gestore è quindi trascurabile (meno di un millesimo di dollaro per report): il prezzo si fissa sul valore per il cliente e sul confronto con lo Store, non sul recupero dei costi.
@@ -43,8 +44,8 @@ Il gestore vuole sapere a quanto vendere il servizio e quanto guadagna per repor
 
 **Acceptance Scenarios**:
 
-1. **Given** i costi misurati delle run reali, **When** il gestore legge il documento dei prezzi, **Then** trova per un report da 100 attività il costo per il cliente in modalità autonoma (scraper + LLM + eventi) e da dataset (LLM + eventi), e il margine netto del gestore (80% degli eventi meno l'uso della piattaforma).
-2. **Given** i prezzi proposti, **When** il margine del gestore viene calcolato con il costo di calcolo più alto misurato (0,0008 $) moltiplicato per tre, **Then** il margine resta positivo per ogni dimensione da 10 a 1.000 attività e per ogni livello di sconto.
+1. **Given** i costi misurati delle run reali, **When** il gestore legge il documento dei prezzi, **Then** trova per un report da 100 attività il costo per il cliente in modalità autonoma (scraper + LLM + eventi) e da dataset (LLM + eventi), e il margine netto del gestore (80% degli eventi meno l'uso della piattaforma e la registrazione anonima).
+2. **Given** i prezzi proposti, **When** il margine del gestore viene calcolato con il costo di calcolo più alto misurato (0,0014 $) moltiplicato per tre, **Then** il margine resta positivo per ogni dimensione da 10 a 1.000 attività e per ogni livello di sconto.
 3. **Given** il listino di actor simili nello Store (scraper di Google Maps, analisi della concorrenza di compass, altri report a pagamento), **When** il gestore confronta i prezzi, **Then** il documento indica per ciascuno il prezzo per 100 attività e cosa offre in più o in meno il nostro report.
 
 ---
@@ -154,7 +155,7 @@ Il gestore vuole dire nel README perché il nostro report vale la spesa rispetto
   | `report` (uno per run) | 0,05 $ | 0,05 $ | 0,04 $ | 0,03 $ |
   | `place-analyzed` (per attività) | 0,001 $ | 0,001 $ | 0,0008 $ | 0,0006 $ |
 
-  Per un report da 100 attività il cliente FREE paga 0,15 $ di eventi; con lo scraper (0,40 $) e l'LLM (0,002 $) circa 0,55 $ in modalità autonoma. Il gestore incassa 0,12 $ (80%) meno al massimo 0,001 $ di piattaforma. Alternative scartate: più basso (0,02 $ + 0,0005 $/attività, 0,07 $ per 100) per stare vicino al prezzo dello scraper; più alto (0,10 $ + 0,002 $/attività, 0,30 $ per 100) in linea con gli add-on di analisi dello Store.
+  Per un report da 100 attività il cliente FREE paga 0,15 $ di eventi; con lo scraper (0,40 $) e l'LLM (0,002 $) circa 0,55 $ in modalità autonoma. Il gestore incassa 0,12 $ (80%) meno al massimo 0,0015 $ di piattaforma. Alternative scartate: più basso (0,02 $ + 0,0005 $/attività, 0,07 $ per 100) per stare vicino al prezzo dello scraper; più alto (0,10 $ + 0,002 $/attività, 0,30 $ per 100) in linea con gli add-on di analisi dello Store.
 - **FR-003**: I prezzi approvati DEVONO coprire il costo misurato di calcolo e storage della run moltiplicato per tre, a ogni livello di sconto e per ogni dimensione da 10 a 1.000 attività (principio VI).
 - **FR-004**: Gli eventi automatici `apify-actor-start` e `apify-default-dataset-item` NON DEVONO essere attivi (requisito M1: scatterebbero prima della validazione o per il riepilogo, contro il principio II). Il documento dei prezzi DEVE indicare il costo di questa scelta (i primi 5 secondi di calcolo gratuiti a cui si rinuncia, stimati dalle run reali).
 - **FR-005**: L'importo minimo del limite di spesa per run DEVE essere fissato al costo di un report da 10 attività (evento `report` + 10 `place-analyzed`), arrotondato per eccesso al centesimo.
@@ -170,17 +171,19 @@ Il gestore vuole dire nel README perché il nostro report vale la spesa rispetto
 
 - **FR-010**: Prima della prova la specifica DEVE scrivere le voci attese per ciascuna run di verifica (eventi dell'actor, eventi dello scraper, uso del proxy LLM, uso della piattaforma) e su quale conto devono comparire.
 - **FR-011**: La verifica DEVE comprendere almeno: una run autonoma da 20 attività, una run da dataset con una fixture del progetto, una run con dataset incompatibile, tutte lanciate da un conto Apify diverso da quello del gestore. Le run si lanciano solo con l'ok di Marco; costo stimato per il conto di prova sotto 0,50 $.
+- **FR-011a**: Per ogni run di verifica DEVE esserci il record anonimo della 013 con `operatorRun: false` e gli eventi addebitati uguali a quelli visti sul conto di prova.
 - **FR-012**: L'esito DEVE essere registrato in `docs/verifica-addebito.md` (voci attese e osservate, identificativi delle run, data) e i requisiti M3 e T4 DEVONO essere aggiornati in `docs/requisiti.md`.
 - **FR-013**: Se le voci osservate non coincidono con quelle attese, l'actor NON DEVE essere promosso e il documento dei prezzi DEVE essere ricalcolato con i costi reali prima di una nuova decisione di Marco.
 
 **Pubblicazione (US4)**
 
 - **FR-014**: La pull request DEVE contenere un README pubblico in inglese per lo Store (cosa fa, per chi, esempio di report, input, output, costo totale, limiti dichiarati, privacy) e spostare le istruzioni per lo sviluppo in un documento per gli sviluppatori in italiano.
-- **FR-014a**: Il README DEVE dichiarare le lingue: il report è interamente nella lingua della domanda (italiano o inglese; testi fissi, note dei moduli e numeri), mentre il riepilogo nel dataset e `places.json` restano in inglese perché li leggono i programmi. Gli esempi di report collegati dal README DEVONO essere almeno uno in inglese e uno in italiano, e coprire i quattro moduli.
-- **FR-015**: La nota sulla privacy DEVE dire: quali dati vanno all'LLM (profilo dei campi, aggregati e selezioni, mai le righe complete), che i testi estratti sono trattati come dati non fidati, che a Geoapify (se accesa) vanno solo zoom e numeri delle tessere, che l'actor non conserva dati fuori dagli storage della run del cliente.
+- **FR-014a**: Il README DEVE dichiarare le lingue: il report è interamente in italiano o in inglese, nella lingua della domanda, e in inglese per domande in altre lingue (spec 012); testi fissi, note dei moduli e numeri seguono la stessa lingua, mentre il riepilogo nel dataset e `places.json` restano in inglese perché li leggono i programmi. Gli esempi di report collegati dal README DEVONO essere almeno uno in inglese e uno in italiano, e coprire i quattro moduli.
+- **FR-015**: La sezione privacy del README (già scritta nella 013 per la registrazione anonima) DEVE dire anche: quali dati vanno all'LLM (profilo dei campi, aggregati e selezioni, mai le righe complete), che i testi estratti sono trattati come dati non fidati, che a Geoapify (se accesa) vanno solo zoom e numeri delle tessere, che fuori dagli storage della run del cliente resta solo il record anonimo della 013. Prima della pubblicazione la sezione DEVE essere confrontata campo per campo con quello che il record registra davvero (spec 013, FR-013) e la descrizione del campo della domanda DEVE rimandare a quella sezione.
+- **FR-015a**: Sull'actor pubblico DEVONO essere impostate le variabili della registrazione anonima: `REPORT_TELEMETRY=on`, `REPORT_TELEMETRY_TOKEN` (segreta, token limitato del gestore) e `REPORT_TELEMETRY_OPERATOR_USER_ID`; la pianificazione mensile della pulizia DEVE risultare attiva. La variabile `REPORT_LAYOUT_DIAGNOSTICS` NON DEVE essere impostata (spec 012: salverebbe le risposte scartate nello store del cliente). La lista dei passi (FR-018) contiene questi controlli.
 - **FR-016**: Titolo, descrizione breve, categorie dello Store e descrizioni in inglese dei due eventi a pagamento DEVONO essere fissati nella specifica dei passi (titolo attuale: "Google Maps Market Report: Gaps, Leads & Opening Hours"; slug `google-maps-market-report`, requisito L1).
-- **FR-017**: La memoria massima della run DEVE essere limitata (la documentazione di Apify lo raccomanda per i prezzi a evento): massimo 1.024 MB, minimo 512 MB, sulla base della memoria massima misurata (sotto 200 MB).
-- **FR-018**: La specifica DEVE fornire una lista ordinata dei passi nella console per Marco (dati di fatturazione, configurazione della monetizzazione con i prezzi approvati, eventi automatici da rimuovere, importo minimo del limite, pubblicazione, controllo della pagina dello Store) e i passi DEVONO essere provati su una copia privata prima della pubblicazione.
+- **FR-017**: La memoria massima della run DEVE essere limitata (la documentazione di Apify lo raccomanda per i prezzi a evento): massimo 1.024 MB, minimo 512 MB, sulla base della memoria massima misurata (189 MB).
+- **FR-018**: La specifica DEVE fornire una lista ordinata dei passi nella console per Marco (dati di fatturazione, configurazione della monetizzazione con i prezzi approvati, eventi automatici da rimuovere, importo minimo del limite, variabili d'ambiente dell'actor pubblico (FR-015a), pubblicazione, controllo della pagina dello Store) e i passi DEVONO essere provati su una copia privata prima della pubblicazione.
 - **FR-019**: La pubblicazione DEVE avvenire solo con l'ok esplicito di Marco (i moduli MVP sono completi: 008 e 009 unite su `main` il 2026-12-19): la pubblicazione rende l'actor visibile a chiunque e non si annulla senza lasciare traccia.
 
 **Mappa (US5)**
@@ -220,7 +223,8 @@ Il gestore vuole dire nel README perché il nostro report vale la spesa rispetto
 - **Conto di prova**: Marco crea o usa un secondo conto Apify (anche con piano gratuito: le voci di spesa sono visibili lo stesso). Con un conto gratuito non si osserva l'incasso del gestore, che si verifica col primo cliente pagante.
 - **Configurazione della monetizzazione**: prezzi, eventi automatici, importo minimo del limite e pubblicazione si impostano nella console di Apify da Marco; il codice legge i prezzi dalla piattaforma al momento della run e non li contiene (già così nella 006).
 - **Lingua**: README dello Store, descrizioni degli eventi e dell'input in inglese (pubblico internazionale e agenti AI); documenti di progetto in italiano.
+- **Spec arrivate dopo la bozza**: 011 (scelta in due passi, più chiamate LLM ma sempre sotto 0,004 $), 012 (report in italiano o inglese, meno impaginazioni standard) e 013 (registrazione anonima, costo trascurabile per il gestore). Nessuna cambia i prezzi scelti.
 - **Moduli e lingue**: i quattro moduli MVP (`leads`, `density`, `hours` della 008, `explore` della 009) sono su `main`; ogni report mostra una sola lingua (regola di Marco del 2026-12-19, introdotta nella 008). Le domande sugli orari (008) a volte richiedono una correzione dell'impaginazione: costo LLM fino a 0,0030 $, già compreso nella tabella dei costi.
 - **Licenza Geoapify**: dal cloud il sito di Geoapify non è raggiungibile e le condizioni lette nella 005 non parlano delle tessere incorporate; la risposta scritta di Geoapify è l'unica fonte accettata.
-- **Fuori da questa specifica**: registrazione delle domande (011), esportazione CSV (013), traduzioni (014), pagamenti di agenti senza account Apify, promozione dell'actor fuori dallo Store, prezzo per clienti enterprise (livelli PLATINUM e DIAMOND).
+- **Fuori da questa specifica**: esportazione CSV, traduzioni in altre lingue e dati ISTAT, pagamenti di agenti senza account Apify, promozione dell'actor fuori dallo Store, prezzo per clienti enterprise (livelli PLATINUM e DIAMOND).
 - **Spese**: ogni run reale (verifica dell'addebito, prova dell'add-on di compass, mappa) e la pubblicazione richiedono l'ok esplicito di Marco, con la stima del costo prima.

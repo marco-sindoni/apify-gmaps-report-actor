@@ -104,6 +104,8 @@ export const HOURS_METRICS = [
     'sundayShare',
     'lateShare',
     'open24hPlaces',
+    'windowStart',
+    'windowEnd',
 ] as const;
 export type HoursMetric = (typeof HOURS_METRICS)[number];
 

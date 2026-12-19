@@ -114,6 +114,7 @@ Le prime `topK` righe di `bands`: `rank`, `band`, `label`, `score`, `reasons` (s
 | `sundayShare` | `percent` | quota dell'offerta aperta la domenica |
 | `lateShare` | `percent` | quota dell'offerta aperta alle 22 in almeno un giorno |
 | `open24hPlaces` | `count` | attività dell'offerta aperte 24 ore in almeno un giorno |
+| `windowStart`, `windowEnd` | `hour` | ore analizzate (`fromHour`, `toHour`), segnaposto per i testi (aggiunte dopo le run reali) |
 
 Metriche di testata: `uncoveredBands` ("Uncovered time bands"), `sundayShare` ("Open on Sunday"), `lateShare` ("Open late"), `open24hPlaces` ("Open around the clock").
 

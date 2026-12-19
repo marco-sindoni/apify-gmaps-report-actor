@@ -157,7 +157,7 @@ export function validateLayout(
             push(
                 'digits-in-text',
                 // The text is not quoted: it may be a scraped name copied by the composer (principle III).
-                `${where} contains digits: write every number as a {{placeholder}}, and never copy names with digits into text.`,
+                `${where} contains digits: write every number, day, hour and clock time as a {{placeholder}} or in words without numbers, and never copy names with digits into text.`,
                 statementId,
             );
         }

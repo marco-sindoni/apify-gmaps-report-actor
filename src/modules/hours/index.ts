@@ -150,6 +150,8 @@ export function runHours(places: readonly Place[], params: HoursParams): ModuleR
         sundayShare: share((h) => h.sunday),
         lateShare: share((h) => h.late),
         open24hPlaces: offerHours.filter((h) => h.allDay === true).length,
+        windowStart: params.fromHour,
+        windowEnd: params.toHour,
     };
 
     return {
@@ -176,8 +178,14 @@ const METRIC_INFO: Record<HoursMetric, { description: string; format: NumberForm
     topBand: { description: 'Most uncovered time band', format: 'weekband' },
     topScore: { description: 'Score of the most uncovered band', format: 'score' },
     sundayShare: { description: 'Share of searched places open on Sunday', format: 'percent' },
-    lateShare: { description: 'Share of searched places open at 22 on some day', format: 'percent' },
-    open24hPlaces: { description: 'Searched places open 24 hours on some day', format: 'count' },
+    lateShare: { description: 'Share of searched places open late in the evening on some day', format: 'percent' },
+    open24hPlaces: { description: 'Searched places open around the clock on some day', format: 'count' },
+    // Placeholders for the analysed hours, so that texts never write clock times (008 real runs).
+    windowStart: {
+        description: 'Start of the analysed hours, e.g. "from {{hours.metrics.windowStart}}"',
+        format: 'hour',
+    },
+    windowEnd: { description: 'End of the analysed hours', format: 'hour' },
 };
 
 export const hoursModule = defineModule<HoursParams>({

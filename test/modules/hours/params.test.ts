@@ -57,3 +57,18 @@ describe('hours settings (US4, data-model.md HoursParams)', () => {
         expect((result.tables.week as WeekSlot[]).every((s) => s.score === null && s.offerBase === 0)).toBe(true);
     });
 });
+
+describe('analysed hours as placeholders (008 real runs)', () => {
+    it('exposes the window as hour metrics, so texts never write clock times', () => {
+        const result = runHours(mi.places, hoursParams({ fromHour: 22 }));
+        expect(result.metrics.windowStart).toBe(22);
+        expect(result.metrics.windowEnd).toBe(24);
+        const metrics = createCatalog().declaration('hours').metrics;
+        expect(metrics.find((m) => m.name === 'windowStart')?.format).toBe('hour');
+        expect(metrics.find((m) => m.name === 'windowEnd')?.format).toBe('hour');
+    });
+
+    it('describes metrics without digits, which the LLM would copy into texts', () => {
+        for (const m of createCatalog().declaration('hours').metrics) expect(m.description).not.toMatch(/\d/);
+    });
+});

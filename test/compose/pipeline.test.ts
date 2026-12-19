@@ -85,6 +85,7 @@ describe('pipeline: input → acquire → validate → compose (spec 004 T044)',
         expect(outcome).toEqual({
             status: 'failed',
             reason: 'input',
+            code: 'input-invalid',
             message: expect.stringContaining('at most 500 characters'),
         });
         expect(gateway.calls).toEqual({ runScraper: [], getDataset: [], listItems: [] });

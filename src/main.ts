@@ -4,6 +4,14 @@ import { createOpenRouterClient } from './compose/llm/openrouter.js';
 import { createApifyCharger, createApifyOutputStore } from './output/index.js';
 import { runActor } from './pipeline.js';
 import { createMapDeps, MAP_ENV, readMapConfig } from './render/index.js';
+import {
+    buildTelemetryRecord,
+    createApifyTelemetrySink,
+    createRunTrace,
+    readTelemetryConfig,
+    sendTelemetry,
+    TELEMETRY_ENV,
+} from './telemetry/index.js';
 
 /**
  * Entry point. Pipeline (each stage is specified in specs/ before it is implemented):
@@ -15,11 +23,21 @@ import { createMapDeps, MAP_ENV, readMapConfig } from './render/index.js';
  *   6. compose        → LLM picks modules and layout from aggregates only (spec 004)
  *   7. render         → self-contained HTML report (spec 005)
  *   8. output/charge  → report.html, places.json, summary item, pay-per-event after the three are saved (spec 006)
+ *   9. telemetry      → one anonymous record in the operator's dataset, after everything else (spec 013)
  * Before acquisition (stage 1b) the user's spending limit may reduce maxPlaces or stop the run without charging.
  * All stages live in pipeline.ts (runActor). Nothing before stage 8 charges: every failure ends the run with
- * Actor.fail and no event.
+ * Actor.fail and no event. Stage 9 never changes the report, the charges or the outcome.
  */
 await Actor.init();
+
+const trace = createRunTrace(Date.now());
+// Telemetry: off unless the operator turned it on (spec 013 FR-008). Never logs the token.
+const telemetry = readTelemetryConfig(process.env);
+if (telemetry.problems.length > 0) {
+    log.warning(`Telemetry (${TELEMETRY_ENV.switch}) left off: ${telemetry.problems.join('; ')}`);
+}
+let error: unknown;
+let failMessage: string | undefined;
 
 try {
     // Street map background: off unless the operator turned it on (spec 005 FR-023c). Never logs secrets.
@@ -35,11 +53,28 @@ try {
         output: createApifyOutputStore(),
         charger: createApifyCharger(),
         runId: Actor.configuration.actorRunId ?? 'local',
+        trace,
         ...(mapDeps ? { map: mapDeps } : {}),
     });
-    if (outcome.status === 'failed') await Actor.fail(outcome.message);
+    if (outcome.status === 'failed') failMessage = outcome.message;
 } catch (err) {
-    await Actor.fail(err instanceof Error ? err.message : String(err));
+    error = err;
+    failMessage = err instanceof Error ? err.message : String(err);
 }
 
+// Stage 9 before Actor.fail/exit, which end the process: the outcome is already decided and charged.
+const config = telemetry.config;
+await sendTelemetry(
+    config ? createApifyTelemetrySink(config) : undefined,
+    () =>
+        buildTelemetryRecord(trace, {
+            env: process.env,
+            ...(config?.operatorUserId ? { operatorUserId: config.operatorUserId } : {}),
+            now: new Date(),
+            ...(error !== undefined ? { error } : {}),
+        }),
+    log,
+);
+
+if (failMessage !== undefined) await Actor.fail(failMessage);
 await Actor.exit();

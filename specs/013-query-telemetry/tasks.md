@@ -2,7 +2,7 @@
 
 **Input**: documenti in `specs/013-query-telemetry/` (spec, plan, research, data-model, contracts/telemetry.md, quickstart)
 
-**Status**: Bozza, in attesa dell'ok di Marco
+**Status**: Approvato (2026-12-19)
 
 **Tests**: richiesti (spec SC-002–SC-004, costituzione IV). Nessun test usa la rete; il sink è sempre simulato. Le uniche azioni su Apify sono T034–T036: la configurazione e la prova a pagamento (circa 0,05 $), solo con l'ok di Marco.
 

@@ -126,4 +126,8 @@ export interface Composition {
     origin: { selection: SelectionOrigin; layout: LayoutOrigin };
     notes: UserNote[];
     usage: LlmUsage;
+    /** Parts of the question no module covers, quoted from the question (no LLM reasons). Telemetry (spec 013). */
+    uncoveredParts?: string[];
+    /** Error codes of each rejected layout attempt. Telemetry (spec 013). */
+    layoutRejections?: { attempt: 1 | 2; codes: LayoutErrorCode[] }[];
 }

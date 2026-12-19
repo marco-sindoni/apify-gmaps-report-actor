@@ -59,15 +59,18 @@ async function composeLayout(
     catalog: Catalog,
     budget: CallBudget,
     logger: CallLogger,
+    rejections: NonNullable<Composition['layoutRejections']>,
 ): Promise<LayoutOutcome> {
     // Error codes and the component.prop they point at (closed vocabulary of the library): never the
     // generated program or its text (spec 006, first real runs; places added after the 008 real runs).
-    const logRejected = (attempt: 1 | 2, errors: readonly LayoutError[]) =>
+    const logRejected = (attempt: 1 | 2, errors: readonly LayoutError[]) => {
+        rejections.push({ attempt, codes: [...new Set(errors.map((e) => e.code))] });
         logger.info('Layout rejected', {
             attempt,
             errors: [...new Set(errors.map((e) => e.code))],
             places: [...new Set(errors.map(errorPlace).filter((p): p is string => p !== undefined))],
         });
+    };
     const fallback = (notes: UserNote[]): LayoutOutcome => {
         const program = buildFallbackLayout(runs, store, catalog, language);
         const checked = validateLayout(program, store, catalog);
@@ -133,8 +136,18 @@ export async function compose(input: ComposeInput): Promise<Composition> {
     });
 
     let layout: LayoutOutcome | undefined;
+    const layoutRejections: NonNullable<Composition['layoutRejections']> = [];
     if (plan.origin !== 'none') {
-        layout = await composeLayout(question, plan.language, plan.runs, plan.store, catalog, budget, logger);
+        layout = await composeLayout(
+            question,
+            plan.language,
+            plan.runs,
+            plan.store,
+            catalog,
+            budget,
+            logger,
+            layoutRejections,
+        );
     }
 
     const composition: Composition = {
@@ -146,6 +159,8 @@ export async function compose(input: ComposeInput): Promise<Composition> {
         origin: { selection: plan.origin, layout: layout?.origin ?? 'none' },
         notes: dedupeNotes([...plan.notes, ...(layout?.notes ?? [])]),
         usage: budget.usage(),
+        uncoveredParts: plan.uncoveredParts,
+        layoutRejections,
     };
 
     budget.logCalls();

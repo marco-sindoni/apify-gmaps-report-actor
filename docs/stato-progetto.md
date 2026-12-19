@@ -44,12 +44,13 @@ Actor Apify "Google Maps Market Report": dai dati del Google Maps Scraper (compa
 | 009 | Modulo generico `explore` (filtra, raggruppa, ordina) | Fatta, su `main` (PR 11; correzioni dalle run reali nella PR 12) |
 | 010 | Monetizzazione e lancio | Da fare |
 | 011 | Scelta dei moduli con Haiku, in due passi (requisito A12; fatta prima della 010) | Fatta, su `main` (PR 13; prove reali in `docs/run-reali-011.md`) |
+| 012 | Meno impaginazioni standard: diagnosi, esempi nel prompt, riparazione nel codice (requisito A13; prima della 010) | Specifica in revisione |
 
-Dopo il lancio (numeri spostati di uno per la 011): 012 registrazione domande, 013 modulo `quality`, 014 esportazione CSV, 015 traduzioni e dati ISTAT, 016 Change Radar, 017 MCP App.
+Dopo il lancio (numeri spostati per la 011 e la 012): 013 registrazione domande, 014 modulo `quality`, 015 esportazione CSV, 016 traduzioni e dati ISTAT, 017 Change Radar, 018 MCP App.
 
 ## In sospeso
 
-- **Meno impaginazioni di riserva** (requisito A13, richiesta di Marco del 2026-12-19): spec dedicata dopo il merge della PR 13 (011); numero e priorità da decidere. Nelle run della 011 2 report su 24 sono usciti con l'impaginazione standard (cifre nei testi, espressione non permessa; `docs/run-reali-011.md`).
+- **Meno impaginazioni di riserva** (requisito A13): spec 012, da fare prima della 010. Sulle 97 run reali del 18–19 dicembre l'impaginazione è passata alla riserva nel 12% dei report e alla correzione nel 33% (`specs/012-layout-fallback-reduction/spec.md`).
 - Prova reale della composizione (SC-005 della 004): **fatta** il 2026-12-18 con le prime run reali su Apify (spec 006): 12/12 scelte attese, 12/12 impaginazioni senza riserva, 0,0017 $ di LLM per report. Ha fatto emergere tre problemi corretti nella 006 (permessi sul dataset dell'utente, ragionamento del modello, impostazioni dei moduli nell'uscita strutturata). Dettagli in `docs/run-reali.md`. Dal cloud il proxy OpenRouter di Apify risponde solo da dentro una run; le run si lanciano con `scripts/real-runs.ts` (ambiente cloud con `api.apify.com` permesso).
 - Scheda Output della console (T5): verificata a mano da Marco il 2026-12-18 su run reali; il link pubblico firmato funziona.
 - **Calcolo del prezzo di vendita** (richiesta di Marco, 2026-12-13): stabilire a quanto vendere il servizio partendo dai costi reali misurati di scraper, LLM e calcolo. Costi misurati (2026-12-18, `docs/run-reali.md`): per un report da 100 attività calcolo ≈ 0,0004 $ e LLM ≈ 0,0017 $; scraper ≈ 0,38 $ per 100 attività (0,076 $ per 20; 0,50 $ nella prova della 002). Prezzi da fissare nella 010 (requisiti M1–M3).

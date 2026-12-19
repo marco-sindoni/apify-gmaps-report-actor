@@ -40,7 +40,7 @@ Actor Apify "Google Maps Market Report": dai dati del Google Maps Scraper (compa
 | 005 | Rendering del report | Fatta, su `main` (PR 6) |
 | 006 | Output e pipeline completa | Fatta, su `main` (PR 8; run reali in `docs/run-reali.md`) |
 | 007 | Modulo `density` (zone poco servite) | Fatta, su `main` (PR 9) |
-| 008 | Modulo `hours` (fasce orarie scoperte) | Fatta, PR in revisione |
+| 008 | Modulo `hours` (fasce orarie scoperte) | Fatta, su `main` (PR 10) |
 | 009 | Modulo generico | Da fare |
 | 010 | Monetizzazione e lancio | Da fare |
 

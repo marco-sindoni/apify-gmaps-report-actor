@@ -48,8 +48,8 @@ function longNames(length: number): Place[] {
     return Array.from({ length: 10 }, (_, i) => makePlace({ name: `${i} `.padEnd(length, 'n'), website: null }));
 }
 
-const sentCategories = (llm: FakeLlm) => {
-    const content = llm.requests[0]!.messages[1]!.content;
+const sentCategories = (llm: FakeLlm, step: 'select' | 'params' = 'select') => {
+    const content = llm.requests.find((r) => r.step === step)!.messages[1]!.content;
     return JSON.parse(content.slice(content.indexOf('{'))).categories.categories.length as number;
 };
 const sentSelection = (llm: FakeLlm) => {
@@ -58,10 +58,10 @@ const sentSelection = (llm: FakeLlm) => {
 };
 
 describe('call budget and caps (US5, SC-004)', () => {
-    it('an always-invalid LLM makes exactly four calls, then default selection and fallback layout', async () => {
+    it('an always-invalid LLM makes one correction per step, then default selection and fallback layout', async () => {
         const wrong = selection([{ module: 'leads', params: { categories: ['Palestra'] } }], 'it');
         const { composition, llm } = await run([wrong, wrong, BAD_LAYOUT, BAD_LAYOUT]);
-        expect(llm.steps()).toEqual(['select', 'select', 'layout', 'layout']);
+        expect(llm.steps()).toEqual(['select', 'params', 'params', 'layout', 'layout']);
         expect(llm.remaining).toBe(0);
         expect(composition.origin).toEqual({ selection: 'fallback', layout: 'fallback' });
         expect(composition.notes.map((n) => n.code)).toEqual([
@@ -69,11 +69,18 @@ describe('call budget and caps (US5, SC-004)', () => {
             'category-not-found',
             'layout-fallback',
         ]);
-        expect(composition.usage.calls.map((c) => c.outcome)).toEqual(['rejected', 'rejected', 'rejected', 'rejected']);
+        // Step 1 was valid (accepted); its settings were not.
+        expect(composition.usage.calls.map((c) => c.outcome)).toEqual([
+            'accepted',
+            'rejected',
+            'rejected',
+            'rejected',
+            'rejected',
+        ]);
     });
 
-    it('refuses a fifth call', async () => {
-        const budget = new CallBudget(new FakeLlm(['a', 'b', 'c', 'd']), silent);
+    it('refuses a call over MAX_LLM_CALLS', async () => {
+        const budget = new CallBudget(new FakeLlm(Array.from({ length: 10 }, (_, i) => `answer ${i}`)), silent);
         const spec = {
             step: 'layout' as const,
             attempt: 1 as const,
@@ -83,7 +90,40 @@ describe('call budget and caps (US5, SC-004)', () => {
         };
         for (let i = 0; i < COMPOSE_CONFIG.MAX_LLM_CALLS; i++) expect((await budget.call(spec)).kind).toBe('ok');
         expect(await budget.call(spec)).toEqual({ kind: 'exhausted' });
-        expect(budget.callsSent).toBe(4);
+        expect(budget.callsSent).toBe(10);
+        expect(budget.remaining()).toBe(0);
+    });
+
+    it('keeps the start order of calls running in parallel and records the module (spec 011, research R8)', async () => {
+        let release: () => void = () => undefined;
+        const gate = new Promise<void>((resolve) => (release = resolve));
+        const llm = new FakeLlm(['slow', 'fast']);
+        const slowFirst = {
+            complete: async (request: Parameters<FakeLlm['complete']>[0]) => {
+                const answer = llm.complete(request);
+                if (request.module === 'leads') await gate;
+                return answer;
+            },
+        };
+        const budget = new CallBudget(slowFirst, silent);
+        const spec = (module: string) => ({
+            step: 'params' as const,
+            module,
+            attempt: 1 as const,
+            candidates: [[{ role: 'user' as const, content: 'x' }]],
+            inputCap: 100,
+            maxOutputTokens: 10,
+        });
+        const first = budget.call(spec('leads'));
+        const second = budget.call(spec('density'));
+        await second;
+        release();
+        await first;
+        expect(budget.usage().calls.map((c) => [c.step, c.module])).toEqual([
+            ['params', 'leads'],
+            ['params', 'density'],
+        ]);
+        expect(budget.remaining()).toBe(COMPOSE_CONFIG.MAX_LLM_CALLS - 2);
     });
 
     it.each(['network', 'credit', 'timeout', 'http', 'empty'] as const)(
@@ -102,7 +142,7 @@ describe('call budget and caps (US5, SC-004)', () => {
 
     it('an error on the correction keeps the fallback note of the step', async () => {
         const { composition, llm } = await run([farmacie, BAD_LAYOUT, { error: 'timeout' }]);
-        expect(llm.steps()).toEqual(['select', 'layout', 'layout']);
+        expect(llm.steps()).toEqual(['select', 'params', 'layout', 'layout']);
         expect(composition.origin.layout).toBe('fallback');
         expect(composition.notes.map((n) => n.code)).toEqual(['layout-fallback']);
     });
@@ -120,9 +160,9 @@ describe('call budget and caps (US5, SC-004)', () => {
         });
 
         it.each([
-            [200, 20],
-            [400, 10],
-        ])('categories of %i characters are reduced to %i', async (length, expected) => {
+            [200, 40, 20],
+            [400, 20, 10],
+        ])('categories of %i characters: %i sent to step 1, %i to step 2', async (length, first, second) => {
             const places = manyCategories(45, length);
             const { llm } = await run(
                 [selection([{ module: 'leads' }]), GOOD_LAYOUT],
@@ -130,16 +170,32 @@ describe('call budget and caps (US5, SC-004)', () => {
                 places,
                 qualityOf(places),
             );
-            expect(sentCategories(llm)).toBe(expected);
+            expect(sentCategories(llm)).toBe(first);
+            expect(sentCategories(llm, 'params')).toBe(second);
             expect(estimateTokens(llm.requests[0]!.messages)).toBeLessThanOrEqual(COMPOSE_CONFIG.SELECT_INPUT_CAP);
+            expect(estimateTokens(llm.requests[1]!.messages)).toBeLessThanOrEqual(COMPOSE_CONFIG.PARAMS_INPUT_CAP);
+        });
+
+        it('skips the settings request when even ten categories are too large for it (spec 011)', async () => {
+            const places = manyCategories(45, 800);
+            const { composition, llm } = await run(
+                [selection([{ module: 'leads' }]), GOOD_LAYOUT],
+                'leads',
+                places,
+                qualityOf(places),
+            );
+            expect(llm.steps()).toEqual(['select', 'layout']);
+            expect(composition.origin.selection).toBe('fallback');
+            expect(composition.notes.map((n) => n.code)).toEqual(['input-too-large']);
+            expect(composition.usage.calls[1]).toMatchObject({ step: 'params', outcome: 'skipped-too-large' });
         });
 
         it('skips the call when even ten categories are too large', async () => {
-            const places = manyCategories(45, 800);
+            const places = manyCategories(45, 1600);
             const { composition, llm } = await run([GOOD_LAYOUT], 'leads', places, qualityOf(places));
-            expect(llm.steps()).toEqual(['layout']);
+            expect(llm.steps()).not.toContain('select');
             expect(composition.origin.selection).toBe('fallback');
-            expect(composition.notes.map((n) => n.code)).toEqual(['input-too-large']);
+            expect(composition.notes.map((n) => n.code)).toContain('input-too-large');
             expect(composition.usage.calls[0]).toMatchObject({ step: 'select', outcome: 'skipped-too-large' });
         });
     });
@@ -168,18 +224,38 @@ describe('call budget and caps (US5, SC-004)', () => {
     it('every sent request is under the cap of its step', async () => {
         const { llm } = await run([farmacie, BAD_LAYOUT, GOOD_LAYOUT]);
         for (const r of llm.requests) {
-            const cap = r.step === 'select' ? COMPOSE_CONFIG.SELECT_INPUT_CAP : COMPOSE_CONFIG.LAYOUT_INPUT_CAP;
-            expect(estimateTokens(r.messages)).toBeLessThanOrEqual(cap);
-            expect(r.maxOutputTokens).toBe(
-                r.step === 'select' ? COMPOSE_CONFIG.SELECT_MAX_OUTPUT : COMPOSE_CONFIG.LAYOUT_MAX_OUTPUT,
-            );
+            const caps = {
+                select: [COMPOSE_CONFIG.SELECT_INPUT_CAP, COMPOSE_CONFIG.SELECT_MAX_OUTPUT],
+                params: [COMPOSE_CONFIG.PARAMS_INPUT_CAP, COMPOSE_CONFIG.PARAMS_MAX_OUTPUT],
+                layout: [COMPOSE_CONFIG.LAYOUT_INPUT_CAP, COMPOSE_CONFIG.LAYOUT_MAX_OUTPUT],
+            } as const;
+            const [input, output] = caps[r.step];
+            expect(estimateTokens(r.messages)).toBeLessThanOrEqual(input);
+            expect(r.maxOutputTokens).toBe(output);
             expect(r.timeoutMs).toBe(COMPOSE_CONFIG.CALL_TIMEOUT_MS);
         }
     });
 
     it('records every call with tokens, cost and totals (US5.1, data-model.md LlmCall)', async () => {
         const { composition } = await run([
-            { content: farmacie, inputTokens: 2000, outputTokens: 60, cost: 0.0003, model: 'a/one' },
+            {
+                content: JSON.stringify({
+                    runs: [{ module: 'leads', part: 'farmacie' }],
+                    language: 'it',
+                    uncovered: [],
+                }),
+                inputTokens: 2000,
+                outputTokens: 60,
+                cost: 0.0003,
+                model: 'a/one',
+            },
+            {
+                content: '{"categories":["Farmacia"]}',
+                inputTokens: 1500,
+                outputTokens: 20,
+                cost: 0.0002,
+                model: 'a/one',
+            },
             { content: GOOD_LAYOUT, inputTokens: 6000, outputTokens: 400, model: PRIMARY_MODEL },
         ]);
         const { calls, ...totals } = composition.usage;
@@ -191,6 +267,18 @@ describe('call budget and caps (US5, SC-004)', () => {
                 inputTokens: 2000,
                 outputTokens: 60,
                 cost: 0.0003,
+                costEstimated: false,
+                durationMs: expect.any(Number),
+                outcome: 'accepted',
+            },
+            {
+                step: 'params',
+                module: 'leads',
+                attempt: 1,
+                model: 'a/one',
+                inputTokens: 1500,
+                outputTokens: 20,
+                cost: 0.0002,
                 costEstimated: false,
                 durationMs: expect.any(Number),
                 outcome: 'accepted',
@@ -208,9 +296,9 @@ describe('call budget and caps (US5, SC-004)', () => {
             },
         ]);
         expect(totals).toEqual({
-            totalInputTokens: 8000,
-            totalOutputTokens: 460,
-            totalCost: 0.0003 + estimateCost(PRIMARY_MODEL, 6000, 400),
+            totalInputTokens: 9500,
+            totalOutputTokens: 480,
+            totalCost: 0.0003 + 0.0002 + estimateCost(PRIMARY_MODEL, 6000, 400),
             costEstimated: true,
         });
     });
@@ -230,10 +318,11 @@ describe('call budget and caps (US5, SC-004)', () => {
             llm,
             logger: { info: (m, d) => lines.push([m, d]) },
         });
-        expect(lines.map(([m]) => m)).toEqual(['LLM call', 'LLM call', 'Composition done']);
+        expect(lines.map(([m]) => m)).toEqual(['LLM call', 'LLM call', 'LLM call', 'Composition done']);
         const text = JSON.stringify(lines);
         expect(text).not.toContain('farmacie senza sito');
         expect(text).not.toContain(mi.places[0]!.name);
-        expect(lines[2]![1]).toMatchObject({ calls: 2, origin: { selection: 'llm', layout: 'llm' } });
+        expect(lines[1]![1]).toMatchObject({ step: 'params', module: 'leads' });
+        expect(lines[3]![1]).toMatchObject({ calls: 3, origin: { selection: 'llm', layout: 'llm' } });
     });
 });

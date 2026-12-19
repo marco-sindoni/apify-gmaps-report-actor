@@ -47,7 +47,7 @@ describe('pipeline: input → acquire → validate → compose (spec 004 T044)',
         if (outcome.status !== 'rendered') return;
         expect(outcome.composition.origin).toEqual({ selection: 'llm', layout: 'llm' });
         expect(outcome.composition.runs[0]?.params).toMatchObject({ categories: ['Pizza restaurant'] });
-        expect(llm.steps()).toEqual(['select', 'layout']);
+        expect(llm.steps()).toEqual(['select', 'params', 'layout']);
         expect(lines).toContain('info Composition summary');
         expect(gateway.calls.runScraper).toEqual([]);
         // Stage 7 (spec 005): rendered with the map off, no download.

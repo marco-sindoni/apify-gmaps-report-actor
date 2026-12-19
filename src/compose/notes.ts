@@ -14,6 +14,8 @@ const MESSAGES: Record<UserNoteCode, string> = {
     'render-fallback': 'The custom layout could not be displayed; a standard layout is shown.',
     'map-basemap-unavailable': 'The street map could not be loaded; places are shown on a plain background.',
     'question-number-unused': 'Some numbers in the question were not applied as filters; check the settings used:',
+    'run-params-invalid': 'One of the requested analyses could not be set up and is not shown.',
+    'run-params-default': 'One analysis uses its default settings because the request limit was reached.',
 };
 
 /** English base message of a note code (the page translates it, spec 005). */

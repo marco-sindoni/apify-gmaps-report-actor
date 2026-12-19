@@ -46,6 +46,8 @@ export type LlmCallOutcome = 'accepted' | 'rejected' | 'error' | 'skipped-too-la
 /** One LLM call as logged (data-model.md LlmCall). No question, no scraped text. */
 export interface LlmCall {
     step: LlmStep;
+    /** Module of a `params` call (spec 011). */
+    module?: string;
     attempt: 1 | 2;
     model: string;
     inputTokens: number;
@@ -85,6 +87,9 @@ export const USER_NOTE_CODES = [
     'map-basemap-unavailable',
     // spec 009, real runs
     'question-number-unused',
+    // spec 011
+    'run-params-invalid',
+    'run-params-default',
 ] as const;
 export type UserNoteCode = (typeof USER_NOTE_CODES)[number];
 

@@ -8,10 +8,11 @@ import { COMPOSE_CONFIG } from '../config.js';
 import { correctionMessages } from '../correction.js';
 import { note } from '../notes.js';
 import type { ExecutedRun, PlannedRun, SelectionOrigin, UserNote } from '../types.js';
-import { checkSelection, type CheckedSelection, type SelectionError } from './check.js';
+import type { LlmMessage } from '../llm/types.js';
+import { assembleRuns, checkChoice, checkRunParams, type SelectionError } from './check.js';
 import { unusedNumbers } from './numbers.js';
-import { selectMessages } from './prompt.js';
-import { selectionJsonSchema } from './schema.js';
+import { choiceMessages, paramsMessages } from './prompt.js';
+import { moduleChoiceJsonSchema, moduleParamsJsonSchema } from './schema.js';
 
 export interface PlanInput {
     question?: string;
@@ -25,16 +26,19 @@ export interface PlanInput {
 }
 
 /**
- * Log line of a refused choice: error codes and, for refusals of module settings, the module and our
- * own message (closed vocabulary). Never the answer itself, nor categories written by the composer
- * (added after the 009 real runs, where a refused choice lost a filter on correction).
+ * Log line of a refused answer: step, error codes and, for refusals of module settings, the module and our own
+ * message (closed vocabulary). Never the answer itself, nor categories written by the composer (added after the
+ * 009 real runs, where a refused choice lost a filter on correction). `run` is the index of the run (step 2).
  */
 export function logSelectionRejected(
     logger: CallLogger | undefined,
     attempt: 1 | 2,
     errors: readonly SelectionError[],
+    where: { step: 'select' | 'params'; run?: number } = { step: 'select' },
 ) {
     logger?.info('Selection rejected', {
+        step: where.step,
+        ...(where.run !== undefined ? { run: where.run } : {}),
         attempt,
         errors: [...new Set(errors.map((e) => e.code))],
         details: errors
@@ -79,105 +83,231 @@ function notesFromErrors(errors: SelectionError[], quality: QualityReport): User
 }
 
 /** Numbers of the question used by no setting and not named in an uncovered part. */
-function numbersLeftOut(question: string, selection: CheckedSelection): string[] {
-    const uncovered = selection.uncovered.map((u) => u.part).join(' ');
-    return unusedNumbers(question, selection.runs).filter((n) => !uncovered.includes(n));
+function numbersLeftOut(
+    question: string,
+    runs: readonly Pick<PlannedRun, 'params'>[],
+    uncoveredParts: readonly { part: string }[],
+): string[] {
+    const uncovered = uncoveredParts.map((u) => u.part).join(' ');
+    return unusedNumbers(question, runs).filter((n) => !uncovered.includes(n));
 }
 
 const numbersMessage = (missing: readonly string[]) =>
     `The question mentions ${missing.map((n) => JSON.stringify(n)).join(', ')} but no setting uses ` +
     `${missing.length > 1 ? 'them' : 'it'}: express each with a setting of the catalog (e.g. a threshold; ` +
-    'decimals are allowed), or put that part in "uncovered" with the reason.';
+    'decimals are allowed), or leave it if it belongs to another run.';
 
-function withNumbersNote<T extends { notes: UserNote[]; origin: string }>(result: T, missing: readonly string[]): T {
-    // A fallback selection already says the question was not covered.
-    if (missing.length === 0 || result.origin === 'fallback') return result;
-    return { ...result, notes: [...result.notes, note('question-number-unused', missing.join(', '))] };
-}
+/** Outcome of step 2 for one run (data-model.md RunParamsRequest). */
+type RunOutcome =
+    | {
+          status: 'ok';
+          params: Record<string, unknown>;
+          messages: LlmMessage[];
+          content: string;
+          corrected: boolean;
+      }
+    | { status: 'default' }
+    /** `llm`: no answer (error or exhausted); `too-large`: the request was over its cap even reduced. */
+    | { status: 'failed'; reason: 'invalid' | 'llm' | 'too-large'; errors: SelectionError[] };
 
-/** Choice of the modules from the question, with one correction and the default fallback (US1, FR-007–FR-010). */
-async function chooseRuns(
-    input: PlanInput,
-    question: string,
-): Promise<{ runs: PlannedRun[]; language: string; origin: SelectionOrigin; notes: UserNote[] }> {
+type ChosenRuns = { runs: PlannedRun[]; language: string; origin: SelectionOrigin; notes: UserNote[] };
+
+/**
+ * Choice of the modules from the question in two steps (spec 011, contracts/select.md): step 1 chooses the
+ * modules with one correction; step 2 asks the settings of each run in parallel, each with the schema of its
+ * own module and one correction; then the run names and the check of the question's numbers.
+ */
+async function chooseRuns(input: PlanInput, question: string): Promise<ChosenRuns> {
     const { places, quality, catalog, budget, logger } = input;
     const description = catalog.describe(quality);
     const sizes = [COMPOSE_CONFIG.CATEGORY_LIST_LIMIT, ...COMPOSE_CONFIG.CATEGORY_REDUCTION];
-    const candidates = sizes.map((size) => selectMessages(question, description, buildCategoryList(places, size)));
+    const lists = sizes.map((size) => buildCategoryList(places, size));
     const ctx = { catalog, quality, categories: countCategories(places) };
-    const fallback = (notes: UserNote[], language = DEFAULT_LANGUAGE) => ({
+    const fallback = (notes: UserNote[], language = DEFAULT_LANGUAGE): ChosenRuns => ({
         runs: defaultRuns(catalog, quality),
         language,
-        origin: 'fallback' as const,
+        origin: 'fallback',
         notes,
     });
 
-    const accepted = (selection: CheckedSelection, corrected: boolean) => {
-        const notes: UserNote[] = [];
-        const uncovered = selection.uncovered.map((u) => `${u.part}: ${u.reason}`);
-        if (selection.runs.length === 0) {
-            return fallback([note('question-not-covered', undefined, uncovered)], selection.language);
-        }
-        if (uncovered.length > 0) notes.push(note('question-not-covered', undefined, uncovered));
-        return {
-            runs: selection.runs,
-            language: selection.language,
-            origin: corrected ? ('llm-corrected' as const) : ('llm' as const),
-            notes,
-        };
-    };
-
-    const callSpec = {
+    // Step 1: the modules.
+    const choiceSpec = {
         step: 'select' as const,
         inputCap: COMPOSE_CONFIG.SELECT_INPUT_CAP,
         maxOutputTokens: COMPOSE_CONFIG.SELECT_MAX_OUTPUT,
-        jsonSchema: selectionJsonSchema(catalog.moduleIds().map((id) => catalog.declaration(id).paramsSchema)),
+        jsonSchema: moduleChoiceJsonSchema(catalog.moduleIds()),
     };
-    const first = await budget.call({ ...callSpec, attempt: 1, candidates });
+    const first = await budget.call({
+        ...choiceSpec,
+        attempt: 1,
+        candidates: lists.map((list) => choiceMessages(question, description, list)),
+    });
     if (first.kind === 'too-large') return fallback([note('input-too-large')]);
     if (first.kind !== 'ok') return fallback([note('llm-unavailable')]);
-    const firstCheck = checkSelection(first.content, ctx);
-    if (firstCheck.ok) {
-        const missing = numbersLeftOut(question, firstCheck.selection);
-        if (missing.length === 0) {
-            budget.accept(first.index);
-            return accepted(firstCheck.selection, false);
-        }
-        // One correction for numbers of the question that no setting uses (009 real runs).
-        logger?.info('Selection numbers unused', { attempt: 1, count: missing.length });
-        const retry = await budget.call({
-            ...callSpec,
+    let corrected = false;
+    let choiceCheck = checkChoice(first.content, ctx);
+    let choiceIndex = first.index;
+    if (!choiceCheck.ok) {
+        logSelectionRejected(logger, 1, choiceCheck.errors);
+        const errors = choiceCheck.errors;
+        const second = await budget.call({
+            ...choiceSpec,
             attempt: 2,
-            candidates: [correctionMessages(first.messages, first.content, [numbersMessage(missing)])],
+            candidates: [
+                correctionMessages(
+                    first.messages,
+                    first.content,
+                    errors.map((e) => e.message),
+                ),
+            ],
         });
-        const retryCheck = retry.kind === 'ok' ? checkSelection(retry.content, ctx) : undefined;
-        if (retry.kind === 'ok' && retryCheck?.ok) {
-            const stillMissing = numbersLeftOut(question, retryCheck.selection);
-            if (stillMissing.length < missing.length) {
-                budget.accept(retry.index);
-                return withNumbersNote(accepted(retryCheck.selection, true), stillMissing);
-            }
+        if (second.kind !== 'ok') return fallback(notesFromErrors(errors, quality));
+        choiceCheck = checkChoice(second.content, ctx);
+        if (!choiceCheck.ok) {
+            logSelectionRejected(logger, 2, choiceCheck.errors);
+            return fallback(notesFromErrors(choiceCheck.errors, quality));
         }
-        budget.accept(first.index);
-        return withNumbersNote(accepted(firstCheck.selection, false), missing);
+        choiceIndex = second.index;
+        corrected = true;
+    }
+    budget.accept(choiceIndex);
+    const choice = choiceCheck.choice;
+    const uncoveredTexts = choice.uncovered.map((u) => `${u.part}: ${u.reason}`);
+    if (choice.runs.length === 0) {
+        return fallback([note('question-not-covered', undefined, uncoveredTexts)], choice.language);
     }
 
-    logSelectionRejected(input.logger, 1, firstCheck.errors);
-    // The correction starts from the messages actually sent (after any reduction).
-    const errors = firstCheck.errors.map((e) => e.message);
-    const second = await budget.call({
-        ...callSpec,
-        attempt: 2,
-        candidates: [correctionMessages(first.messages, first.content, errors)],
+    // Step 2: the settings of each run, in parallel; LAYOUT_RESERVE calls always stay for the layout.
+    const hasRoom = () => budget.remaining() > COMPOSE_CONFIG.LAYOUT_RESERVE;
+    const paramsSpec = (module: ModuleId) => ({
+        step: 'params' as const,
+        module,
+        inputCap: COMPOSE_CONFIG.PARAMS_INPUT_CAP,
+        maxOutputTokens: COMPOSE_CONFIG.PARAMS_MAX_OUTPUT,
+        jsonSchema: moduleParamsJsonSchema(module, catalog.declaration(module).paramsSchema),
     });
-    if (second.kind !== 'ok') return fallback(notesFromErrors(firstCheck.errors, quality));
-    const secondCheck = checkSelection(second.content, ctx);
-    if (secondCheck.ok) {
-        budget.accept(second.index);
-        return accepted(secondCheck.selection, true);
+    const askParams = async (run: { module: ModuleId; part: string }, index: number): Promise<RunOutcome> => {
+        if (!hasRoom()) return { status: 'default' };
+        const others = choice.runs.filter((_, j) => j !== index);
+        const spec = paramsSpec(run.module);
+        const firstAnswer = await budget.call({
+            ...spec,
+            attempt: 1,
+            candidates: lists.map((list) =>
+                paramsMessages(question, description, list, { module: run.module, part: run.part, others }),
+            ),
+        });
+        if (firstAnswer.kind === 'exhausted') return { status: 'default' };
+        if (firstAnswer.kind === 'too-large') return { status: 'failed', reason: 'too-large', errors: [] };
+        if (firstAnswer.kind !== 'ok') return { status: 'failed', reason: 'llm', errors: [] };
+        const firstParams = checkRunParams(run.module, firstAnswer.content, ctx);
+        if (firstParams.ok) {
+            budget.accept(firstAnswer.index);
+            const { messages, content } = firstAnswer;
+            return { status: 'ok', params: firstParams.params, messages, content, corrected: false };
+        }
+        logSelectionRejected(logger, 1, firstParams.errors, { step: 'params', run: index });
+        if (!hasRoom()) return { status: 'failed', reason: 'invalid', errors: firstParams.errors };
+        const errors = firstParams.errors.map((e) => e.message);
+        const retry = await budget.call({
+            ...spec,
+            attempt: 2,
+            candidates: [correctionMessages(firstAnswer.messages, firstAnswer.content, errors)],
+        });
+        if (retry.kind !== 'ok') return { status: 'failed', reason: 'invalid', errors: firstParams.errors };
+        const retryParams = checkRunParams(run.module, retry.content, ctx);
+        if (!retryParams.ok) {
+            logSelectionRejected(logger, 2, retryParams.errors, { step: 'params', run: index });
+            return { status: 'failed', reason: 'invalid', errors: retryParams.errors };
+        }
+        budget.accept(retry.index);
+        return {
+            status: 'ok',
+            params: retryParams.params,
+            messages: retry.messages,
+            content: retry.content,
+            corrected: true,
+        };
+    };
+    const outcomes = await Promise.all(choice.runs.map((run, i) => askParams(run, i)));
+
+    const notes: UserNote[] = [];
+    if (uncoveredTexts.length > 0) notes.push(note('question-not-covered', undefined, uncoveredTexts));
+    const failed = outcomes.filter((o) => o.status === 'failed');
+    const usable = choice.runs
+        .map((run, i) => ({ run, outcome: outcomes[i]! }))
+        .filter((x) => x.outcome.status !== 'failed');
+    if (usable.length === 0) {
+        // Same notes as a failed one-step choice: the reason of the first failure decides.
+        const first = failed[0]!;
+        if (first.reason === 'too-large') return fallback([note('input-too-large')], choice.language);
+        if (first.reason === 'llm') return fallback([note('llm-unavailable')], choice.language);
+        return fallback(
+            notesFromErrors(
+                failed.flatMap((o) => o.errors),
+                quality,
+            ),
+            choice.language,
+        );
     }
-    logSelectionRejected(input.logger, 2, secondCheck.errors);
-    return fallback(notesFromErrors(secondCheck.errors, quality));
+    for (const outcome of outcomes) {
+        if (outcome.status === 'default') notes.push(note('run-params-default'));
+        if (outcome.status === 'failed') {
+            const categories = outcome.errors
+                .filter((e) => e.code === 'category-not-found')
+                .map((e) => String(e.category));
+            notes.push(
+                categories.length > 0 ? note('category-not-found', undefined, categories) : note('run-params-invalid'),
+            );
+        }
+    }
+    if (outcomes.some((o) => o.status === 'ok' && o.corrected)) corrected = true;
+    const paramsOf = (o: RunOutcome) => (o.status === 'ok' ? o.params : {});
+    let planned = assembleRuns(
+        usable.map(({ run, outcome }) => ({ module: run.module, params: paramsOf(outcome) })),
+    ).runs;
+
+    // Numbers of the question that no setting uses (009 real runs): one round of correction, aimed at the runs
+    // whose part names the number (research R6), kept only if fewer numbers are left out.
+    const missing = numbersLeftOut(question, planned, choice.uncovered);
+    if (missing.length > 0) {
+        logger?.info('Selection numbers unused', { attempt: 1, count: missing.length });
+        const asked = usable.filter((u) => u.outcome.status === 'ok');
+        const named = asked.filter((u) => missing.some((n) => u.run.part.includes(n)));
+        const targets = named.length > 0 ? named : asked;
+        const retried = await Promise.all(
+            targets.map(async (target) => {
+                const outcome = target.outcome as Extract<RunOutcome, { status: 'ok' }>;
+                if (!hasRoom()) return undefined;
+                const answer = await budget.call({
+                    ...paramsSpec(target.run.module),
+                    attempt: 2,
+                    candidates: [correctionMessages(outcome.messages, outcome.content, [numbersMessage(missing)])],
+                });
+                if (answer.kind !== 'ok') return undefined;
+                const checked = checkRunParams(target.run.module, answer.content, ctx);
+                return checked.ok ? { target, params: checked.params, index: answer.index } : undefined;
+            }),
+        );
+        const fixes = retried.filter((r) => r !== undefined);
+        const candidate = assembleRuns(
+            usable.map((u) => ({
+                module: u.run.module,
+                params: fixes.find((f) => f.target === u)?.params ?? paramsOf(u.outcome),
+            })),
+        ).runs;
+        const stillMissing = numbersLeftOut(question, candidate, choice.uncovered);
+        if (fixes.length > 0 && stillMissing.length < missing.length) {
+            for (const fix of fixes) budget.accept(fix.index);
+            planned = candidate;
+            corrected = true;
+            if (stillMissing.length > 0) notes.push(note('question-number-unused', stillMissing.join(', ')));
+        } else {
+            notes.push(note('question-number-unused', missing.join(', ')));
+        }
+    }
+
+    return { runs: planned, language: choice.language, origin: corrected ? 'llm-corrected' : 'llm', notes };
 }
 
 /** Plans the runs (from the question or by default) and executes them into a new store. */

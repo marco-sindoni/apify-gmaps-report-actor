@@ -1,3 +1,5 @@
+> **Spec 011**: la scelta dei moduli (`select`) ora avviene in due passi (`select` e `params`), con al massimo 10 chiamate per `compose` e 2 riservate all'impaginazione. Il contratto aggiornato della scelta è in `specs/011-haiku-module-choice/contracts/select.md`; le garanzie sotto sul passo `select` valgono per entrambi i passi, con i tetti della 011.
+
 # Contratto – `compose`
 
 Interfaccia pubblica di `src/compose/index.ts`, usata da `main.ts` e poi dalle spec 005 (renderer: `layout`, `store`, `language`, `notes`) e 006 (output: `notes`, `usage`, `origin`).

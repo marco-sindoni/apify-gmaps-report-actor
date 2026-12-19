@@ -33,7 +33,7 @@ const farmacie = selection([{ module: 'leads', params: { categories: ['Farmacia'
 describe('compose (US2, contracts/compose.md)', () => {
     it('question → select → layout accepted', async () => {
         const { composition, llm } = await run([farmacie, GOOD_LAYOUT], 'farmacie senza sito web');
-        expect(llm.steps()).toEqual(['select', 'layout']);
+        expect(llm.steps()).toEqual(['select', 'params', 'layout']);
         expect(composition.origin).toEqual({ selection: 'llm', layout: 'llm' });
         expect(composition.language).toBe('it');
         expect(composition.runs.map((r) => r.runId)).toEqual(['leads']);
@@ -45,13 +45,14 @@ describe('compose (US2, contracts/compose.md)', () => {
         expect(composition.notes).toEqual([]);
         expect(composition.usage.calls.map((c) => [c.step, c.attempt, c.outcome])).toEqual([
             ['select', 1, 'accepted'],
+            ['params', 1, 'accepted'],
             ['layout', 1, 'accepted'],
         ]);
     });
 
     it('sends the layout context: language, runs, data keys, placeholders and components', async () => {
         const { llm } = await run([farmacie, GOOD_LAYOUT], 'farmacie senza sito web');
-        const request = llm.requests[1]!;
+        const request = llm.requests[2]!;
         expect(request.step).toBe('layout');
         expect(request.jsonSchema).toBeUndefined();
         const [system, context, question] = request.messages;
@@ -72,15 +73,15 @@ describe('compose (US2, contracts/compose.md)', () => {
     it('corrects the layout once, sending back the answer and the errors', async () => {
         const { composition, llm } = await run([farmacie, BAD_LAYOUT, GOOD_LAYOUT], 'farmacie senza sito web');
         expect(composition.origin).toEqual({ selection: 'llm', layout: 'llm-corrected' });
-        const second = llm.requests[2]!.messages;
+        const second = llm.requests[3]!.messages;
         expect(second.at(-2)).toEqual({ role: 'assistant', content: BAD_LAYOUT });
         expect(second.at(-1)?.content).toContain('digits');
-        expect(composition.usage.calls.map((c) => c.outcome)).toEqual(['accepted', 'rejected', 'accepted']);
+        expect(composition.usage.calls.map((c) => c.outcome)).toEqual(['accepted', 'accepted', 'rejected', 'accepted']);
     });
 
     it('falls back to the code layout after two wrong layouts (US2.4)', async () => {
         const { composition, llm } = await run([farmacie, BAD_LAYOUT, BAD_LAYOUT], 'farmacie senza sito web');
-        expect(llm.requests).toHaveLength(3);
+        expect(llm.requests).toHaveLength(4);
         expect(composition.origin).toEqual({ selection: 'llm', layout: 'fallback' });
         expect(composition.notes.map((n) => n.code)).toEqual(['layout-fallback']);
         expect(composition.layout?.program).toContain('Contatti prioritari'); // Italian question → Italian fallback (008 review);
@@ -200,10 +201,9 @@ describe('diagnostic log lines (009 real runs)', () => {
 
 describe('range settings of explore (009 real runs: grouped thresholds)', () => {
     it('are closed objects in the structured output and placeholders in the store', async () => {
-        const { selectionJsonSchema } = await import('../../src/compose/select/schema.js');
+        const { moduleParamsJsonSchema } = await import('../../src/compose/select/schema.js');
         const catalog = createCatalog();
-        const schema = selectionJsonSchema(catalog.moduleIds().map((id) => catalog.declaration(id).paramsSchema));
-        const params = schema.schema.properties.runs.items.properties.params as {
+        const params = moduleParamsJsonSchema('explore', catalog.declaration('explore').paramsSchema).schema as {
             properties: Record<string, { type?: string; properties?: object; additionalProperties?: boolean }>;
         };
         expect(params.properties.rating).toMatchObject({

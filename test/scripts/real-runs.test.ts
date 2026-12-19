@@ -1,6 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import { QUESTIONS } from '../../scripts/compose-eval.js';
 import {
+    choiceStats,
+    composeSecs,
     EXPECTED_CHECKS,
     logData,
     passThreshold,
@@ -23,6 +25,19 @@ const summary = (modules: SummaryView['modules'], notes: string[] = [], layout =
 const leads = (params: Record<string, unknown>) => ({ runId: 'leads', module: 'leads', params });
 
 describe('real runs script helpers (T039)', () => {
+    it('counts the choice calls answered by the primary model and reads the compose time (spec 011)', () => {
+        const log = [
+            '2026-12-20T10:00:06.000Z INFO  LLM call {"step":"select","attempt":1,"model":"anthropic/claude-haiku-5.5","outcome":"accepted"}',
+            '2026-12-20T10:00:07.000Z INFO  LLM call {"step":"params","module":"leads","attempt":1,"model":"deepseek/deepseek-v4.1-flash","outcome":"accepted","primaryError":"http: HTTP 400"}',
+            '2026-12-20T10:00:07.000Z INFO  LLM call {"step":"params","module":"explore","attempt":1,"model":"","outcome":"skipped-too-large"}',
+            '2026-12-20T10:00:08.000Z INFO  LLM call {"step":"layout","attempt":1,"model":"anthropic/claude-haiku-5.5","outcome":"accepted"}',
+            '2026-12-20T10:00:09.000Z INFO  Run output saved: report 1 bytes, places.json 2 bytes, summary 3 bytes. {"events":{},"timingsMs":{"compose":6240}}',
+        ].join('\n');
+        expect(choiceStats(log)).toEqual({ calls: 2, byPrimary: 1 });
+        expect(composeSecs(log)).toBe(6.2);
+        expect(composeSecs('')).toBe(0);
+    });
+
     it('reads the JSON data of a log line by message', () => {
         expect(logData(LOG, 'Composition summary')).toMatchObject({
             calls: 2,

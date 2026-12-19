@@ -14,11 +14,10 @@ import { mkdirSync, writeFileSync } from 'node:fs';
 import { ApifyClient } from 'apify-client';
 import { buildCategoryList } from '../src/compose/categories.js';
 import { COMPOSE_CONFIG } from '../src/compose/config.js';
-import { questionMessage, UNTRUSTED_RULE } from '../src/compose/correction.js';
 import { PRIMARY_MODEL } from '../src/compose/llm/pricing.js';
 import type { LlmMessage } from '../src/compose/llm/types.js';
-import { selectMessages } from '../src/compose/select/prompt.js';
-import { moduleChoiceJsonSchema, moduleParamsJsonSchema, selectionJsonSchema } from '../src/compose/select/schema.js';
+import { choiceMessages, paramsMessages } from '../src/compose/select/prompt.js';
+import { moduleChoiceJsonSchema, moduleParamsJsonSchema, paramsJsonSchema } from '../src/compose/select/schema.js';
 import { validateAndNormalize } from '../src/data/index.js';
 import { createCatalog } from '../src/modules/index.js';
 import milanoRows from '../test/fixtures/milano-ristoranti-farmacie.json' with { type: 'json' };
@@ -66,8 +65,53 @@ for (const r of requests) {
 await Actor.exit();
 `;
 
-const PACKAGE_JSON = JSON.stringify({ name: PROBE_ACTOR, version: '0.0.1', type: 'module', dependencies: { apify: '^3.4.0' } });
-const DOCKERFILE = 'FROM apify/actor-node:22\nCOPY package.json ./\nRUN npm install --omit=dev --no-audit --no-fund\nCOPY . ./\nCMD ["node", "main.js"]\n';
+const PACKAGE_JSON = JSON.stringify({
+    name: PROBE_ACTOR,
+    version: '0.0.1',
+    type: 'module',
+    dependencies: { apify: '^3.4.0' },
+});
+const DOCKERFILE =
+    'FROM apify/actor-node:22\nCOPY package.json ./\nRUN npm install --omit=dev --no-audit --no-fund\nCOPY . ./\nCMD ["node", "main.js"]\n';
+
+/** The single schema of the 009 choice (every module's settings), kept here as the control: refused. */
+function singleSchema(paramsSchemas: Parameters<typeof paramsJsonSchema>[0]) {
+    return {
+        name: 'module_selection',
+        strict: false,
+        schema: {
+            type: 'object',
+            additionalProperties: false,
+            required: ['runs', 'language', 'uncovered'],
+            properties: {
+                runs: {
+                    type: 'array',
+                    maxItems: COMPOSE_CONFIG.MAX_RUNS,
+                    items: {
+                        type: 'object',
+                        additionalProperties: false,
+                        required: ['module', 'params'],
+                        properties: {
+                            module: { type: 'string' },
+                            params: paramsJsonSchema(paramsSchemas),
+                            as: { type: 'string' },
+                        },
+                    },
+                },
+                language: { type: 'string' },
+                uncovered: {
+                    type: 'array',
+                    items: {
+                        type: 'object',
+                        additionalProperties: false,
+                        required: ['part', 'reason'],
+                        properties: { part: { type: 'string' }, reason: { type: 'string' } },
+                    },
+                },
+            },
+        },
+    };
+}
 
 function probeRequests(): ProbeRequest[] {
     const accepted = validateAndNormalize(milanoRows as unknown[]);
@@ -77,52 +121,25 @@ function probeRequests(): ProbeRequest[] {
     const description = catalog.describe(quality);
     const categories = buildCategoryList(places, COMPOSE_CONFIG.CATEGORY_LIST_LIMIT);
     const ids = catalog.moduleIds();
-    const compact = {
-        dataset: description.dataset,
-        modules: description.modules.map(({ id, title, description: text, questions, available, reason }) => ({
-            id, title, description: text, questions, available, ...(reason ? { reason } : {}),
-        })),
-    };
-    const choiceSystem =
-        'You choose which analysis modules answer a question about a dataset of Google Maps places. ' +
-        'For each run give the module and the part of the question it covers. ' + UNTRUSTED_RULE;
-    const paramsSystem =
-        'You choose the settings of one analysis module for the part of a question it covers. ' +
-        'Use only the settings of the module; category names only from the list. ' + UNTRUSTED_RULE;
     const requests: ProbeRequest[] = [
         {
             label: 'step1-choice',
-            maxTokens: 400,
+            maxTokens: COMPOSE_CONFIG.SELECT_MAX_OUTPUT,
             jsonSchema: moduleChoiceJsonSchema(ids),
-            messages: [
-                { role: 'system', content: choiceSystem },
-                { role: 'user', content: `Catalog and dataset (JSON):\n${JSON.stringify({ catalog: compact, categories })}` },
-                questionMessage(QUESTION),
-            ],
+            messages: choiceMessages(QUESTION, description, categories),
         },
         ...ids.map((id) => ({
             label: `step2-${id}`,
-            maxTokens: 500,
+            maxTokens: COMPOSE_CONFIG.PARAMS_MAX_OUTPUT,
             jsonSchema: moduleParamsJsonSchema(id, catalog.declaration(id).paramsSchema),
-            messages: [
-                { role: 'system' as const, content: paramsSystem },
-                {
-                    role: 'user' as const,
-                    content: `Module and dataset (JSON):\n${JSON.stringify({
-                        module: description.modules.find((m) => m.id === id),
-                        categories,
-                        part: QUESTION,
-                        others: [],
-                    })}`,
-                },
-                questionMessage(QUESTION),
-            ],
+            messages: paramsMessages(QUESTION, description, categories, { module: id, part: QUESTION, others: [] }),
         })),
         {
             label: 'control-single-schema',
             maxTokens: 800,
-            jsonSchema: selectionJsonSchema(ids.map((id) => catalog.declaration(id).paramsSchema)),
-            messages: selectMessages(QUESTION, description, categories),
+            jsonSchema: singleSchema(ids.map((id) => catalog.declaration(id).paramsSchema)),
+            // The 009 one-step prompt asked for modules and settings together; the schema is what is probed.
+            messages: choiceMessages(QUESTION, description, categories),
         },
     ];
     return requests;
@@ -174,8 +191,17 @@ async function main(argv: string[]): Promise<number> {
             .call({ model: PRIMARY_MODEL, requests }, { memory: 256, runTimeoutSecs: 300, log: null });
         const { items } = await client.dataset(run.defaultDatasetId).listItems();
         mkdirSync('out', { recursive: true });
-        writeFileSync('out/schema-probe.json', JSON.stringify({ run: run.id, cost: run.usageTotalUsd, items }, null, 2));
-        for (const item of items as { label: string; status: number; model: string | null; error: string | null; usage?: { cost?: number } }[]) {
+        writeFileSync(
+            'out/schema-probe.json',
+            JSON.stringify({ run: run.id, cost: run.usageTotalUsd, items }, null, 2),
+        );
+        for (const item of items as {
+            label: string;
+            status: number;
+            model: string | null;
+            error: string | null;
+            usage?: { cost?: number };
+        }[]) {
             console.log(
                 `${item.label}: HTTP ${item.status} ${item.model ?? ''} ${item.error ?? 'ok'} ${item.usage?.cost ?? ''}`,
             );

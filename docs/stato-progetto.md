@@ -43,7 +43,7 @@ Actor Apify "Google Maps Market Report": dai dati del Google Maps Scraper (compa
 | 007 | Modulo `density` (zone poco servite) | Fatta, su `main` (PR 9) |
 | 008 | Modulo `hours` (fasce orarie scoperte) | Fatta, su `main` (PR 10) |
 | 009 | Modulo generico `explore` (filtra, raggruppa, ordina) | Fatta, su `main` (PR 11; correzioni dalle run reali nella PR 12) |
-| 010 | Monetizzazione e lancio | PR in revisione (codice e documenti); poi pubblicazione e verifica dell'addebito guidate da Marco |
+| 010 | Monetizzazione e lancio | Codice e documenti su `main` (PR 17); mancano pubblicazione e verifica dell'addebito, guidate da Marco (`docs/lancio.md`) |
 | 011 | Scelta dei moduli con Haiku, in due passi (requisito A12; fatta prima della 010) | Fatta, su `main` (PR 13; prove reali in `docs/run-reali-011.md`) |
 | 012 | Meno impaginazioni standard: diagnosi, esempi nel prompt, riparazione nel codice (requisito A13; prima della 010) | Fatta, su `main` (PR 15) |
 | 013 | Registrazione anonima delle domande e degli esiti (requisito L3; anticipata prima della 010, decisione di Marco del 2026-12-19) | Fatta, su `main` (PR 16; prova reale in `docs/run-reali-013.md`) |

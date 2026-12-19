@@ -2,7 +2,7 @@
 
 **Branch**: `claude/project-thread-zs3x8m` (cartella `specs/009-explore-module`) | **Date**: 2026-12-19 | **Spec**: [spec.md](./spec.md)
 
-**Status**: Bozza, in attesa di approvazione
+**Status**: Approvato (2026-12-19), con i due scostamenti
 
 ## Summary
 

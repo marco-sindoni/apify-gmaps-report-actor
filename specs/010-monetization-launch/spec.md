@@ -6,6 +6,8 @@
 
 **Status**: Draft
 
+**Aggiornata**: 2026-12-19, dopo l'unione di 008 (PR 10) e 009 (PR 11) su `main`: quattro moduli MVP e report interamente nella lingua della domanda.
+
 **Input**: User description: "Spec 010: monetizzazione e lancio. Prezzi pay-per-event calcolati dai costi misurati (scraper circa 0,38 $/100 luoghi, LLM + calcolo circa 0,002 $ per report da 100 luoghi; `docs/run-reali.md`, `docs/run-reali-007.md`), verifica dell'addebito al cliente finale dopo la pubblicazione, licenza Geoapify per la mappa (oggi spenta), README con costo totale, pubblicazione nello Store. Requisiti M1–M4, T4, L1, L2, O11; costituzione principi II e VI."
 
 ## Contesto: chi paga cosa (stato al 2026-12-19)
@@ -19,7 +21,7 @@ Con il modello pay per event (documentazione Apify letta il 2026-12-19, sorgenti
 - Lo scraper (compass) è un actor a pagamento a sé: in modalità autonoma la nostra run lo lancia con il token del cliente, quindi **si assume** che i suoi eventi vadano sul conto del cliente. Lo stesso per il proxy LLM di Apify (anch'esso un actor a eventi, `apify/openrouter`). Questa ipotesi non si può osservare con le run del gestore sul proprio actor: va verificata dopo la pubblicazione (US3).
 - Aumentare i prezzi o aggiungere un evento a pagamento dopo che l'actor ha clienti paganti richiede 14 giorni di preavviso ed è possibile una volta al mese; ridurli è immediato. Prima del primo cliente pagante ogni cambio è immediato.
 
-Costi misurati (2026-12-18/19, run reali):
+Costi misurati (2026-12-18/19, run reali della 006, 007 e 008: `docs/run-reali.md`, `docs/run-reali-007.md`, `docs/run-reali-008.md`):
 
 | Voce | Chi la paga | Costo per un report da 100 attività |
 |---|---|---|
@@ -85,14 +87,14 @@ Il gestore vuole essere sicuro, prima di promuovere l'actor, che lo scraper e l'
 
 Il gestore pubblica l'actor nello Store con un nome e una descrizione trovabili, un README in inglese per i clienti, le descrizioni degli eventi a pagamento, le categorie e un esempio di report. Le operazioni nella console (configurazione della monetizzazione, dati di fatturazione, pubblicazione) le fa Marco seguendo una lista di passi preparata dalla specifica; il codice e i testi arrivano con la pull request.
 
-**Why this priority**: è il lancio vero e proprio, ma dipende dalle US1 e US2 (prezzi e costi dichiarati) e dalle spec 008 e 009 (moduli `hours` e generico, scritte in altri thread).
+**Why this priority**: è il lancio vero e proprio, ma dipende dalle US1 e US2 (prezzi e costi dichiarati). I quattro moduli MVP (`leads`, `density`, `hours`, `explore`) sono su `main` dal 2026-12-19.
 
 **Independent Test**: si verifica la lista dei passi nella console su una copia privata dell'actor, poi la pagina dello Store dopo la pubblicazione: titolo, descrizione, README, prezzi degli eventi, esempio di report, scheda Output.
 
 **Acceptance Scenarios**:
 
 1. **Given** la pull request unita, **When** Marco segue la lista dei passi, **Then** l'actor risulta pubblico con slug `google-maps-market-report`, evento principale `place-analyzed`, eventi `report` e `place-analyzed` con i prezzi approvati per ogni livello di sconto, eventi automatici `apify-actor-start` e `apify-default-dataset-item` rimossi (requisito M1) e importo minimo del limite di spesa impostato.
-2. **Given** la pagina dello Store, **When** un cliente la apre, **Then** vede in cima cosa produce l'actor (report interattivo con zone poco servite, lead, orari scoperti), un'immagine o un link a un report di esempio, il costo totale stimato, la nota sulla privacy e i limiti dichiarati (dati relativi all'area raccolta, nessun dato di popolazione).
+2. **Given** la pagina dello Store, **When** un cliente la apre, **Then** vede in cima cosa produce l'actor (report interattivo con zone poco servite, lead da contattare, fasce orarie scoperte, e filtri, raggruppamenti e classifiche per le altre domande), le lingue supportate, un'immagine o un link a un report di esempio, il costo totale stimato, la nota sulla privacy e i limiti dichiarati (dati relativi all'area raccolta, nessun dato di popolazione).
 3. **Given** il README, **When** viene confrontato con il comportamento dell'actor, **Then** ogni impostazione dell'input, ogni output (report, dettaglio, riepilogo) e ogni evento a pagamento descritto esiste davvero, con gli stessi nomi.
 
 ---
@@ -174,11 +176,12 @@ Il gestore vuole dire nel README perché il nostro report vale la spesa rispetto
 **Pubblicazione (US4)**
 
 - **FR-014**: La pull request DEVE contenere un README pubblico in inglese per lo Store (cosa fa, per chi, esempio di report, input, output, costo totale, limiti dichiarati, privacy) e spostare le istruzioni per lo sviluppo in un documento per gli sviluppatori in italiano.
+- **FR-014a**: Il README DEVE dichiarare le lingue: il report è interamente nella lingua della domanda (italiano o inglese; testi fissi, note dei moduli e numeri), mentre il riepilogo nel dataset e `places.json` restano in inglese perché li leggono i programmi. Gli esempi di report collegati dal README DEVONO essere almeno uno in inglese e uno in italiano, e coprire i quattro moduli.
 - **FR-015**: La nota sulla privacy DEVE dire: quali dati vanno all'LLM (profilo dei campi, aggregati e selezioni, mai le righe complete), che i testi estratti sono trattati come dati non fidati, che a Geoapify (se accesa) vanno solo zoom e numeri delle tessere, che l'actor non conserva dati fuori dagli storage della run del cliente.
 - **FR-016**: Titolo, descrizione breve, categorie dello Store e descrizioni in inglese dei due eventi a pagamento DEVONO essere fissati nella specifica dei passi (titolo attuale: "Google Maps Market Report: Gaps, Leads & Opening Hours"; slug `google-maps-market-report`, requisito L1).
 - **FR-017**: La memoria massima della run DEVE essere limitata (la documentazione di Apify lo raccomanda per i prezzi a evento): massimo 1.024 MB, minimo 512 MB, sulla base della memoria massima misurata (sotto 200 MB).
 - **FR-018**: La specifica DEVE fornire una lista ordinata dei passi nella console per Marco (dati di fatturazione, configurazione della monetizzazione con i prezzi approvati, eventi automatici da rimuovere, importo minimo del limite, pubblicazione, controllo della pagina dello Store) e i passi DEVONO essere provati su una copia privata prima della pubblicazione.
-- **FR-019**: La pubblicazione DEVE avvenire solo dopo che le spec 008 e 009 sono unite su `main` (moduli MVP completi), salvo decisione diversa di Marco, e solo con il suo ok esplicito: la pubblicazione rende l'actor visibile a chiunque e non si annulla senza lasciare traccia.
+- **FR-019**: La pubblicazione DEVE avvenire solo con l'ok esplicito di Marco (i moduli MVP sono completi: 008 e 009 unite su `main` il 2026-12-19): la pubblicazione rende l'actor visibile a chiunque e non si annulla senza lasciare traccia.
 
 **Mappa (US5)**
 
@@ -217,7 +220,7 @@ Il gestore vuole dire nel README perché il nostro report vale la spesa rispetto
 - **Conto di prova**: Marco crea o usa un secondo conto Apify (anche con piano gratuito: le voci di spesa sono visibili lo stesso). Con un conto gratuito non si osserva l'incasso del gestore, che si verifica col primo cliente pagante.
 - **Configurazione della monetizzazione**: prezzi, eventi automatici, importo minimo del limite e pubblicazione si impostano nella console di Apify da Marco; il codice legge i prezzi dalla piattaforma al momento della run e non li contiene (già così nella 006).
 - **Lingua**: README dello Store, descrizioni degli eventi e dell'input in inglese (pubblico internazionale e agenti AI); documenti di progetto in italiano.
-- **Dipendenze**: spec 008 (`hours`) e 009 (modulo generico) per i moduli MVP; il README ne descrive le domande quando sono unite.
+- **Moduli e lingue**: i quattro moduli MVP (`leads`, `density`, `hours` della 008, `explore` della 009) sono su `main`; ogni report mostra una sola lingua (regola di Marco del 2026-12-19, introdotta nella 008). Le domande sugli orari (008) a volte richiedono una correzione dell'impaginazione: costo LLM fino a 0,0030 $, già compreso nella tabella dei costi.
 - **Licenza Geoapify**: dal cloud il sito di Geoapify non è raggiungibile e le condizioni lette nella 005 non parlano delle tessere incorporate; la risposta scritta di Geoapify è l'unica fonte accettata.
 - **Fuori da questa specifica**: registrazione delle domande (011), esportazione CSV (013), traduzioni (014), pagamenti di agenti senza account Apify, promozione dell'actor fuori dallo Store, prezzo per clienti enterprise (livelli PLATINUM e DIAMOND).
 - **Spese**: ogni run reale (verifica dell'addebito, prova dell'add-on di compass, mappa) e la pubblicazione richiedono l'ok esplicito di Marco, con la stima del costo prima.

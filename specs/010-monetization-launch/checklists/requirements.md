@@ -32,4 +32,4 @@
 ## Notes
 
 - I nomi dei file di documentazione (`docs/prezzi.md`, `docs/verifica-addebito.md`) e degli eventi sono citati perché sono consegne concordate con il gestore, non scelte tecniche.
-- La proposta di prezzo (FR-002) è l'unica decisione aperta: va approvata da Marco insieme alla spec.
+- Prezzi (FR-002): livello medio scelto da Marco il 2026-12-19.

@@ -145,14 +145,14 @@ Il gestore vuole dire nel README perché il nostro report vale la spesa rispetto
 **Prezzi (US1)**
 
 - **FR-001**: La specifica DEVE produrre un documento dei prezzi in italiano (`docs/prezzi.md`) con: costi misurati per voce e chi li paga, con la fonte (run reali e listini con data); prezzi proposti per `report` e `place-analyzed` per i livelli FREE, BRONZE, SILVER e GOLD; costo totale per il cliente e margine netto del gestore per 10, 100 e 1.000 attività, in modalità autonoma e da dataset; confronto con almeno quattro actor simili dello Store.
-- **FR-002**: Proposta di prezzo (da approvare da Marco):
+- **FR-002**: Prezzi (livello "medio", scelto da Marco il 2026-12-19):
 
   | Evento | FREE | BRONZE | SILVER | GOLD |
   |---|---|---|---|---|
   | `report` (uno per run) | 0,05 $ | 0,05 $ | 0,04 $ | 0,03 $ |
   | `place-analyzed` (per attività) | 0,001 $ | 0,001 $ | 0,0008 $ | 0,0006 $ |
 
-  Per un report da 100 attività il cliente FREE paga 0,15 $ di eventi; con lo scraper (0,40 $) e l'LLM (0,002 $) circa 0,55 $ in modalità autonoma. Il gestore incassa 0,12 $ (80%) meno al massimo 0,001 $ di piattaforma. Alternative considerate: più basso (0,02 $ + 0,0005 $/attività, 0,07 $ per 100) per stare vicino al prezzo dello scraper; più alto (0,10 $ + 0,002 $/attività, 0,30 $ per 100) in linea con gli add-on di analisi dello Store.
+  Per un report da 100 attività il cliente FREE paga 0,15 $ di eventi; con lo scraper (0,40 $) e l'LLM (0,002 $) circa 0,55 $ in modalità autonoma. Il gestore incassa 0,12 $ (80%) meno al massimo 0,001 $ di piattaforma. Alternative scartate: più basso (0,02 $ + 0,0005 $/attività, 0,07 $ per 100) per stare vicino al prezzo dello scraper; più alto (0,10 $ + 0,002 $/attività, 0,30 $ per 100) in linea con gli add-on di analisi dello Store.
 - **FR-003**: I prezzi approvati DEVONO coprire il costo misurato di calcolo e storage della run moltiplicato per tre, a ogni livello di sconto e per ogni dimensione da 10 a 1.000 attività (principio VI).
 - **FR-004**: Gli eventi automatici `apify-actor-start` e `apify-default-dataset-item` NON DEVONO essere attivi (requisito M1: scatterebbero prima della validazione o per il riepilogo, contro il principio II). Il documento dei prezzi DEVE indicare il costo di questa scelta (i primi 5 secondi di calcolo gratuiti a cui si rinuncia, stimati dalle run reali).
 - **FR-005**: L'importo minimo del limite di spesa per run DEVE essere fissato al costo di un report da 10 attività (evento `report` + 10 `place-analyzed`), arrotondato per eccesso al centesimo.

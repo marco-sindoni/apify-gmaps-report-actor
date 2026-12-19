@@ -138,7 +138,7 @@ describe('selection check (FR-008, research R4)', () => {
 });
 
 describe('typed params in the structured output schema (spec 006, first real runs)', () => {
-    it('lists every leads setting with its type, nullable, without defaults, all required (009 real runs)', async () => {
+    it('lists every leads setting with its type, without defaults or limits, only the shared ones required', async () => {
         const { selectionJsonSchema } = await import('../../src/compose/select/schema.js');
         const { leadsModule } = await import('../../src/modules/index.js');
         const params = selectionJsonSchema([leadsModule.paramsSchema]).schema.properties.runs.items.properties
@@ -149,12 +149,13 @@ describe('typed params in the structured output schema (spec 006, first real run
         };
         expect(Object.keys(params.properties).sort()).toEqual(['categories', 'gaps', 'minReviews', 'topK']);
         expect(params.properties.gaps).toMatchObject({
-            type: ['array', 'null'],
+            type: 'array',
             items: { type: 'string', enum: expect.arrayContaining(['noWebsite']) },
         });
-        expect(params.properties.topK).toMatchObject({ type: ['integer', 'null'] });
+        expect(params.properties.topK).toEqual(expect.objectContaining({ type: 'integer' }));
+        expect(params.properties.topK).not.toHaveProperty('minimum');
         expect(JSON.stringify(params)).not.toContain('"default"');
-        expect(params.required?.sort()).toEqual(['categories', 'gaps', 'minReviews', 'topK']);
+        expect(params.required).toEqual(['categories', 'topK']);
         expect(params.additionalProperties).toBe(false);
     });
 
@@ -164,36 +165,35 @@ describe('typed params in the structured output schema (spec 006, first real run
         const merged = paramsJsonSchema([z.object({ k: z.number() }), z.object({ k: z.string(), j: z.boolean() })]) as {
             properties: Record<string, unknown>;
         };
-        expect(merged.properties.k).toEqual({ anyOf: [{ type: ['number', 'null'] }, { type: ['string', 'null'] }] });
-        expect(merged.properties.j).toEqual({ type: ['boolean', 'null'] });
+        expect(merged.properties.k).toEqual({ anyOf: [{ type: 'number' }, { type: 'string' }] });
+        expect(merged.properties.j).toEqual({ type: 'boolean' });
     });
 });
 
 describe('no optional fields in the structured output (009 real runs: provider limit of 24)', () => {
-    it('requires every field of every object of the full catalog schema', async () => {
+    it('stays within the provider limits: at most 24 optional and 16 union fields, no run names', async () => {
         const { selectionJsonSchema } = await import('../../src/compose/select/schema.js');
         const schema = selectionJsonSchema(catalog.moduleIds().map((id) => catalog.declaration(id).paramsSchema));
         let optional = 0;
+        let unions = 0;
         const walk = (node: unknown): void => {
             if (!node || typeof node !== 'object') return;
-            const n = node as { properties?: Record<string, unknown>; required?: string[] };
+            const n = node as {
+                properties?: Record<string, unknown>;
+                required?: string[];
+                anyOf?: unknown;
+                type?: unknown;
+            };
+            if (n.anyOf || Array.isArray(n.type)) unions += 1;
             if (n.properties) {
                 optional += Object.keys(n.properties).filter((k) => !(n.required ?? []).includes(k)).length;
             }
             Object.values(node).forEach(walk);
         };
         walk(schema.schema);
-        expect(optional).toBe(0);
-    });
-
-    it('puts null beside an enum in an anyOf, never in a type list with the enum (provider refusal)', async () => {
-        const { selectionJsonSchema } = await import('../../src/compose/select/schema.js');
-        const schema = selectionJsonSchema(catalog.moduleIds().map((id) => catalog.declaration(id).paramsSchema));
-        const props = schema.schema.properties.runs.items.properties.params.properties as Record<string, unknown>;
-        expect(props.groupBy).toMatchObject({
-            anyOf: [{ type: 'string', enum: expect.arrayContaining(['none']) }, { type: 'null' }],
-        });
-        expect(JSON.stringify(schema)).not.toMatch(/"type":\["string","null"\],"enum"/);
+        expect(optional).toBeLessThanOrEqual(24);
+        expect(unions).toBeLessThanOrEqual(16);
+        expect(schema.schema.properties.runs.items.properties).not.toHaveProperty('as');
     });
 
     it('drops settings of other modules, empty texts and empty lists of an answer', () => {

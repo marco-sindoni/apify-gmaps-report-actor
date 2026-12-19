@@ -27,41 +27,25 @@ export type Selection = z.infer<typeof SelectionSchema>;
 type JsonNode = Record<string, unknown>;
 
 /**
- * Keeps the parts of a JSON schema node that every model of the route accepts in structured output (type,
- * enum, description) and makes it nullable: every setting is required and null means "default". The
- * primary model's provider refuses schemas with more than 24 optional parameters, which the catalog passed
- * with explore (009 real runs: every choice of modules went to the fallback model). Limits stay in the
- * catalog text and in the code checks.
+ * Keeps the parts of a JSON schema node that the primary model's provider accepts in structured output:
+ * type, enum, description; limits stay in the catalog text and the code checks. Settings stay optional and
+ * not nullable: the provider allows at most 24 optional fields and 16 nullable or union fields in a schema
+ * (009 real runs, where every choice of modules had gone to the fallback model). A test keeps both counts.
  */
 function plainNode(node: JsonNode): JsonNode {
-    if (Array.isArray(node.enum)) {
-        // An enum with a type list is refused by the primary model's provider: null goes in an anyOf.
-        const choice: JsonNode = { type: node.type, enum: node.enum };
-        return {
-            anyOf: [choice, { type: 'null' }],
-            ...(node.description !== undefined ? { description: node.description } : {}),
-        };
-    }
     const out: JsonNode = {};
-    if (node.type !== undefined) out.type = [node.type, 'null'];
-    if (node.description !== undefined) out.description = node.description;
-    if (node.items && typeof node.items === 'object') out.items = itemNode(node.items as JsonNode);
+    for (const key of ['type', 'enum', 'description']) if (node[key] !== undefined) out[key] = node[key];
+    if (node.items && typeof node.items === 'object') out.items = plainNode(node.items as JsonNode);
     if (node.properties && typeof node.properties === 'object') {
-        // Object settings such as a range {atLeast, below} (spec 009): closed, every field required or null.
+        // Object settings such as a range {atLeast, below} (spec 009): closed, nothing required.
         const props = node.properties as Record<string, JsonNode>;
         out.properties = Object.fromEntries(Object.entries(props).map(([k, v]) => [k, plainNode(v)]));
-        out.required = Object.keys(props);
         out.additionalProperties = false;
     }
     return out;
 }
 
-/** Array items: not nullable themselves. */
-function itemNode(node: JsonNode): JsonNode {
-    const out: JsonNode = {};
-    for (const key of ['type', 'enum', 'description']) if (node[key] !== undefined) out[key] = node[key];
-    return out;
-}
+const SHARED_SETTINGS = ['categories', 'topK'];
 
 /**
  * Typed `params` for structured output: every setting of every module of the catalog, none required. A free
@@ -79,16 +63,19 @@ export function paramsJsonSchema(paramsSchemas: readonly z.ZodType[]): JsonNode 
             else if (JSON.stringify(known) !== JSON.stringify(plain)) properties[name] = { anyOf: [known, plain] };
         }
     }
+    // Settings every module has are required (categories: [] = all), to keep the optional fields under the
+    // provider limit of 24 (009 real runs).
+    const shared = SHARED_SETTINGS.filter((name) => properties[name] !== undefined);
     return {
         type: 'object',
-        description: 'Settings of the module, as in the catalog; null = default (or not used by this module)',
+        description: 'Settings of the module, as in the catalog; omit a setting to use its default',
         additionalProperties: false,
-        required: Object.keys(properties),
+        ...(shared.length > 0 ? { required: shared } : {}),
         properties,
     };
 }
 
-/** JSON schema sent as structured output, with `params` typed from the catalog (every field required, null = default). */
+/** JSON schema sent as structured output, with `params` typed from the catalog (not strict: none is required; no run names, a second run of a module is named by code). */
 export function selectionJsonSchema(paramsSchemas: readonly z.ZodType[]) {
     return {
         name: 'module_selection',
@@ -104,14 +91,10 @@ export function selectionJsonSchema(paramsSchemas: readonly z.ZodType[]) {
                     items: {
                         type: 'object',
                         additionalProperties: false,
-                        required: ['module', 'params', 'as'],
+                        required: ['module', 'params'],
                         properties: {
                             module: { type: 'string', description: 'Module id from the catalog' },
                             params: paramsJsonSchema(paramsSchemas),
-                            as: {
-                                type: ['string', 'null'],
-                                description: 'Run name, only for a second run of the same module; else null',
-                            },
                         },
                     },
                 },

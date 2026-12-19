@@ -207,10 +207,9 @@ describe('range settings of explore (009 real runs: grouped thresholds)', () => 
             properties: Record<string, { type?: unknown; properties?: object; additionalProperties?: boolean }>;
         };
         expect(params.properties.rating).toMatchObject({
-            type: ['object', 'null'],
+            type: 'object',
             additionalProperties: false,
-            required: ['atLeast', 'below'],
-            properties: { atLeast: { type: ['number', 'null'] }, below: { type: ['number', 'null'] } },
+            properties: { atLeast: { type: 'number' }, below: { type: 'number' } },
         });
         const { createResultStore } = await import('../../src/modules/store.js');
         const store = createResultStore();

@@ -275,7 +275,7 @@ describe('density in the catalog (spec 007, contracts/density.md)', () => {
         const props = schema.properties as Record<string, Record<string, unknown>>;
         expect(props.categories).not.toHaveProperty('anyOf');
         expect(props.topK).not.toHaveProperty('anyOf');
-        expect(props.cellSizeMeters).toEqual(expect.objectContaining({ type: ['integer', 'null'] }));
+        expect(props.cellSizeMeters).toEqual(expect.objectContaining({ type: 'integer' }));
     });
 });
 

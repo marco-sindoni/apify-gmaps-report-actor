@@ -4,7 +4,7 @@
 
 **Created**: 2026-12-19
 
-**Status**: Draft
+**Status**: Approved (2026-12-19)
 
 **Input**: User description: "Spec 009: modulo generico 'raggruppa / filtra / ordina' per le domande fuori catalogo (requisito A4, costituzione principio V: 'Le domande fuori catalogo vanno al modulo generico'). Requisiti A1.1, A1.3–A1.5, A7, A8; costituzione principi I, II, III, IV, V. Le specifiche 008 (modulo `hours`) e 010 (monetizzazione e lancio) si scrivono in parallelo: niente sovrapposizioni, dipendenze dichiarate."
 

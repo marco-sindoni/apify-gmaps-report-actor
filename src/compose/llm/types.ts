@@ -30,8 +30,17 @@ export type LlmResult =
           finishReason?: string;
           /** Output tokens spent on reasoning, when the provider says. */
           reasoningTokens?: number;
+          /** Why the primary model did not answer, when the fallback model did (009 real runs). */
+          primaryError?: string;
       }
-    | { ok: false; errorKind: LlmErrorKind; message: string; finishReason?: string; reasoningTokens?: number };
+    | {
+          ok: false;
+          errorKind: LlmErrorKind;
+          message: string;
+          finishReason?: string;
+          reasoningTokens?: number;
+          primaryError?: string;
+      };
 
 /** The only way the composer reaches an LLM: injected, so tests use a fake (FR-026). */
 export interface LlmClient {

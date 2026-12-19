@@ -11,6 +11,8 @@ export const PAGE_TEXT_KEYS = [
     'header.source.dataset',
     'header.places',
     'header.generated',
+    'header.filters',
+    'header.noFilters',
     'footer.notes',
     'footer.generated',
     'footer.provenance',
@@ -44,6 +46,8 @@ export const PAGE_TEXTS: Record<TextsLanguage, Record<PageTextKey, string>> = {
         'header.title': 'Google Maps market report',
         'header.source.search': 'Search: {terms} in {location}',
         'header.source.dataset': 'Dataset: {datasetId}',
+        'header.filters': 'Settings used',
+        'header.noFilters': 'all places, no filter',
         'header.places': '{count} places analyzed',
         'header.generated': 'Generated on {date}',
         'footer.notes': 'Notes',
@@ -76,6 +80,8 @@ export const PAGE_TEXTS: Record<TextsLanguage, Record<PageTextKey, string>> = {
         'header.title': 'Report di mercato da Google Maps',
         'header.source.search': 'Ricerca: {terms} a {location}',
         'header.source.dataset': 'Dataset: {datasetId}',
+        'header.filters': 'Impostazioni usate',
+        'header.noFilters': 'tutte le attività, nessun filtro',
         'header.places': '{count} attività analizzate',
         'header.generated': 'Generato il {date}',
         'footer.notes': 'Note',
@@ -120,6 +126,7 @@ export const NOTE_TEXTS: Record<TextsLanguage, Record<UserNoteCode, string>> = {
         'input-too-large': 'The request for the language model was too large; the standard report or layout is shown.',
         'render-fallback': 'The custom layout could not be displayed; a standard layout is shown.',
         'map-basemap-unavailable': 'The street map could not be loaded; places are shown on a plain background.',
+        'question-number-unused': 'Some numbers in the question were not applied as filters; check the settings used:',
     },
     it: {
         'no-module-available': 'Su questo dataset non si può eseguire nessuna analisi.',
@@ -139,6 +146,8 @@ export const NOTE_TEXTS: Record<TextsLanguage, Record<UserNoteCode, string>> = {
             "Non è stato possibile mostrare l'impaginazione personalizzata; viene mostrata quella standard.",
         'map-basemap-unavailable':
             'Non è stato possibile caricare la mappa stradale; le attività sono su sfondo neutro.',
+        'question-number-unused':
+            'Alcuni numeri della domanda non sono stati applicati come filtri; controlla le impostazioni usate:',
     },
 };
 

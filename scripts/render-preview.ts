@@ -80,7 +80,7 @@ tableCard = Card([CardHeader("Dettaglio"), Table([Col("CAP", g.label), Col("Farm
 
 const EXPLORE_LIST_EN = `root = Stack([head, intro, tableCard, mapCard])
 head = CardHeader("Busy restaurants with room to improve")
-intro = TextContent("{{explore.metrics.matchedPlaces}} restaurants have at least {{explore.params.reviewsAtLeast}} reviews and a rating below {{explore.params.ratingBelow}}.")
+intro = TextContent("{{explore.metrics.matchedPlaces}} restaurants have at least {{explore.params.reviews.atLeast}} reviews and a rating below {{explore.params.rating.below}}.")
 q = Query("get_report_data", {key: "explore.places"}, [])
 tableCard = Card([CardHeader("Most reviewed first"), Table([Col("Name", q.name), Col("Category", q.category), Col("Rating", q.rating), Col("Reviews", q.reviewsCount), Col("Website", q.website), Col("Postal code", q.postalCode)])])
 mapCard = Card([CardHeader("Where they are"), PlaceMap(q, "Matching restaurants")])`;
@@ -190,7 +190,12 @@ if (realTiles >= 0) {
                 layout: EXPLORE_LIST_EN,
                 question: 'Restaurants with at least 1,000 reviews and a rating below 4.5, most reviewed first',
                 language: 'en',
-                runs: [{ module: 'explore', params: { groupBy: 'none', reviewsAtLeast: 1000, ratingBelow: 4.5 } }],
+                runs: [
+                    {
+                        module: 'explore',
+                        params: { groupBy: 'none', reviews: { atLeast: 1000 }, rating: { below: 4.5 } },
+                    },
+                ],
             }),
             nyMeta,
         ],

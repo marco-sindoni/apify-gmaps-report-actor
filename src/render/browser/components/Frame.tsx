@@ -14,6 +14,27 @@ export function Frame({ config, children }: { config: PageConfig; children: Reac
                     <span>{config.header.places}</span>
                     <span>{config.header.generated}</span>
                 </p>
+                {config.filters.length > 0 ? (
+                    <section className="r-filters" aria-label={texts['header.filters']}>
+                        <h2>{texts['header.filters']}</h2>
+                        <ul>
+                            {config.filters.map((f, i) => (
+                                <li key={i}>
+                                    <strong>{f.title}</strong>
+                                    {f.items.length > 0 ? (
+                                        f.items.map((item, k) => (
+                                            <span key={k} className="r-filter">
+                                                {item.label}: {item.value}
+                                            </span>
+                                        ))
+                                    ) : (
+                                        <span className="r-filter">{texts['header.noFilters']}</span>
+                                    )}
+                                </li>
+                            ))}
+                        </ul>
+                    </section>
+                ) : null}
             </header>
             <main className="r-main">{children}</main>
             <footer className="r-footer">

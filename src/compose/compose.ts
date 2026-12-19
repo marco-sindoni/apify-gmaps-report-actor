@@ -39,9 +39,12 @@ const toLayout = (v: { program: string; dataKeys: string[]; placeholders: string
     placeholders: v.placeholders,
 });
 
-/** "code@Component.prop" when the message starts with a library component and prop, else undefined. */
+/**
+ * "code@Component.prop" when the message starts with a library component and prop, "code@Component"
+ * for an argument count error of the parser, else undefined.
+ */
 export function errorPlace(e: LayoutError): string | undefined {
-    const match = /^([A-Z][A-Za-z]*\.[a-z][A-Za-z]*)\b/.exec(e.message);
+    const match = /^([A-Z][A-Za-z]*\.[a-z][A-Za-z]*)\b/.exec(e.message) ?? /^([A-Z][A-Za-z]*) takes \d/.exec(e.message);
     return match ? `${e.code}@${match[1]}` : undefined;
 }
 
@@ -126,6 +129,7 @@ export async function compose(input: ComposeInput): Promise<Composition> {
         ...(input.collection ? { collection: input.collection } : {}),
         catalog,
         budget,
+        logger,
     });
 
     let layout: LayoutOutcome | undefined;

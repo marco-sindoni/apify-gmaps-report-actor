@@ -37,7 +37,7 @@ Obiettivo: ≤ 900 token stimati per la voce di `explore`; descrizione del catal
 
 - `groupBy: "city"` → `Invalid settings for module "explore": groupBy: Invalid option: expected one of "category"|"postalCode"|…`
 - `sortBy: "avgRating"` con `groupBy: "none"` → `sortBy "avgRating" needs a grouping; for a list use rating, reviews or name.`
-- `ratingAtLeast: 4.5, ratingBelow: 4` → `ratingAtLeast must be lower than ratingBelow.`
+- `rating: { atLeast: 4.5, below: 4 }` → `rating.below: atLeast must be lower than below` (soglie raggruppate dopo le run reali, vedi data-model.md)
 
 ## Impaginazione di riserva
 

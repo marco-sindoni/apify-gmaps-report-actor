@@ -75,7 +75,7 @@ export const QUESTIONS: { fixture: Fixture; question: string; expected: string }
     {
         fixture: 'newYork',
         question: 'Restaurants with at least 1,000 reviews and a rating below 4.5, most reviewed first',
-        expected: 'explore, list, reviewsAtLeast 1000, ratingBelow 4.5',
+        expected: 'explore, list, reviews.atLeast 1000, rating.below 4.5',
     },
     {
         fixture: 'milano',

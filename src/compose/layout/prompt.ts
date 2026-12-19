@@ -46,6 +46,11 @@ function markParams(params: Record<string, unknown>): Record<string, unknown> {
     return Object.fromEntries(Object.entries(params).map(([k, v]) => [k, mark(v)]));
 }
 
+const isEmpty = (store: ResultStore, key: string): boolean => {
+    const rows = store.has(key) ? store.get(key) : undefined;
+    return Array.isArray(rows) && rows.length === 0;
+};
+
 /** Data keys and placeholders served for the runs, described from the module declarations. */
 export function describeKeys(
     runs: readonly ExecutedRun[],
@@ -59,6 +64,8 @@ export function describeKeys(
         const id = run.runId;
         for (const t of d.tables) {
             if (t.internal) continue;
+            // A table empty by design (e.g. explore places in a grouped run) is not offered (spec 009 real runs).
+            if (t.emptyByDesign && isEmpty(store, `${id}.${t.name}`)) continue;
             dataKeys.push({
                 key: `${id}.${t.name}`,
                 type: 'table',
@@ -67,6 +74,7 @@ export function describeKeys(
             });
         }
         for (const a of d.aggregates) {
+            if (isEmpty(store, `${id}.${a}`)) continue;
             dataKeys.push({
                 key: `${id}.${a}`,
                 type: 'aggregate',
@@ -86,9 +94,16 @@ export function describeKeys(
             columns: ['code', 'message'],
         });
         dataKeys.push({ key: `${id}.params`, type: 'params', description: 'Settings used for the run' });
-        for (const name of Object.keys(run.params)) {
-            dataKeys.push({ key: `${id}.params.${name}`, type: 'param', description: `Setting "${name}"` });
-            descriptions.set(`${id}.params.${name}`, `Setting "${name}"`);
+        for (const [name, value] of Object.entries(run.params)) {
+            const names = [name];
+            // Fields of an object setting, e.g. rating.below (spec 009).
+            if (typeof value === 'object' && value !== null && !Array.isArray(value)) {
+                names.push(...Object.keys(value).map((field) => `${name}.${field}`));
+            }
+            for (const n of names) {
+                dataKeys.push({ key: `${id}.params.${n}`, type: 'param', description: `Setting "${n}"` });
+                descriptions.set(`${id}.params.${n}`, `Setting "${n}"`);
+            }
         }
     }
     const placeholders = store

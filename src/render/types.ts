@@ -115,6 +115,12 @@ export interface PageNote {
     generated: string[];
 }
 
+/** Settings of one executed analysis, in the report language (009 real runs). */
+export interface PageFilters {
+    title: string;
+    items: { label: string; value: string }[];
+}
+
 /** Content of the `report-config` block read by the page. */
 export interface PageConfig {
     language: string;
@@ -122,5 +128,6 @@ export interface PageConfig {
     texts: Record<string, string>;
     header: { title: string; source: string; places: string; generated: string };
     notes: PageNote[];
+    filters: PageFilters[];
     basemap: Basemap | null;
 }

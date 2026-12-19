@@ -97,9 +97,27 @@ describe('selection check (FR-008, research R4)', () => {
         expect(error?.message).toContain('topK');
     });
 
-    it('rejects two runs with the same name', () => {
-        const errors = errorsOf(selection([{ module: 'leads' }, { module: 'leads' }]));
+    it('rejects two runs with the same explicit name', () => {
+        const errors = errorsOf(selection([{ module: 'leads' }, { module: 'leads', as: 'leads' }]));
         expect(errors.map((e) => e.code)).toContain('duplicate-run-id');
+    });
+
+    it('names a second unnamed run of a module itself (009 real runs)', () => {
+        const result = checkSelection(
+            selection([
+                { module: 'explore' },
+                { module: 'explore', params: { groupBy: 'postalCode' } },
+                { module: 'explore', as: 'explore2' },
+            ]),
+            ctxMi,
+        );
+        // explore2 is taken by the second run, so the explicit third name now collides.
+        expect(result.ok).toBe(false);
+        const two = checkSelection(
+            selection([{ module: 'explore' }, { module: 'explore', params: { groupBy: 'postalCode' } }]),
+            ctxMi,
+        );
+        expect(two.ok && two.selection.runs.map((r) => r.as ?? r.module)).toEqual(['explore', 'explore2']);
     });
 
     it('rejects a category that is not in the data (US1.4)', () => {
@@ -148,6 +166,61 @@ describe('typed params in the structured output schema (spec 006, first real run
         };
         expect(merged.properties.k).toEqual({ anyOf: [{ type: 'number' }, { type: 'string' }] });
         expect(merged.properties.j).toEqual({ type: 'boolean' });
+    });
+});
+
+describe('answers with nulls or settings of other modules (009 real runs)', () => {
+    it('drops settings of other modules, empty texts and empty lists of an answer', () => {
+        const answer = JSON.stringify({
+            runs: [
+                {
+                    module: 'leads',
+                    as: null,
+                    params: {
+                        categories: ['farmacia'],
+                        gaps: ['noWebsite'],
+                        days: [],
+                        fromHour: 0,
+                        groupBy: 'category',
+                        nameContains: '',
+                    },
+                },
+            ],
+            language: 'it',
+            uncovered: [],
+        });
+        const result = checkSelection(answer, ctxMi);
+        expect(result.ok && result.selection.runs[0]?.params).toEqual({
+            categories: ['Farmacia'],
+            gaps: ['noWebsite'],
+        });
+    });
+
+    it('reads null as "default" in an answer', () => {
+        const answer = JSON.stringify({
+            runs: [
+                {
+                    module: 'explore',
+                    as: null,
+                    params: {
+                        categories: ['farmacia'],
+                        rating: { atLeast: null, below: 4.5 },
+                        reviews: { atLeast: null, below: null },
+                        groupBy: null,
+                        topK: null,
+                    },
+                },
+            ],
+            language: 'it',
+            uncovered: [],
+        });
+        const result = checkSelection(answer, ctxMi);
+        expect(result.ok && result.selection.runs[0]).toMatchObject({
+            module: 'explore',
+            params: { rating: { below: 4.5 } },
+        });
+        expect(result.ok && result.selection.runs[0]?.params).not.toHaveProperty('reviews');
+        expect(result.ok && result.selection.runs[0]).not.toHaveProperty('as');
     });
 });
 

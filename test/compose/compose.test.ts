@@ -3,7 +3,7 @@ import { compose, validateLayout, type ComposeInput } from '../../src/compose/in
 import { createCatalog } from '../../src/modules/index.js';
 import { FakeLlm, selection, type Scripted } from './fake-llm.js';
 import { milano, newYork } from '../modules/helpers.js';
-import { BAD_LAYOUT, GOOD_LAYOUT } from './layouts.js';
+import { BAD_LAYOUT, EXPLORE_LIST_LAYOUT, GOOD_LAYOUT } from './layouts.js';
 import type { AcceptedResult } from '../../src/data/types.js';
 
 const mi = milano();
@@ -137,5 +137,84 @@ describe('errorPlace (logged with rejected layouts, 008 real runs)', () => {
         ).toBe('digits-in-text@TextContent.text');
         expect(errorPlace({ code: 'missing-root', message: 'The program has no root.' })).toBeUndefined();
         expect(errorPlace({ code: 'parse-error', message: 'Unexpected "Le 5 farmacie"' })).toBeUndefined();
+    });
+});
+
+describe('diagnostic log lines (009 real runs)', () => {
+    it('errorPlace names the component of an argument count error', async () => {
+        const { errorPlace } = await import('../../src/compose/compose.js');
+        expect(
+            errorPlace({ code: 'parse-error', message: 'CardHeader takes 2 arg(s), got 9 (7 excess dropped)' }),
+        ).toBe('parse-error@CardHeader');
+    });
+
+    it('logs a refused choice with codes and our messages, never categories', async () => {
+        const lines: { message: string; data?: Record<string, unknown> }[] = [];
+        const logger = { info: (message: string, data?: Record<string, unknown>) => lines.push({ message, data }) };
+        const refused = selection(
+            [
+                {
+                    module: 'explore',
+                    params: { categories: ['Nonexistent <b>'], groupBy: 'category', sortBy: 'reviews' },
+                },
+            ],
+            'en',
+        );
+        const fixed = selection(
+            [{ module: 'explore', params: { groupBy: 'none', sortBy: 'reviews', rating: { below: 4.5 } } }],
+            'en',
+        );
+        await run([refused, fixed, EXPLORE_LIST_LAYOUT], 'most reviewed', ny, { logger });
+        const line = lines.find((l) => l.message === 'Selection rejected');
+        expect(line?.data).toMatchObject({ attempt: 1 });
+        expect(line?.data?.errors).toEqual(expect.arrayContaining(['category-not-found']));
+        expect(JSON.stringify(line?.data)).not.toContain('Nonexistent');
+    });
+
+    it('does not offer tables or aggregates that are empty by design', async () => {
+        const { describeKeys } = await import('../../src/compose/layout/prompt.js');
+        const catalog = createCatalog();
+        const { createResultStore } = await import('../../src/modules/store.js');
+        const store = createResultStore();
+        const outcome = catalog.run(
+            { module: 'explore', params: { categories: ['Farmacia'], groupBy: 'postalCode' } },
+            mi.places,
+            mi.quality,
+            store,
+        );
+        if (!('runId' in outcome)) throw new Error('explore refused');
+        const runs = [
+            {
+                runId: outcome.runId,
+                module: 'explore' as const,
+                params: store.params(outcome.runId),
+                source: 'llm' as const,
+            },
+        ];
+        const keys = describeKeys(runs, store, catalog).dataKeys.map((k) => k.key);
+        expect(keys).toContain('explore.groups');
+        expect(keys).toContain('explore.byGroup');
+        expect(keys).not.toContain('explore.places');
+    });
+});
+
+describe('range settings of explore (009 real runs: grouped thresholds)', () => {
+    it('are closed objects in the structured output and placeholders in the store', async () => {
+        const { selectionJsonSchema } = await import('../../src/compose/select/schema.js');
+        const catalog = createCatalog();
+        const schema = selectionJsonSchema(catalog.moduleIds().map((id) => catalog.declaration(id).paramsSchema));
+        const params = schema.schema.properties.runs.items.properties.params as {
+            properties: Record<string, { type?: string; properties?: object; additionalProperties?: boolean }>;
+        };
+        expect(params.properties.rating).toMatchObject({
+            type: 'object',
+            additionalProperties: false,
+            properties: { atLeast: { type: 'number' }, below: { type: 'number' } },
+        });
+        const { createResultStore } = await import('../../src/modules/store.js');
+        const store = createResultStore();
+        catalog.run({ module: 'explore', params: { rating: { below: 4.5 } } }, ny.places, ny.quality, store);
+        expect(store.get('explore.params.rating.below')).toBe(4.5);
+        expect(store.numericKeys()).toContain('explore.params.rating.below');
     });
 });

@@ -127,7 +127,7 @@ describe('explore labels and notes in the report language (spec 009, FR-013a)', 
         const mi = milano();
         const store = createResultStore();
         catalog.run(
-            { module: 'explore', params: { groupBy: 'neighborhood', ratingAtLeast: 1, minGroupSize: 1 } },
+            { module: 'explore', params: { groupBy: 'neighborhood', rating: { atLeast: 1 }, minGroupSize: 1 } },
             mi.places,
             mi.quality,
             store,

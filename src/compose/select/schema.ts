@@ -33,6 +33,13 @@ function plainNode(node: JsonNode): JsonNode {
         if (node[key] !== undefined) out[key] = node[key];
     }
     if (node.items && typeof node.items === 'object') out.items = plainNode(node.items as JsonNode);
+    if (node.properties && typeof node.properties === 'object') {
+        // Object settings such as a range {atLeast, below} (spec 009): closed, nothing required.
+        out.properties = Object.fromEntries(
+            Object.entries(node.properties as Record<string, JsonNode>).map(([k, v]) => [k, plainNode(v)]),
+        );
+        out.additionalProperties = false;
+    }
     return out;
 }
 
@@ -60,6 +67,11 @@ export function paramsJsonSchema(paramsSchemas: readonly z.ZodType[]): JsonNode 
     };
 }
 
+/**
+ * Note (009 real runs): the primary model's provider refuses this schema (24+ optional fields, then
+ * "Schema is too complex" even within its stated limits), so the choice of modules is answered by the
+ * fallback model; the refusal is logged as primaryError. A schema per module is the way to bring it back.
+ */
 /** JSON schema sent as structured output, with `params` typed from the catalog (not strict: none is required). */
 export function selectionJsonSchema(paramsSchemas: readonly z.ZodType[]) {
     return {

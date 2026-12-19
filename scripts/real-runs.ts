@@ -93,7 +93,10 @@ export const EXPECTED_CHECKS: ((s: SummaryView, selection: string) => boolean)[]
         ),
     (s) =>
         exploreRuns(s).some(
-            (r) => r.params.groupBy === 'none' && r.params.reviewsAtLeast === 1000 && r.params.ratingBelow === 4.5,
+            (r) =>
+                r.params.groupBy === 'none' &&
+                (r.params.reviews as { atLeast?: number } | undefined)?.atLeast === 1000 &&
+                (r.params.rating as { below?: number } | undefined)?.below === 4.5,
         ),
     (s) => leadsRuns(s).length >= 1 && exploreRuns(s).some((r) => r.params.groupBy === 'postalCode'),
     (s) => leadsRuns(s).length >= 1 && exploreRuns(s).length === 0,

@@ -70,7 +70,7 @@ describe('real runs script helpers (T039)', () => {
         expect(EXPECTED_CHECKS[16]?.(summary([explore({ groupBy: 'postalCode' })]), 'llm')).toBe(false);
         expect(
             EXPECTED_CHECKS[17]?.(
-                summary([explore({ groupBy: 'none', reviewsAtLeast: 1000, ratingBelow: 4.5 })]),
+                summary([explore({ groupBy: 'none', reviews: { atLeast: 1000 }, rating: { below: 4.5 } })]),
                 'llm',
             ),
         ).toBe(true);

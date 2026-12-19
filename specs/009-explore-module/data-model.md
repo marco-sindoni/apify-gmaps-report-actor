@@ -10,22 +10,20 @@ Schema `strictObject`; `{}` è valido (attività per categoria principale, ordin
 |---|---|---|---|
 | `categories` | string[] | schema condiviso (≤ 10, 1–80 caratteri) | `[]` |
 | `excludeCategories` | string[] | come `categories` | `[]` |
-| `ratingAtLeast` | number | 1–5 | assente |
-| `ratingBelow` | number | 1–5 | assente |
-| `reviewsAtLeast` | integer | 0–100.000 | assente |
-| `reviewsBelow` | integer | 1–100.000 | assente |
+| `rating` | `{ atLeast?, below? }` (number) | 1–5 | assente |
+| `reviews` | `{ atLeast?, below? }` (integer) | 0–100.000 | assente |
 | `has` | (`website`\|`phone`\|`hours`\|`claimed`)[] | ≤ 4, senza ripetizioni | `[]` |
 | `lacks` | stesso tipo di `has` | ≤ 4, senza ripetizioni | `[]` |
 | `postalCodes` | string[] | ≤ 10, 1–20 caratteri | `[]` |
 | `neighborhoods` | string[] | ≤ 10, 1–80 caratteri | `[]` |
 | `nameContains` | string | 2–40 caratteri | assente |
-| `groupBy` | `category`\|`postalCode`\|`neighborhood`\|`ratingBand`\|`reviewsBand`\|`website`\|`phone`\|`claimed`\|`none` | — | `category` |
+| `groupBy` | `category`\|`postalCode`\|`neighborhood`\|`ratingBand`\|`reviewsBand`\|`website`\|`phone`\|`claimed`\|`none` | — | `category`; `none` se `sortBy` è `rating` o `reviews` |
 | `sortBy` | con gruppi: `count`\|`avgRating`\|`totalReviews`\|`medianReviews`\|`websiteShare`\|`claimedShare`\|`name`; senza: `rating`\|`reviews`\|`name` | — | `count` / `reviews` |
 | `order` | `desc`\|`asc` | — | `desc` |
 | `minGroupSize` | integer | 1–100 | 1 |
 | `topK` | integer | 1–25 | 10 |
 
-Rifiuti (`superRefine`, messaggio con i valori ammessi): `ratingAtLeast ≥ ratingBelow`; `reviewsAtLeast ≥ reviewsBelow`; un campo sia in `has` sia in `lacks`; una categoria sia in `categories` sia in `excludeCategories`; `sortBy` non ammesso per il `groupBy` scelto; `minGroupSize > 1` con `groupBy: none`.
+Rifiuti (`superRefine`, messaggio con i valori ammessi): `rating.atLeast ≥ rating.below`; `reviews.atLeast ≥ reviews.below`; un campo sia in `has` sia in `lacks`; una categoria sia in `categories` sia in `excludeCategories`; `sortBy` non ammesso per il `groupBy` scelto; `minGroupSize > 1` con `groupBy: none`.
 
 ## GroupRow (tabella `groups`)
 
@@ -92,3 +90,5 @@ Invariante: somma dei `count` (compresi `notGiven` e `others`) = `matchedPlaces`
 - `MODULE_IDS` (001): `explore`; `computeModules`: sempre disponibile.
 - `ModuleMeta.inDefaultReport?: boolean` (003): `false` esclude il modulo dal report senza domanda.
 - `TableDeclaration.emptyByDesign?: boolean` (003): la riserva salta la tabella quando è vuota.
+
+**Modifica dopo le run reali (2026-12-19, scelta di Marco)**: le soglie piatte `ratingAtLeast`/`ratingBelow`/`reviewsAtLeast`/`reviewsBelow` sono diventate `rating: { atLeast, below }` e `reviews: { atLeast, below }`, perché il modello di scelta metteva "voto sotto 4,5" in `reviewsBelow`. Segnaposto: `explore.params.rating.below`. `groupBy` senza valore diventa `none` quando si ordina per voto o recensioni.

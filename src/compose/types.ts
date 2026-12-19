@@ -58,6 +58,8 @@ export interface LlmCall {
     /** Provider diagnostics, when given (spec 006, first real runs). */
     finishReason?: string;
     reasoningTokens?: number;
+    /** Status and provider message of the primary model when the fallback answered (009 real runs). */
+    primaryError?: string;
 }
 
 export interface LlmUsage {
@@ -81,6 +83,8 @@ export const USER_NOTE_CODES = [
     // spec 005
     'render-fallback',
     'map-basemap-unavailable',
+    // spec 009, real runs
+    'question-number-unused',
 ] as const;
 export type UserNoteCode = (typeof USER_NOTE_CODES)[number];
 

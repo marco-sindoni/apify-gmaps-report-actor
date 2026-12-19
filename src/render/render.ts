@@ -8,6 +8,7 @@ import { collectData } from './embed.js';
 import { formatNumber, reportLocale } from './format.js';
 import { prepareBasemap } from './map/basemap.js';
 import { prepareProgram } from './program.js';
+import { pageFilters } from './filters.js';
 import { fillText, NOTE_TEXTS, PAGE_TEXTS } from './texts.js';
 import {
     BASEMAP_NOTED_REASONS,
@@ -84,6 +85,7 @@ async function build(
         texts: PAGE_TEXTS[locale.texts],
         header: header(meta, locale),
         notes: pageNotes(allNotes, locale),
+        filters: pageFilters(composition.runs, deps.catalog, locale),
         basemap: basemap ?? null,
     };
     const html = assembleDocument({

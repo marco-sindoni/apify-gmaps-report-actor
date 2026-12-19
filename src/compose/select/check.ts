@@ -44,6 +44,31 @@ function parseJson(content: string): unknown {
 }
 
 /**
+ * Structured output answers every setting, with null for "default" (see selectionJsonSchema): nulls in a
+ * run's `as` and `params` are removed, and so are objects left empty, before validation.
+ */
+function withoutNulls(raw: unknown): unknown {
+    if (!raw || typeof raw !== 'object' || !Array.isArray((raw as { runs?: unknown }).runs)) return raw;
+    const strip = (value: unknown): unknown => {
+        if (!value || typeof value !== 'object' || Array.isArray(value)) return value;
+        const out: Record<string, unknown> = {};
+        for (const [k, v] of Object.entries(value)) {
+            if (v === null) continue;
+            const s = strip(v);
+            if (s && typeof s === 'object' && !Array.isArray(s) && Object.keys(s).length === 0) continue;
+            out[k] = s;
+        }
+        return out;
+    };
+    const runs = (raw as { runs: unknown[] }).runs.map((run) => {
+        if (!run || typeof run !== 'object') return run;
+        const { as, params, ...rest } = run as Record<string, unknown>;
+        return { ...rest, ...(as === null || as === undefined ? {} : { as }), params: strip(params) };
+    });
+    return { ...raw, runs };
+}
+
+/**
  * Checks the select answer before anything runs (FR-008, research R4): format, number of runs, catalog checks
  * (module, availability, settings, run name), categories present in the data. All errors are collected.
  * Categories are rewritten with the spelling found in the data.
@@ -58,7 +83,7 @@ export function checkSelection(content: string, ctx: SelectionContext): Selectio
             errors: [{ code: 'format', message: 'The answer is not valid JSON: answer with the JSON object only.' }],
         };
     }
-    const parsed = SelectionSchema.safeParse(raw);
+    const parsed = SelectionSchema.safeParse(withoutNulls(raw));
     if (!parsed.success) {
         const issues = parsed.error.issues.map((i) => `${i.path.join('.') || 'answer'}: ${i.message}`).join('; ');
         return {

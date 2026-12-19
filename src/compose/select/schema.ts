@@ -26,20 +26,33 @@ export type Selection = z.infer<typeof SelectionSchema>;
 
 type JsonNode = Record<string, unknown>;
 
-/** Keeps the parts of a JSON schema node that structured output supports; drops defaults and length limits. */
+/**
+ * Keeps the parts of a JSON schema node that every model of the route accepts in structured output (type,
+ * enum, description) and makes it nullable: every setting is required and null means "default". The
+ * primary model's provider refuses schemas with more than 24 optional parameters, which the catalog passed
+ * with explore (009 real runs: every choice of modules went to the fallback model). Limits stay in the
+ * catalog text and in the code checks.
+ */
 function plainNode(node: JsonNode): JsonNode {
     const out: JsonNode = {};
-    for (const key of ['type', 'enum', 'description', 'minimum', 'maximum', 'minItems', 'maxItems']) {
-        if (node[key] !== undefined) out[key] = node[key];
-    }
-    if (node.items && typeof node.items === 'object') out.items = plainNode(node.items as JsonNode);
+    if (node.type !== undefined) out.type = [node.type, 'null'];
+    if (Array.isArray(node.enum)) out.enum = [...(node.enum as unknown[]), null];
+    if (node.description !== undefined) out.description = node.description;
+    if (node.items && typeof node.items === 'object') out.items = itemNode(node.items as JsonNode);
     if (node.properties && typeof node.properties === 'object') {
-        // Object settings such as a range {atLeast, below} (spec 009): closed, nothing required.
-        out.properties = Object.fromEntries(
-            Object.entries(node.properties as Record<string, JsonNode>).map(([k, v]) => [k, plainNode(v)]),
-        );
+        // Object settings such as a range {atLeast, below} (spec 009): closed, every field required or null.
+        const props = node.properties as Record<string, JsonNode>;
+        out.properties = Object.fromEntries(Object.entries(props).map(([k, v]) => [k, plainNode(v)]));
+        out.required = Object.keys(props);
         out.additionalProperties = false;
     }
+    return out;
+}
+
+/** Array items: not nullable themselves. */
+function itemNode(node: JsonNode): JsonNode {
+    const out: JsonNode = {};
+    for (const key of ['type', 'enum', 'description']) if (node[key] !== undefined) out[key] = node[key];
     return out;
 }
 
@@ -61,13 +74,14 @@ export function paramsJsonSchema(paramsSchemas: readonly z.ZodType[]): JsonNode 
     }
     return {
         type: 'object',
-        description: 'Settings of the module, as in the catalog; omit a setting to use its default',
+        description: 'Settings of the module, as in the catalog; null = default (or not used by this module)',
         additionalProperties: false,
+        required: Object.keys(properties),
         properties,
     };
 }
 
-/** JSON schema sent as structured output, with `params` typed from the catalog (not strict: none is required). */
+/** JSON schema sent as structured output, with `params` typed from the catalog (every field required, null = default). */
 export function selectionJsonSchema(paramsSchemas: readonly z.ZodType[]) {
     return {
         name: 'module_selection',
@@ -83,11 +97,14 @@ export function selectionJsonSchema(paramsSchemas: readonly z.ZodType[]) {
                     items: {
                         type: 'object',
                         additionalProperties: false,
-                        required: ['module', 'params'],
+                        required: ['module', 'params', 'as'],
                         properties: {
                             module: { type: 'string', description: 'Module id from the catalog' },
                             params: paramsJsonSchema(paramsSchemas),
-                            as: { type: 'string', description: 'Run name, only for a second run of the same module' },
+                            as: {
+                                type: ['string', 'null'],
+                                description: 'Run name, only for a second run of the same module; else null',
+                            },
                         },
                     },
                 },

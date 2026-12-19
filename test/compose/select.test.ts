@@ -138,7 +138,7 @@ describe('selection check (FR-008, research R4)', () => {
 });
 
 describe('typed params in the structured output schema (spec 006, first real runs)', () => {
-    it('lists every leads setting with its type, without defaults, none required', async () => {
+    it('lists every leads setting with its type, nullable, without defaults, all required (009 real runs)', async () => {
         const { selectionJsonSchema } = await import('../../src/compose/select/schema.js');
         const { leadsModule } = await import('../../src/modules/index.js');
         const params = selectionJsonSchema([leadsModule.paramsSchema]).schema.properties.runs.items.properties
@@ -149,12 +149,12 @@ describe('typed params in the structured output schema (spec 006, first real run
         };
         expect(Object.keys(params.properties).sort()).toEqual(['categories', 'gaps', 'minReviews', 'topK']);
         expect(params.properties.gaps).toMatchObject({
-            type: 'array',
+            type: ['array', 'null'],
             items: { type: 'string', enum: expect.arrayContaining(['noWebsite']) },
         });
-        expect(params.properties.topK).toMatchObject({ type: 'integer', minimum: 1, maximum: 25 });
+        expect(params.properties.topK).toMatchObject({ type: ['integer', 'null'] });
         expect(JSON.stringify(params)).not.toContain('"default"');
-        expect(params.required).toBeUndefined();
+        expect(params.required?.sort()).toEqual(['categories', 'gaps', 'minReviews', 'topK']);
         expect(params.additionalProperties).toBe(false);
     });
 
@@ -164,8 +164,53 @@ describe('typed params in the structured output schema (spec 006, first real run
         const merged = paramsJsonSchema([z.object({ k: z.number() }), z.object({ k: z.string(), j: z.boolean() })]) as {
             properties: Record<string, unknown>;
         };
-        expect(merged.properties.k).toEqual({ anyOf: [{ type: 'number' }, { type: 'string' }] });
-        expect(merged.properties.j).toEqual({ type: 'boolean' });
+        expect(merged.properties.k).toEqual({ anyOf: [{ type: ['number', 'null'] }, { type: ['string', 'null'] }] });
+        expect(merged.properties.j).toEqual({ type: ['boolean', 'null'] });
+    });
+});
+
+describe('no optional fields in the structured output (009 real runs: provider limit of 24)', () => {
+    it('requires every field of every object of the full catalog schema', async () => {
+        const { selectionJsonSchema } = await import('../../src/compose/select/schema.js');
+        const schema = selectionJsonSchema(catalog.moduleIds().map((id) => catalog.declaration(id).paramsSchema));
+        let optional = 0;
+        const walk = (node: unknown): void => {
+            if (!node || typeof node !== 'object') return;
+            const n = node as { properties?: Record<string, unknown>; required?: string[] };
+            if (n.properties) {
+                optional += Object.keys(n.properties).filter((k) => !(n.required ?? []).includes(k)).length;
+            }
+            Object.values(node).forEach(walk);
+        };
+        walk(schema.schema);
+        expect(optional).toBe(0);
+    });
+
+    it('reads null as "default" in an answer', () => {
+        const answer = JSON.stringify({
+            runs: [
+                {
+                    module: 'explore',
+                    as: null,
+                    params: {
+                        categories: ['farmacia'],
+                        rating: { atLeast: null, below: 4.5 },
+                        reviews: { atLeast: null, below: null },
+                        groupBy: null,
+                        topK: null,
+                    },
+                },
+            ],
+            language: 'it',
+            uncovered: [],
+        });
+        const result = checkSelection(answer, ctxMi);
+        expect(result.ok && result.selection.runs[0]).toMatchObject({
+            module: 'explore',
+            params: { rating: { below: 4.5 } },
+        });
+        expect(result.ok && result.selection.runs[0]?.params).not.toHaveProperty('reviews');
+        expect(result.ok && result.selection.runs[0]).not.toHaveProperty('as');
     });
 });
 

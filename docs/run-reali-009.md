@@ -1,6 +1,6 @@
 # Run reali della 009 (modulo `explore`)
 
-Data: 2026-12-19, con l'ok di Marco. Actor privato sull'account del gestore, scritto con `scripts/real-runs.ts`. Spesa totale circa 0,04 $ (LLM e calcolo), in nove giri.
+Data: 2026-12-19, con l'ok di Marco. Actor privato sull'account del gestore, scritto con `scripts/real-runs.ts`. Spesa totale circa 0,045 $ (LLM e calcolo), in undici giri.
 
 ## Esito
 
@@ -9,7 +9,8 @@ Data: 2026-12-19, con l'ok di Marco. Actor privato sull'account del gestore, scr
 - Domanda 19 (farmacie senza sito e quante per CAP): al primo giro `leads` + `explore` ma impaginazione di riserva; al secondo giro l'LLM ha chiesto due esecuzioni di `explore` senza nome e la correzione ripeteva la stessa risposta (report di riserva con i moduli predefiniti). Corretto: la seconda esecuzione senza nome prende da sola il nome `explore2`. Al terzo giro scelta attesa e impaginazione accettata.
 - Domanda 20 (chi chiamare per vendere un sito): `leads`, non `explore`, come atteso.
 - Domanda 18 (almeno 1.000 recensioni e voto sotto 4,5): **ancora aperta**. Il modello di scelta prima metteva il "sotto 4,5" in `reviewsBelow` (rifiutato) e nella correzione perdeva il filtro; con le soglie raggruppate (`rating: { below }`, scelta di Marco) lo metteva fra le parti non coperte, scrivendo che le soglie accettano solo numeri interi; detto che il voto accetta decimali, lo omette senza dirlo. Il report mostra i ristoranti con almeno 1.000 recensioni, ordinati per recensioni, senza il filtro sul voto.
-- La scelta dei moduli risponde sempre il modello di riserva (`deepseek/deepseek-v4.1-flash`), mai quello principale (`anthropic/claude-haiku-5.5`), che invece fa l'impaginazione. Togliere i limiti numerici dallo schema dell'uscita strutturata non cambia nulla (provato e tolto). Da capire a parte.
+- **Aggiornamento (giri 9 e 10, dopo il controllo dei numeri e i filtri nel report)**: domanda 18 corretta in entrambi i giri, con `rating.below` 4,5. Il motivo del modello di riserva è stato trovato: il fornitore di Haiku rifiuta lo schema dell'uscita strutturata perché ha 25 parametri facoltativi (limite 24), superato con i parametri di `explore`. Correzione: ogni impostazione è obbligatoria e `null` vale "predefinito"; da verificare con una run.
+- (Prima dei giri 9 e 10) La scelta dei moduli risponde sempre il modello di riserva (`deepseek/deepseek-v4.1-flash`), mai quello principale (`anthropic/claude-haiku-5.5`), che invece fa l'impaginazione. Togliere i limiti numerici dallo schema dell'uscita strutturata non cambia nulla (provato e tolto). Da capire a parte.
 
 ## Correzioni (PR dopo la 009)
 
@@ -64,3 +65,13 @@ Data: 2026-12-19, con l'ok di Marco. Actor privato sull'account del gestore, scr
 ## Giro 8 (schema dell'uscita strutturata senza limiti numerici, poi tolto)
 
 | #18 | stesso esito: scelta senza filtro sul voto, risposta ancora dal modello di riserva | 0,0017 $ |
+
+## Giro 9 (Haiku da solo per primo, controllo dei numeri, filtri nel report)
+
+| Run | Domanda | Attesa | Esito | Moduli | Impaginazione | Chiamate LLM | Token (in/out) | Costo LLM | Costo run | Costo scraper | Durata | Memoria max |
+| #18 | Restaurants with at least 1,000 reviews and a rating below 4.5, most reviewed first | explore, list, reviews.atLeast 1000, rating.below 4.5 | ✅ | explore {"categories":["Restaurant"],"rating":{"below":4.5},"reviews":{"atLeast":1000},"sortBy":"reviews","order":"desc","minGroupSize":1,"topK":25,"groupBy":"none"} | llm | 2 | 10437/866 | 0.0018 $ | 0.0006 $ | 0.0000 $ | 9 s | 74 MB |
+
+## Giro 10 (motivo completo del rifiuto di Haiku)
+
+| Run | Domanda | Attesa | Esito | Moduli | Impaginazione | Chiamate LLM | Token (in/out) | Costo LLM | Costo run | Costo scraper | Durata | Memoria max |
+| #18 | Restaurants with at least 1,000 reviews and a rating below 4.5, most reviewed first | explore, list, reviews.atLeast 1000, rating.below 4.5 | ✅ | explore {"categories":["Restaurant"],"rating":{"below":4.5},"reviews":{"atLeast":1000},"groupBy":"none","sortBy":"reviews","order":"desc","minGroupSize":1,"topK":10} | llm | 2 | 10402/806 | 0.0014 $ | 0.0001 $ | 0.0000 $ | 10 s | 69 MB |

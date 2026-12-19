@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import type { ModuleId } from '../../data/types.js';
 import { COMPOSE_CONFIG } from '../config.js';
 
 const cap = (max: number) => z.string().transform((s) => (s.length > max ? s.slice(0, max) : s));
@@ -109,4 +110,50 @@ export function selectionJsonSchema(paramsSchemas: readonly z.ZodType[]) {
             },
         },
     } as const;
+}
+
+/**
+ * Step 1 of the choice (spec 011): modules only, with the part of the question each run covers, the language
+ * and the uncovered parts. Every field is required, so the schema has no optional field (provider limits, R1).
+ */
+export function moduleChoiceJsonSchema(moduleIds: readonly ModuleId[]) {
+    return {
+        name: 'module_choice',
+        strict: false,
+        schema: {
+            type: 'object',
+            additionalProperties: false,
+            required: ['runs', 'language', 'uncovered'],
+            properties: {
+                runs: {
+                    type: 'array',
+                    maxItems: COMPOSE_CONFIG.MAX_RUNS,
+                    items: {
+                        type: 'object',
+                        additionalProperties: false,
+                        required: ['module', 'part'],
+                        properties: {
+                            module: { type: 'string', enum: [...moduleIds], description: 'Module id from the catalog' },
+                            part: { type: 'string', description: 'The part of the question this run answers' },
+                        },
+                    },
+                },
+                language: { type: 'string', description: 'ISO 639-1 code of the language of the question' },
+                uncovered: {
+                    type: 'array',
+                    items: {
+                        type: 'object',
+                        additionalProperties: false,
+                        required: ['part', 'reason'],
+                        properties: { part: { type: 'string' }, reason: { type: 'string' } },
+                    },
+                },
+            },
+        },
+    } as const;
+}
+
+/** Step 2 of the choice (spec 011): the settings of one module only, none required. */
+export function moduleParamsJsonSchema(moduleId: ModuleId, paramsSchema: z.ZodType) {
+    return { name: `${moduleId}_params`, strict: false, schema: paramsJsonSchema([paramsSchema]) };
 }

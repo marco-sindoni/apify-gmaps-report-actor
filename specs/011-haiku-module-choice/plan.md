@@ -2,7 +2,7 @@
 
 **Branch**: `claude/project-thread-nezrdq` (cartella `specs/011-haiku-module-choice`) | **Date**: 2026-12-19 | **Spec**: [spec.md](./spec.md)
 
-**Status**: Bozza, in attesa dell'ok di Marco
+**Status**: Approvato (2026-12-19)
 
 ## Summary
 

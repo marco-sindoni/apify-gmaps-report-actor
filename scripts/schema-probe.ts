@@ -1,0 +1,192 @@
+/**
+ * Schema probe of spec 011 (FR-006, research R9). PAID (well under $0.01): checks on the Apify platform which
+ * structured-output schemas the primary model's provider accepts. It creates a temporary private actor that sends
+ * each request to the primary model only (no fallback) through the Apify OpenRouter proxy, which answers only
+ * inside a run, prints status and provider message per schema, then deletes the actor. Run only with Marco's ok.
+ *
+ *   NODE_USE_ENV_PROXY=1 npx tsx scripts/schema-probe.ts --confirm-paid-run
+ *
+ * Requests: the step-1 choice schema, one step-2 schema per catalog module, and the single schema of today
+ * (control: expected to be refused). Messages are built from the Milano fixture with a fixed question.
+ * Writes the raw results to out/schema-probe.json.
+ */
+import { mkdirSync, writeFileSync } from 'node:fs';
+import { ApifyClient } from 'apify-client';
+import { buildCategoryList } from '../src/compose/categories.js';
+import { COMPOSE_CONFIG } from '../src/compose/config.js';
+import { questionMessage, UNTRUSTED_RULE } from '../src/compose/correction.js';
+import { PRIMARY_MODEL } from '../src/compose/llm/pricing.js';
+import type { LlmMessage } from '../src/compose/llm/types.js';
+import { selectMessages } from '../src/compose/select/prompt.js';
+import { moduleChoiceJsonSchema, moduleParamsJsonSchema, selectionJsonSchema } from '../src/compose/select/schema.js';
+import { validateAndNormalize } from '../src/data/index.js';
+import { createCatalog } from '../src/modules/index.js';
+import milanoRows from '../test/fixtures/milano-ristoranti-farmacie.json' with { type: 'json' };
+
+process.env.DO_NOT_TRACK = '1';
+
+const PROBE_ACTOR = 'gmaps-report-schema-probe';
+const QUESTION = 'Restaurants with at least 1,000 reviews and a rating below 4.5, most reviewed first';
+
+interface ProbeRequest {
+    label: string;
+    messages: LlmMessage[];
+    maxTokens: number;
+    jsonSchema: object;
+}
+
+/** Source of the temporary actor: plain fetch to the proxy, primary model only, reasoning off as in the client. */
+const MAIN_JS = `
+import { Actor } from 'apify';
+await Actor.init();
+const { model, requests } = await Actor.getInput();
+for (const r of requests) {
+    const started = Date.now();
+    let status = 0, body = null;
+    try {
+        const res = await fetch('https://openrouter.apify.actor/api/v1/chat/completions', {
+            method: 'POST',
+            headers: { authorization: 'Bearer ' + process.env.APIFY_TOKEN, 'content-type': 'application/json' },
+            body: JSON.stringify({
+                model, messages: r.messages, max_tokens: r.maxTokens, reasoning: { enabled: false },
+                usage: { include: true }, response_format: { type: 'json_schema', json_schema: r.jsonSchema },
+            }),
+        });
+        status = res.status;
+        body = await res.json().catch(() => null);
+    } catch (err) { body = { error: { message: String(err) } }; }
+    const raw = body?.error?.metadata?.raw;
+    await Actor.pushData({
+        label: r.label, status, ms: Date.now() - started, model: body?.model ?? null,
+        error: body?.error ? [body.error.message, typeof raw === 'string' ? raw : raw ? JSON.stringify(raw) : ''].filter(Boolean).join(' | ').slice(0, 600) : null,
+        content: body?.choices?.[0]?.message?.content?.slice(0, 1500) ?? null,
+        usage: body?.usage ?? null,
+    });
+}
+await Actor.exit();
+`;
+
+const PACKAGE_JSON = JSON.stringify({ name: PROBE_ACTOR, version: '0.0.1', type: 'module', dependencies: { apify: '^3.4.0' } });
+const DOCKERFILE = 'FROM apify/actor-node:22\nCOPY package.json ./\nRUN npm install --omit=dev --no-audit --no-fund\nCOPY . ./\nCMD ["node", "main.js"]\n';
+
+function probeRequests(): ProbeRequest[] {
+    const accepted = validateAndNormalize(milanoRows as unknown[]);
+    if (accepted.status !== 'accepted') throw new Error('The Milano fixture does not validate.');
+    const { places, quality } = accepted;
+    const catalog = createCatalog();
+    const description = catalog.describe(quality);
+    const categories = buildCategoryList(places, COMPOSE_CONFIG.CATEGORY_LIST_LIMIT);
+    const ids = catalog.moduleIds();
+    const compact = {
+        dataset: description.dataset,
+        modules: description.modules.map(({ id, title, description: text, questions, available, reason }) => ({
+            id, title, description: text, questions, available, ...(reason ? { reason } : {}),
+        })),
+    };
+    const choiceSystem =
+        'You choose which analysis modules answer a question about a dataset of Google Maps places. ' +
+        'For each run give the module and the part of the question it covers. ' + UNTRUSTED_RULE;
+    const paramsSystem =
+        'You choose the settings of one analysis module for the part of a question it covers. ' +
+        'Use only the settings of the module; category names only from the list. ' + UNTRUSTED_RULE;
+    const requests: ProbeRequest[] = [
+        {
+            label: 'step1-choice',
+            maxTokens: 400,
+            jsonSchema: moduleChoiceJsonSchema(ids),
+            messages: [
+                { role: 'system', content: choiceSystem },
+                { role: 'user', content: `Catalog and dataset (JSON):\n${JSON.stringify({ catalog: compact, categories })}` },
+                questionMessage(QUESTION),
+            ],
+        },
+        ...ids.map((id) => ({
+            label: `step2-${id}`,
+            maxTokens: 500,
+            jsonSchema: moduleParamsJsonSchema(id, catalog.declaration(id).paramsSchema),
+            messages: [
+                { role: 'system' as const, content: paramsSystem },
+                {
+                    role: 'user' as const,
+                    content: `Module and dataset (JSON):\n${JSON.stringify({
+                        module: description.modules.find((m) => m.id === id),
+                        categories,
+                        part: QUESTION,
+                        others: [],
+                    })}`,
+                },
+                questionMessage(QUESTION),
+            ],
+        })),
+        {
+            label: 'control-single-schema',
+            maxTokens: 800,
+            jsonSchema: selectionJsonSchema(ids.map((id) => catalog.declaration(id).paramsSchema)),
+            messages: selectMessages(QUESTION, description, categories),
+        },
+    ];
+    return requests;
+}
+
+async function main(argv: string[]): Promise<number> {
+    const requests = probeRequests();
+    if (argv.includes('--dry-run')) {
+        for (const r of requests) console.log(r.label, JSON.stringify(r.jsonSchema).length, 'chars of schema');
+        return 0;
+    }
+    if (!argv.includes('--confirm-paid-run')) {
+        console.error('This script runs a temporary actor on the Apify platform and costs money (under $0.01).');
+        console.error('Run it only with the ok of the owner: npx tsx scripts/schema-probe.ts --confirm-paid-run');
+        return 2;
+    }
+    const token = process.env.APIFY_TOKEN;
+    if (!token) {
+        console.error('Set APIFY_TOKEN.');
+        return 2;
+    }
+    const client = new ApifyClient({ token });
+    const existing = (await client.actors().list({ my: true })).items.find((a) => a.name === PROBE_ACTOR);
+    if (existing) await client.actor(existing.id).delete();
+    const actor = await client.actors().create({
+        name: PROBE_ACTOR,
+        isPublic: false,
+        versions: [
+            {
+                versionNumber: '0.0',
+                sourceType: 'SOURCE_FILES',
+                buildTag: 'latest',
+                sourceFiles: [
+                    { name: 'package.json', format: 'TEXT', content: PACKAGE_JSON },
+                    { name: 'main.js', format: 'TEXT', content: MAIN_JS },
+                    { name: 'Dockerfile', format: 'TEXT', content: DOCKERFILE },
+                ],
+            },
+        ],
+    } as never);
+    try {
+        console.log('Building the probe actor…');
+        const build = await client.actor(actor.id).build('0.0', { waitForFinish: 300 });
+        const finished = await client.build(build.id).waitForFinish({ waitSecs: 300 });
+        if (finished.status !== 'SUCCEEDED') throw new Error(`Build ${finished.status}`);
+        console.log('Running the probe…');
+        const run = await client
+            .actor(actor.id)
+            .call({ model: PRIMARY_MODEL, requests }, { memory: 256, runTimeoutSecs: 300, log: null });
+        const { items } = await client.dataset(run.defaultDatasetId).listItems();
+        mkdirSync('out', { recursive: true });
+        writeFileSync('out/schema-probe.json', JSON.stringify({ run: run.id, cost: run.usageTotalUsd, items }, null, 2));
+        for (const item of items as { label: string; status: number; model: string | null; error: string | null; usage?: { cost?: number } }[]) {
+            console.log(
+                `${item.label}: HTTP ${item.status} ${item.model ?? ''} ${item.error ?? 'ok'} ${item.usage?.cost ?? ''}`,
+            );
+        }
+        const full = await client.run(run.id).get();
+        console.log(`Run ${run.id}: ${full?.status}, cost $${full?.usageTotalUsd ?? '?'}`);
+    } finally {
+        await client.actor(actor.id).delete();
+        console.log('Probe actor deleted.');
+    }
+    return 0;
+}
+
+process.exitCode = await main(process.argv.slice(2));

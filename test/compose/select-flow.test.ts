@@ -176,7 +176,7 @@ describe('explore questions (spec 009, FR-022)', () => {
             [
                 {
                     module: 'explore',
-                    params: { groupBy: 'none', reviewsAtLeast: 1000, ratingBelow: 4.5, sortBy: 'reviews' },
+                    params: { groupBy: 'none', reviews: { atLeast: 1000 }, rating: { below: 4.5 }, sortBy: 'reviews' },
                 },
             ],
             'en',

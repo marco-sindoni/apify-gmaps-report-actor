@@ -33,6 +33,13 @@ function plainNode(node: JsonNode): JsonNode {
         if (node[key] !== undefined) out[key] = node[key];
     }
     if (node.items && typeof node.items === 'object') out.items = plainNode(node.items as JsonNode);
+    if (node.properties && typeof node.properties === 'object') {
+        // Object settings such as a range {atLeast, below} (spec 009): closed, nothing required.
+        out.properties = Object.fromEntries(
+            Object.entries(node.properties as Record<string, JsonNode>).map(([k, v]) => [k, plainNode(v)]),
+        );
+        out.additionalProperties = false;
+    }
     return out;
 }
 

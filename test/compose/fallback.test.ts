@@ -152,7 +152,7 @@ describe('fallback layout with explore (spec 009)', () => {
     });
 
     it('list: places table and its map, no empty groups table or chart; valid', () => {
-        const { store, runs } = withExplore(newYork(), { groupBy: 'none', reviewsAtLeast: 1000 });
+        const { store, runs } = withExplore(newYork(), { groupBy: 'none', reviews: { atLeast: 1000 } });
         const program = buildFallbackLayout(runs, store, catalog);
         expect(program).toContain('explore.places');
         expect(program).toMatch(/PlaceMap\(raTableBData\)/);

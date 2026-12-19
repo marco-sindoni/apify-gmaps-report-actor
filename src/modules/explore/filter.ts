@@ -75,8 +75,8 @@ export function filterPlaces(places: readonly Place[], params: ExploreParams, pr
 
         if (included.size > 0) check(matchesCategories(p, included));
         if (excluded.size > 0) check(!matchesCategories(p, excluded));
-        const atLeast = params.ratingAtLeast;
-        const below = params.ratingBelow;
+        const atLeast = params.rating?.atLeast;
+        const below = params.rating?.below;
         if (atLeast !== undefined || below !== undefined) {
             known(
                 p.rating,
@@ -84,8 +84,8 @@ export function filterPlaces(places: readonly Place[], params: ExploreParams, pr
                 (r) => (atLeast === undefined || r >= atLeast) && (below === undefined || r < below),
             );
         }
-        const rMin = params.reviewsAtLeast;
-        const rMax = params.reviewsBelow;
+        const rMin = params.reviews?.atLeast;
+        const rMax = params.reviews?.below;
         if (rMin !== undefined || rMax !== undefined) {
             known(
                 p.reviewsCount,

@@ -62,7 +62,7 @@ describe('explore in the browser (spec 009, FR-013a, SC-006)', () => {
         const data = hostileData();
         const composition = await composeWith(data, {
             question: 'attività con voto sotto 3,5',
-            runs: [{ module: 'explore', params: { groupBy: 'none', ratingBelow: 3.5 } }],
+            runs: [{ module: 'explore', params: { groupBy: 'none', rating: { below: 3.5 } } }],
         });
         const r = await openReport((await render(composition, metaFor(data))).html);
         try {

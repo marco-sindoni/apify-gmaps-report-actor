@@ -12,7 +12,7 @@ describe('explore notes (US4, FR-012, FR-013)', () => {
         ];
         const result = runWith(
             places,
-            { ratingAtLeast: 1, has: ['claimed', 'website'], groupBy: 'postalCode' },
+            { rating: { atLeast: 1 }, has: ['claimed', 'website'], groupBy: 'postalCode' },
             fullProfile({ website: 0 }),
             { truncatedByLimit: 5, searchLimitReached: false },
         );

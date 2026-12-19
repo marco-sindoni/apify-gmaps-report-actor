@@ -94,9 +94,16 @@ export function describeKeys(
             columns: ['code', 'message'],
         });
         dataKeys.push({ key: `${id}.params`, type: 'params', description: 'Settings used for the run' });
-        for (const name of Object.keys(run.params)) {
-            dataKeys.push({ key: `${id}.params.${name}`, type: 'param', description: `Setting "${name}"` });
-            descriptions.set(`${id}.params.${name}`, `Setting "${name}"`);
+        for (const [name, value] of Object.entries(run.params)) {
+            const names = [name];
+            // Fields of an object setting, e.g. rating.below (spec 009).
+            if (typeof value === 'object' && value !== null && !Array.isArray(value)) {
+                names.push(...Object.keys(value).map((field) => `${name}.${field}`));
+            }
+            for (const n of names) {
+                dataKeys.push({ key: `${id}.params.${n}`, type: 'param', description: `Setting "${n}"` });
+                descriptions.set(`${id}.params.${n}`, `Setting "${n}"`);
+            }
         }
     }
     const placeholders = store

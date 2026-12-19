@@ -161,7 +161,7 @@ describe('diagnostic log lines (009 real runs)', () => {
             'en',
         );
         const fixed = selection(
-            [{ module: 'explore', params: { groupBy: 'none', sortBy: 'reviews', ratingBelow: 4.5 } }],
+            [{ module: 'explore', params: { groupBy: 'none', sortBy: 'reviews', rating: { below: 4.5 } } }],
             'en',
         );
         await run([refused, fixed, EXPLORE_LIST_LAYOUT], 'most reviewed', ny, { logger });
@@ -195,5 +195,26 @@ describe('diagnostic log lines (009 real runs)', () => {
         expect(keys).toContain('explore.groups');
         expect(keys).toContain('explore.byGroup');
         expect(keys).not.toContain('explore.places');
+    });
+});
+
+describe('range settings of explore (009 real runs: grouped thresholds)', () => {
+    it('are closed objects in the structured output and placeholders in the store', async () => {
+        const { selectionJsonSchema } = await import('../../src/compose/select/schema.js');
+        const catalog = createCatalog();
+        const schema = selectionJsonSchema(catalog.moduleIds().map((id) => catalog.declaration(id).paramsSchema));
+        const params = schema.schema.properties.runs.items.properties.params as {
+            properties: Record<string, { type?: string; properties?: object; additionalProperties?: boolean }>;
+        };
+        expect(params.properties.rating).toMatchObject({
+            type: 'object',
+            additionalProperties: false,
+            properties: { atLeast: { type: 'number' }, below: { type: 'number' } },
+        });
+        const { createResultStore } = await import('../../src/modules/store.js');
+        const store = createResultStore();
+        catalog.run({ module: 'explore', params: { rating: { below: 4.5 } } }, ny.places, ny.quality, store);
+        expect(store.get('explore.params.rating.below')).toBe(4.5);
+        expect(store.numericKeys()).toContain('explore.params.rating.below');
     });
 });

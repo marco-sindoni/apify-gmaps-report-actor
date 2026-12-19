@@ -13,17 +13,14 @@ describe('explore settings refused by the catalog (US4, SC-003)', () => {
     it('accepts {} and a valid full setting', () => {
         expect(refusal({})).toBeUndefined();
         expect(
-            refusal({ categories: ['Bar'], groupBy: 'none', sortBy: 'rating', ratingAtLeast: 3, ratingBelow: 4.5 }),
+            refusal({ categories: ['Bar'], groupBy: 'none', sortBy: 'rating', rating: { atLeast: 3, below: 4.5 } }),
         ).toBeUndefined();
     });
 
     it.each([
         [{ groupBy: 'city' }, /groupBy/],
-        [{ ratingAtLeast: 4.5, ratingBelow: 4 }, /ratingAtLeast must be lower than ratingBelow/],
-        [
-            { reviewsAtLeast: 100, reviewsBelow: 100 },
-            /reviewsAtLeast must be lower than reviewsBelow\. .*count reviews/,
-        ],
+        [{ rating: { atLeast: 4.5, below: 4 } }, /rating\.below: atLeast must be lower than below/],
+        [{ reviews: { atLeast: 100, below: 100 } }, /reviews\.below: atLeast must be lower than below/],
         [{ has: ['website'], lacks: ['website'] }, /both has and lacks/],
         [{ categories: ['Bar'], excludeCategories: ['bar'] }, /both included and excluded/],
         [{ groupBy: 'none', sortBy: 'avgRating' }, /needs a grouping; for a list use rating, reviews, name/],
@@ -32,7 +29,7 @@ describe('explore settings refused by the catalog (US4, SC-003)', () => {
         [{ postalCodes: Array.from({ length: 11 }, (_, i) => String(i)) }, /postalCodes/],
         [{ nameContains: 'a' }, /nameContains/],
         [{ nameContains: 'x'.repeat(41) }, /nameContains/],
-        [{ ratingAtLeast: 6 }, /ratingAtLeast/],
+        [{ rating: { atLeast: 6 } }, /rating\.atLeast/],
         [{ formula: 'rating * 2' }, /formula|Unrecognized/],
     ])('refuses %j with the allowed values', (params, message) => {
         const r = refusal(params);
@@ -44,7 +41,7 @@ describe('explore settings refused by the catalog (US4, SC-003)', () => {
 
 describe('grouping when the composer gives none (009 real runs)', () => {
     it('is a list when sorting by rating or reviews, else by category', () => {
-        expect(ExploreParamsSchema.parse({ sortBy: 'reviews', ratingBelow: 4.5 }).groupBy).toBe('none');
+        expect(ExploreParamsSchema.parse({ sortBy: 'reviews', rating: { below: 4.5 } }).groupBy).toBe('none');
         expect(ExploreParamsSchema.parse({ sortBy: 'rating' }).groupBy).toBe('none');
         expect(ExploreParamsSchema.parse({ sortBy: 'name' }).groupBy).toBe('category');
         expect(ExploreParamsSchema.parse({}).groupBy).toBe('category');

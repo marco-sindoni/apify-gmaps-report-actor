@@ -40,10 +40,18 @@ const presence = z.array(z.enum(PRESENCE_FIELDS)).refine(unique, { message: 'val
 const texts = (max: number) => z.array(z.string().trim().min(1).max(max)).max(10).optional();
 const lower = (s: string) => s.trim().toLowerCase();
 
-/** Settings of the explore module (data-model.md ExploreParams); `{}` gives places per primary category. */
-/** Reminder in the refusals of a threshold pair: the composer mixed the two scales in the 009 real runs. */
-const SCALES =
-    'ratingAtLeast and ratingBelow are the star rating (1 to 5); reviewsAtLeast and reviewsBelow count reviews.';
+/**
+ * A range on one field, grouped as said in words ("a rating below 4.5" = rating.below 4.5). Flat names
+ * (ratingBelow, reviewsBelow) were mixed up by the composer in the 009 real runs.
+ */
+const range = (value: z.ZodNumber) =>
+    z
+        .strictObject({ atLeast: value.optional(), below: value.optional() })
+        .refine((r) => r.atLeast === undefined || r.below === undefined || r.atLeast < r.below, {
+            message: 'atLeast must be lower than below',
+            path: ['below'],
+        })
+        .optional();
 
 /**
  * Grouping when the composer gives none: a list when it sorts by a place field (rating, reviews), else by
@@ -55,6 +63,7 @@ function groupByOf(p: { groupBy?: GroupBy | undefined; sortBy?: string | undefin
     return p.sortBy === 'rating' || p.sortBy === 'reviews' ? 'none' : 'category';
 }
 
+/** Settings of the explore module (data-model.md ExploreParams); `{}` gives places per primary category. */
 export const ExploreParamsSchema = z
     .strictObject({
         categories: CategoriesParamSchema,
@@ -63,11 +72,9 @@ export const ExploreParamsSchema = z
             .max(10)
             .optional()
             .describe('Leave out these categories'),
-        // atLeast is inclusive, below exclusive: the names say it, no description needed (research R2).
-        ratingAtLeast: z.number().min(1).max(5).optional(),
-        ratingBelow: z.number().min(1).max(5).optional().describe('Stars: "rating below 4.5" = 4.5'),
-        reviewsAtLeast: z.number().int().min(0).max(100_000).optional(),
-        reviewsBelow: z.number().int().min(1).max(100_000).optional().describe('Count, not stars'),
+        // atLeast is inclusive, below exclusive (research R2): {rating: {below: 4.5}}.
+        rating: range(z.number().min(1).max(5)).describe('Stars'),
+        reviews: range(z.number().int().min(0).max(100_000)).describe('Count'),
         has: presence.describe('Keep places having all'),
         lacks: presence.describe('Keep places lacking all'),
         postalCodes: texts(20).describe('Keep these postal codes'),
@@ -91,12 +98,6 @@ export const ExploreParamsSchema = z
     .superRefine((given, ctx) => {
         const p = { ...given, groupBy: groupByOf(given) };
         const issue = (path: string, message: string) => ctx.addIssue({ code: 'custom', path: [path], message });
-        if (p.ratingAtLeast !== undefined && p.ratingBelow !== undefined && p.ratingAtLeast >= p.ratingBelow) {
-            issue('ratingBelow', `ratingAtLeast must be lower than ratingBelow. ${SCALES}`);
-        }
-        if (p.reviewsAtLeast !== undefined && p.reviewsBelow !== undefined && p.reviewsAtLeast >= p.reviewsBelow) {
-            issue('reviewsBelow', `reviewsAtLeast must be lower than reviewsBelow. ${SCALES}`);
-        }
         const has = p.has ?? [];
         const lacks = p.lacks ?? [];
         const both = has.filter((f) => lacks.includes(f));

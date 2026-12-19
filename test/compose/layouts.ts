@@ -20,7 +20,7 @@ table = Table([Col("CAP", g.label), Col("Farmacie", g.count), Col("Voto medio", 
 
 /** A valid layout for an `explore` list run (spec 009). */
 export const EXPLORE_LIST_LAYOUT = `root = Stack([head, table, map])
-head = CardHeader("Many reviews, rating below {{explore.params.ratingBelow}}")
+head = CardHeader("Many reviews, rating below {{explore.params.rating.below}}")
 q = Query("get_report_data", {key: "explore.places"}, [])
 table = Table([Col("Name", q.name), Col("Reviews", q.reviewsCount), Col("Rating", q.rating)])
 map = PlaceMap(q)`;

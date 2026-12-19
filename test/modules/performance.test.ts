@@ -5,6 +5,8 @@ import { createCatalog, createResultStore } from '../../src/modules/index.js';
 import { runDensity } from '../../src/modules/density/index.js';
 import { DensityParamsSchema } from '../../src/modules/density/params.js';
 import { runLeads } from '../../src/modules/leads/index.js';
+import { runHours } from '../../src/modules/hours/index.js';
+import { HoursParamsSchema } from '../../src/modules/hours/params.js';
 import { milano, newYork, params } from './helpers.js';
 
 /** 1,000 places from the real fixtures, with unique ids and names. */
@@ -53,6 +55,26 @@ describe('density size and speed (spec 007, SC-004)', () => {
         const store = createResultStore();
         createCatalog().run({ module: 'density', params: { topK: 25 } }, places, quality, store);
         const pkg = store.composerPackage('density');
+        expect(pkg).not.toHaveProperty('tables');
+        expect(estimateTokens(pkg)).toBeLessThanOrEqual(COMPOSER_TOKEN_CAP);
+    });
+});
+
+describe('hours size and speed (spec 008, SC-004)', () => {
+    const { places, quality } = thousandPlaces();
+    const twoThousand = [...places, ...places.map((p) => ({ ...p, id: `${p.id}-b` }))];
+
+    it('analyzes 2,000 places in under 1 second', () => {
+        const start = performance.now();
+        const result = runHours(twoThousand, HoursParamsSchema.parse({ categories: ['Farmacia'] }));
+        expect(performance.now() - start).toBeLessThan(1000);
+        expect(result.metrics.placesAnalyzed).toBe(2000);
+    });
+
+    it(`keeps the hours composer package under ${COMPOSER_TOKEN_CAP} tokens with topK 25`, () => {
+        const store = createResultStore();
+        createCatalog().run({ module: 'hours', params: { topK: 25 } }, places, quality, store);
+        const pkg = store.composerPackage('hours');
         expect(pkg).not.toHaveProperty('tables');
         expect(estimateTokens(pkg)).toBeLessThanOrEqual(COMPOSER_TOKEN_CAP);
     });

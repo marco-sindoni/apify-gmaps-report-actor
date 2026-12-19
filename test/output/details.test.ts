@@ -53,6 +53,17 @@ describe('places.json (US4, FR-002)', () => {
             expect(zones.has(String((place.results.density as { zone?: unknown } | undefined)?.zone))).toBe(true);
         }
         expect(detail.places.every((p) => 'postalCode' in p && 'neighborhood' in p)).toBe(true);
+        // Opening hours figures of every place from the internal hours table (spec 008).
+        for (const place of detail.places) {
+            expect(Object.keys(place.results.hours ?? {})).toEqual([
+                'weeklyHours',
+                'hoursComplete',
+                'sunday',
+                'late',
+                'allDay',
+                'bandsCovered',
+            ]);
+        }
         const first = detail.places[0];
         expect(first).toEqual(
             expect.objectContaining({

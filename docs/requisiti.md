@@ -45,11 +45,13 @@ Priorità: **MVP** = necessario al primo lancio · **Dopo** = successivo al lanc
 | A1.5 | Numeri nei testi tramite segnaposto risolti dal renderer | Deciso | MVP |
 | A1.6 | Chiamate per riga con modello economico, a blocchi, solo etichette | Deciso | Dopo |
 | A1.7 | Registrazione di token e costo per ogni chiamata LLM. Fatto (spec 004): passo, tentativo, modello, token, costo (stimato se OpenRouter non lo dà), durata ed esito, nel log e nella composizione | Deciso | MVP |
-| A2 | Moduli iniziali: `density` (zone poco servite), `leads` (priorità contatti), `hours` (fasce scoperte). Catalogo dei moduli e `leads` fatti (spec 003); `density` fatto (spec 007, zone a griglia); `hours` con la spec 008 | Deciso | MVP |
+| A2 | Moduli iniziali: `density` (zone poco servite), `leads` (priorità contatti), `hours` (fasce scoperte). Catalogo dei moduli e `leads` fatti (spec 003); `density` fatto (spec 007, zone a griglia); `hours` fatto (spec 008, fasce orarie scoperte) | Deciso | MVP |
 | A3 | Modulo `quality` (distribuzione voti da `reviewsDistribution`) | Proposto | Dopo |
 | A4 | Modulo generico "raggruppa / filtra / ordina" per le domande fuori catalogo | Proposto | MVP |
 | A5 | Niente modulo su orari di affluenza o fascia di prezzo (campi vuoti nei dati reali) | Deciso | — |
 | A6 | Analisi concorrenza su recensioni non prioritaria: già coperta dall'add-on di compass | Deciso | — |
+| A9 | Fasce scoperte anche per gli orari di servizio (consegna, asporto, pranzo e cena): esclusi dalla 008 (decisione di Marco, 2026-12-19) | Proposto | Dopo |
+| A10 | Incrocio zone × orari ("dove manca una farmacia aperta la sera"): richiede `density` e `hours` insieme | Proposto | Dopo |
 | A7 | LLM sceglie i moduli in base alla domanda e ai campi disponibili, poi layout e testi. Fatto (spec 004) | Deciso | MVP |
 | A8 | Validazione dello schema UI generato (campi esistenti, tipi compatibili) con layout di riserva. Fatto (spec 004) | Deciso | MVP |
 

@@ -54,6 +54,12 @@ describe('real runs script helpers (T039)', () => {
         expect(EXPECTED_CHECKS[12]?.(summary([density({ categories: ['Farmacia'] })]), 'llm')).toBe(true);
         expect(EXPECTED_CHECKS[12]?.(summary([leads({ categories: ['Farmacia'] })]), 'llm')).toBe(false);
         expect(EXPECTED_CHECKS[13]?.(summary([density({ categories: ['Steak house'] })]), 'llm')).toBe(true);
+        const hours = (params: Record<string, unknown>) => ({ runId: 'hours', module: 'hours', params });
+        expect(EXPECTED_CHECKS[11]?.(summary([leads({}), density({}), hours({})]), 'default')).toBe(true);
+        expect(EXPECTED_CHECKS[14]?.(summary([hours({ categories: ['Farmacia'] })]), 'llm')).toBe(true);
+        expect(EXPECTED_CHECKS[14]?.(summary([density({ categories: ['Farmacia'] })]), 'llm')).toBe(false);
+        expect(EXPECTED_CHECKS[15]?.(summary([hours({ fromHour: 20 })]), 'llm')).toBe(true);
+        expect(EXPECTED_CHECKS[15]?.(summary([hours({})]), 'llm')).toBe(false);
     });
 
     it('writes the results table with the SC-005 verdict', () => {

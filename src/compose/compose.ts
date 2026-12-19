@@ -39,6 +39,12 @@ const toLayout = (v: { program: string; dataKeys: string[]; placeholders: string
     placeholders: v.placeholders,
 });
 
+/** "code@Component.prop" when the message starts with a library component and prop, else undefined. */
+export function errorPlace(e: LayoutError): string | undefined {
+    const match = /^([A-Z][A-Za-z]*\.[a-z][A-Za-z]*)\b/.exec(e.message);
+    return match ? `${e.code}@${match[1]}` : undefined;
+}
+
 const formatError = (e: LayoutError) => `[${e.code}${e.statementId ? ` in ${e.statementId}` : ''}] ${e.message}`;
 
 /** Layout step: one call, validation, one correction, then the fallback built by code (FR-012–FR-018). */
@@ -51,11 +57,16 @@ async function composeLayout(
     budget: CallBudget,
     logger: CallLogger,
 ): Promise<LayoutOutcome> {
-    // Error codes only (closed list): never the generated program (spec 006, first real runs).
+    // Error codes and the component.prop they point at (closed vocabulary of the library): never the
+    // generated program or its text (spec 006, first real runs; places added after the 008 real runs).
     const logRejected = (attempt: 1 | 2, errors: readonly LayoutError[]) =>
-        logger.info('Layout rejected', { attempt, errors: [...new Set(errors.map((e) => e.code))] });
+        logger.info('Layout rejected', {
+            attempt,
+            errors: [...new Set(errors.map((e) => e.code))],
+            places: [...new Set(errors.map(errorPlace).filter((p): p is string => p !== undefined))],
+        });
     const fallback = (notes: UserNote[]): LayoutOutcome => {
-        const program = buildFallbackLayout(runs, store, catalog);
+        const program = buildFallbackLayout(runs, store, catalog, language);
         const checked = validateLayout(program, store, catalog);
         // The fallback is valid by construction (tested); a failure here is a bug.
         if (!checked.ok) throw new Error(`Fallback layout is invalid: ${checked.errors.map(formatError).join(' ')}`);

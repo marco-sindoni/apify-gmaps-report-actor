@@ -121,5 +121,11 @@ export const DensityResultSchema = z.strictObject({
     metrics: z.strictObject(
         Object.fromEntries(DENSITY_METRICS.map((m) => [m, z.number()])) as Record<DensityMetric, z.ZodNumber>,
     ),
-    notes: z.array(z.strictObject({ code: z.enum(DENSITY_NOTE_CODES), message: z.string() })),
+    notes: z.array(
+        z.strictObject({
+            code: z.enum(DENSITY_NOTE_CODES),
+            message: z.string(),
+            values: z.record(z.string(), z.union([z.number(), z.string()])).optional(),
+        }),
+    ),
 });

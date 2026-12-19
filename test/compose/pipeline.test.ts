@@ -126,3 +126,27 @@ mapCard = Card([CardHeader("Underserved zones"), ZoneMap(z, "score", "Score by z
         expect(outcome.report.html).toContain('ZoneMap(z, \\"score\\", \\"Score by zone\\", \\"score\\")');
     });
 });
+
+describe('pipeline with an opening-hours question (spec 008, SC-005)', () => {
+    it('composes the hours report with a WeekGrid layout and a time band placeholder, without fallback', async () => {
+        const gateway = createFakeGateway({ datasets: { ny: newYorkRows() } });
+        const layout = `root = Stack([head, top, weekCard, bandCard])
+head = CardHeader("When restaurants close")
+top = TextContent("Most uncovered: {{hours.metrics.topBand}}")
+w = Query("get_report_data", {key: "hours.week"}, [])
+b = Query("get_report_data", {key: "hours.bands"}, [])
+weekCard = Card([CardHeader("The week"), WeekGrid(w, "offerShare", "Restaurants open")])
+bandCard = Card([CardHeader("Uncovered bands"), Table([Col("Band", b.band), Col("Score", b.score)])])`;
+        const llm = new FakeLlm([selection([{ module: 'hours', params: { fromHour: 20 } }]), layout]);
+        const { logger } = recordingLogger();
+        const outcome = await runPipeline(
+            { datasetId: 'ny', question: 'When are restaurants closed late at night?' },
+            { gateway, llm, logger },
+        );
+        if (outcome.status !== 'rendered') throw new Error(`not rendered: ${JSON.stringify(outcome)}`);
+        expect(outcome.composition.origin).toEqual({ selection: 'llm', layout: 'llm' });
+        expect(outcome.composition.runs.map((r) => r.module)).toEqual(['hours']);
+        expect(outcome.report.html).toContain('WeekGrid(w, \\"offerShare\\", \\"Restaurants open\\", \\"percent\\")');
+        expect(outcome.report.html).toContain('Most uncovered: Sun 10 PM–12 AM');
+    });
+});

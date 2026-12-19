@@ -113,3 +113,27 @@ describe('ZoneMap in the prepared program (spec 007)', () => {
         expect(prepareProgram(text, zoneStore, catalog, en).program).toBe(text);
     });
 });
+
+describe('WeekGrid and time formats in the prepared program (spec 008)', () => {
+    const weekStore = createResultStore();
+    catalog.run({ module: 'hours', params: { categories: ['Farmacia'] } }, mi.places, mi.quality, weekStore);
+    const program = [
+        'root = Stack([a, b, t])',
+        'w = Query("get_report_data", {key: "hours.week"}, [])',
+        'a = WeekGrid(w, "offerShare", "Aperte")',
+        'b = WeekGrid(w, "score")',
+        't = TextContent("Fascia: {{hours.metrics.topBand}}")',
+    ].join('\n');
+
+    it('adds the value column format as the fourth prop, with an empty caption when absent', () => {
+        const p = prepareProgram(program, weekStore, catalog, it_);
+        expect(p.program).toContain('a = WeekGrid(w, "offerShare", "Aperte", "percent")');
+        expect(p.program).toContain('b = WeekGrid(w, "score", "", "score")');
+        expect(p.maps).toEqual([]);
+    });
+
+    it('resolves a time band placeholder in the report language', () => {
+        expect(prepareProgram(program, weekStore, catalog, it_).program).toContain('Fascia: lun–sab 20–24');
+        expect(prepareProgram(program, weekStore, catalog, en).program).toContain('Fascia: Mon–Sat 8 PM–12 AM');
+    });
+});

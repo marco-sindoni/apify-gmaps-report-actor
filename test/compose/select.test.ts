@@ -79,8 +79,8 @@ describe('selection check (FR-008, research R4)', () => {
     });
 
     it('rejects an unknown module with the catalog message', () => {
-        const [error] = errorsOf(selection([{ module: 'hours' }]));
-        expect(error).toMatchObject({ code: 'unknown-module', module: 'hours' });
+        const [error] = errorsOf(selection([{ module: 'quality' }]));
+        expect(error).toMatchObject({ code: 'unknown-module', module: 'quality' });
         expect(error?.message).toContain('Modules in the catalog: leads, density');
     });
 
@@ -111,7 +111,7 @@ describe('selection check (FR-008, research R4)', () => {
         const errors = errorsOf(
             selection([
                 { module: 'leads', params: { categories: ['Palestra'] } },
-                { module: 'hours' },
+                { module: 'quality' },
                 { module: 'leads', as: 'leads2', params: { topK: 0 } },
             ]),
         );

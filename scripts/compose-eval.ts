@@ -18,7 +18,10 @@ process.env.OPENUI_TELEMETRY_DISABLED = '1';
 
 type Fixture = 'milano' | 'newYork';
 
-/** The questions of the spec 004 quickstart and the three zone questions of spec 007, with the expected choice. */
+/**
+ * The questions of the spec 004 quickstart, the three zone questions of spec 007 and the two opening-hours
+ * questions of spec 008, with the expected choice.
+ */
 export const QUESTIONS: { fixture: Fixture; question: string; expected: string }[] = [
     { fixture: 'milano', question: 'farmacie senza sito web', expected: 'leads, Farmacia, noWebsite' },
     { fixture: 'milano', question: 'quali ristoranti contattare per primi?', expected: 'leads, restaurant categories' },
@@ -57,6 +60,12 @@ export const QUESTIONS: { fixture: Fixture; question: string; expected: string }
         fixture: 'newYork',
         question: 'In which areas are steak houses concentrated?',
         expected: 'density, Steak house',
+    },
+    { fixture: 'milano', question: 'in che orari mancano farmacie aperte?', expected: 'hours, Farmacia' },
+    {
+        fixture: 'newYork',
+        question: 'When are restaurants closed late at night?',
+        expected: 'hours, fromHour from 18',
     },
 ];
 

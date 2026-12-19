@@ -58,7 +58,7 @@ export const CovererSchema = z.strictObject({
     weeklyHours: z.number().min(0).nullable(),
     sunday: z.boolean(),
     late: z.boolean(),
-    open24h: z.boolean(),
+    allDay: z.boolean(),
     rating: z.number().nullable(),
     reviewsCount: z.number().nullable(),
     lat: z.number(),
@@ -74,7 +74,7 @@ export const PlaceHoursSchema = z.strictObject({
     hoursComplete: z.boolean(),
     sunday: z.boolean().nullable(),
     late: z.boolean().nullable(),
-    open24h: z.boolean().nullable(),
+    allDay: z.boolean().nullable(),
     bandsCovered: z.number().int().min(0),
 });
 export type PlaceHours = z.infer<typeof PlaceHoursSchema>;

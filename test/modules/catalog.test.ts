@@ -23,7 +23,7 @@ describe('catalog description (FR-002, FR-004, FR-005)', () => {
     const json = JSON.stringify(description);
 
     it('lists leads as available with params, tables, aggregates and metrics', () => {
-        expect(description.modules.map((m) => m.id)).toEqual(['leads', 'density']);
+        expect(description.modules.map((m) => m.id)).toEqual(['leads', 'density', 'hours']);
         const leads = description.modules[0];
         expect(leads?.available).toBe(true);
         expect(leads?.reason).toBeUndefined();
@@ -61,7 +61,7 @@ describe('catalog description (FR-002, FR-004, FR-005)', () => {
 
 describe('requests (FR-003, FR-006, SC-006)', () => {
     it('refuses an unknown module, naming the modules in the catalog', () => {
-        const refusal = catalog.check({ module: 'hours' }, mi.quality, createResultStore());
+        const refusal = catalog.check({ module: 'quality' }, mi.quality, createResultStore());
         expect(refusal).toEqual(expect.objectContaining({ code: 'unknown-module' }));
         expect(refusal?.message).toMatch(/leads/);
     });
@@ -209,7 +209,9 @@ describe('zone and internal tables (spec 007)', () => {
             { name: 'day', description: 'Day', format: 'weekday' as const },
             { name: 'hour', description: 'Hour', format: 'hour' as const },
         ];
-        expect(() => createCatalog([withTable({ columns: [...base.columns, ...week], weekValue: 'score' })])).not.toThrow();
+        expect(() =>
+            createCatalog([withTable({ columns: [...base.columns, ...week], weekValue: 'score' })]),
+        ).not.toThrow();
         expect(() => createCatalog([withTable({ columns: [...base.columns, ...week], weekValue: 'name' })])).toThrow(
             /weekValue must be a numeric/,
         );
@@ -266,5 +268,28 @@ describe('density in the catalog (spec 007, contracts/density.md)', () => {
         expect(props.cellSizeMeters).toEqual(
             expect.objectContaining({ type: 'integer', minimum: 200, maximum: 10_000 }),
         );
+    });
+});
+
+describe('hours in the catalog (spec 008, contracts/hours.md)', () => {
+    it('is available with readable hours and described without rows or scraped text', () => {
+        const hours = catalog.describe(mi.quality).modules.find((m) => m.id === 'hours');
+        expect(hours?.available).toBe(true);
+        expect(Object.keys(hours?.params ?? {})).toEqual(['categories', 'days', 'fromHour', 'toHour', 'topK']);
+        expect(hours?.tables.map((t) => t.key)).toEqual(['hours.bands', 'hours.week', 'hours.coverers']);
+        expect(hours?.aggregates).toEqual(['hours.byDay']);
+        expect(Object.keys(hours?.metrics ?? {})).toContain('topBand');
+    });
+
+    it('is unavailable with the reason of spec 001 when hours are not readable', () => {
+        const reason = 'Readable opening hours are available for 20% of places (20 of 100); at least 50% is required.';
+        const quality = { ...mi.quality, modules: { ...mi.quality.modules, hours: { available: false, reason } } };
+        const hours = catalog.describe(quality).modules.find((m) => m.id === 'hours');
+        expect(hours?.available).toBe(false);
+        expect(hours?.reason).toBe(reason);
+    });
+
+    it('keeps the whole description of three modules under the cap', () => {
+        expect(estimateTokens(catalog.describe(mi.quality))).toBeLessThanOrEqual(CATALOG_TOKEN_CAP);
     });
 });

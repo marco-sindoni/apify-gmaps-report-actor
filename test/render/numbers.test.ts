@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { stripPlaceholders } from '../../src/compose/layout/placeholders.js';
 import { milano, newYork } from '../modules/helpers.js';
+import { NUMBER_FORMATS } from '../../src/modules/types.js';
 import { composeWith, metaFor, render, RICH_LAYOUT_IT, SIMPLE_LAYOUT_EN } from './helpers.js';
 
 const DIGIT = /\p{Nd}/u;
@@ -25,8 +26,7 @@ describe('every number in generated text comes from a placeholder (SC-003)', () 
             const original = composition.layout!.program;
             const rendered = programOf((await render(composition, metaFor(c.data))).html);
             // Empty literals carry no text (the ZoneMap caption slot added by the renderer, spec 007).
-            const keep = (l: string) =>
-                l !== '' && !['number', 'count', 'rating', 'score', 'percent', 'decimal', 'coordinate'].includes(l);
+            const keep = (l: string) => l !== '' && !['number', ...NUMBER_FORMATS].includes(l);
             const before = literals(original).filter(keep);
             const after = literals(rendered).filter(keep);
             expect(after).toHaveLength(before.length);

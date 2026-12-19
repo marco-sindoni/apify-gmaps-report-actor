@@ -34,7 +34,7 @@ describe('summary for agents (US2, FR-007–FR-009)', () => {
         expect(summary.placesAnalyzed).toBe(
             p.rowsRead - p.invalid - p.permanentlyClosed - p.temporarilyClosed - p.duplicates - p.overLimit,
         );
-        expect(summary.modules.map((m) => m.module)).toEqual(['leads', 'density']);
+        expect(summary.modules.map((m) => m.module)).toEqual(['leads', 'density', 'hours']);
         expect(summary.limitReduced).toBeNull();
         expect(summary.keyFindings.filter((k) => k.runId === 'leads').map((k) => k.metric)).toEqual([
             'leadCount',

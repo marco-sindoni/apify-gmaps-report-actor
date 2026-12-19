@@ -225,3 +225,18 @@ describe('layout outcomes of spec 012 in the summary (FR-010)', () => {
         expect(RunSummarySchema.safeParse({ ...summary, layout: 'repaired' }).success).toBe(false);
     });
 });
+
+describe('a repaired layout in the summary (spec 012, FR-010)', () => {
+    it('says llm-repaired and lists the repairs, without any generated text', async () => {
+        const layout = `root = Stack([head, table])
+head = CardHeader("${MARKER}")
+table = Table([Col("Nome", leads.all.name)])`;
+        const { summary } = await summaryOf(
+            { datasetId: 'milano', question: 'farmacie senza sito web' },
+            { llm: [selection([{ module: 'leads', params: { categories: ['Farmacia'] } }], 'it'), layout] },
+        );
+        expect(summary.layout).toBe('llm-repaired');
+        expect(summary.layoutRepairs).toEqual({ kinds: ['data-key-reference'], droppedStatements: 0 });
+        expect(JSON.stringify(summary)).not.toContain(MARKER);
+    });
+});

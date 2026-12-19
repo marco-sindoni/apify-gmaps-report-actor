@@ -7,8 +7,10 @@ kpi = TextContent("{{leads.metrics.leadCount}} farmacie da contattare")
 q = Query("get_report_data", {key: "leads.all"}, [])
 table = Table([Col("Nome", q.name), Col("Punteggio", q.score)])`;
 
-export const BAD_LAYOUT = `root = Stack([head])
-head = CardHeader("Le 5 migliori farmacie")`;
+/** Rejected for digits in a series name, which no repair of spec 012 can fix. */
+export const BAD_LAYOUT = `root = Stack([chart])
+g = Query("get_report_data", {key: "leads.byGap"}, [])
+chart = HorizontalBarChart(g.label, [Series("Le 987654 migliori farmacie", g.count)])`;
 
 /** A valid layout for a grouped `explore` run (spec 009). */
 export const EXPLORE_GROUPS_LAYOUT = `root = Stack([head, kpi, chart, table])

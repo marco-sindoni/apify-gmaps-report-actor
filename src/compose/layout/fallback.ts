@@ -2,6 +2,7 @@ import type { Catalog } from '../../modules/catalog.js';
 import type { ResultStore } from '../../modules/store.js';
 import { ZONE_BOUNDS_COLUMNS } from '../../modules/types.js';
 import { DATA_TOOL } from '../config.js';
+import type { ModuleId } from '../../data/types.js';
 import type { ExecutedRun } from '../types.js';
 import { FALLBACK_TEXTS, type FallbackTexts } from './fallback-texts.js';
 
@@ -10,6 +11,31 @@ const MAX_TABLE_COLUMNS = 8;
 /** Fallback texts for a report language: Italian or English (any other language). */
 export function fallbackTexts(language: string): FallbackTexts {
     return language.toLowerCase().startsWith('it') ? FALLBACK_TEXTS.it : FALLBACK_TEXTS.en;
+}
+
+/**
+ * Standard texts for the repairs of spec 012, only in a language that has them (Italian, English): a repair never
+ * puts English text in a report in another language (Marco's rule, 2026-12-19).
+ */
+function standardTextsFor(language: string): { texts: FallbackTexts; english: boolean } | undefined {
+    const primary = language.toLowerCase().split(/[-_]/)[0];
+    if (primary === 'it') return { texts: FALLBACK_TEXTS.it, english: false };
+    if (primary === 'en') return { texts: FALLBACK_TEXTS.en, english: true };
+    return undefined;
+}
+
+/** Standard title of a module in the report language, or undefined. */
+export function standardModuleTitle(module: ModuleId, language: string, catalog: Catalog): string | undefined {
+    const t = standardTextsFor(language);
+    if (!t) return undefined;
+    return t.texts.modules?.[module]?.title ?? (t.english ? catalog.declaration(module).title : undefined);
+}
+
+/** Standard label of a table column or aggregate field in the report language, or undefined. */
+export function standardColumnLabel(module: ModuleId, column: string, language: string): string | undefined {
+    const t = standardTextsFor(language);
+    if (!t) return undefined;
+    return t.texts.modules?.[module]?.columns[column] ?? (t.english ? humanize(column) : undefined);
 }
 
 /** "reviewsCount" → "Reviews count", "byGap" → "By gap". */

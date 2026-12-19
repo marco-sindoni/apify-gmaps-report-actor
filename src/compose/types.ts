@@ -53,6 +53,7 @@ export const REPAIR_KINDS = [
     'standard-title',
     'query-defaults',
     'data-key-reference',
+    'inline-query',
 ] as const;
 export type RepairKind = (typeof REPAIR_KINDS)[number];
 

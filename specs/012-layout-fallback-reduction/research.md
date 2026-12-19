@@ -25,7 +25,9 @@ Le opzioni di `library.prompt()` (`preamble`, `additionalRules`, `toolExamples`,
 
 **Prove del parser** (locali, gratis): `@Each(q, "item", item.name)`, `@Filter(...)`, `@Sort(...)` producono un'espressione vietata **senza** riferimento non definito. La firma "vietata + non definita" esce quando il modello usa come identificatore un nome mai definito, per esempio una chiave dei dati scritta direttamente (`density.zones.label` invece di `q = Query(..., {key: "density.zones"}, [])` e poi `q.label`): il parser segnala `density` come non definito e il validatore rifiuta l'accesso a un campo che non viene da una Query. Anche le virgolette non chiuse dentro un testo danno un nome non definito.
 
-**Decisione**: ipotesi principale "chiave dei dati usata come identificatore", da confermare con la prova diagnostica (R3) prima di scrivere la sua riparazione. La riparazione prevista (R6, `data-key-reference`) aggiunge la Query mancante e riscrive il riferimento, solo se il percorso corrisponde esattamente a una chiave offerta più un campo esistente.
+**Decisione**: ipotesi principale "chiave dei dati usata come identificatore", da confermare con la prova diagnostica (R3) prima di scrivere la sua riparazione.
+
+**Esito della prova diagnostica (T015, `docs/run-reali-012.md`)**: confermata. Delle 8 risposte rifiutate, 6 usano la chiave come nome (`leads.all.name`, `leads.byGap.label`, `density.ranking.label`, `PlaceMap(leads.all)`; in una la Query si chiama `leads` e legge `leads.all`, poi il modello scrive `leads.all.name`), una scrive la Query dentro la colonna (`Col("Rank", Query(...).rank)`), una mette una frase prima del programma (gli errori "programma incompleto, senza radice" dei giri precedenti). Nessuna funzione `@...`, nessun operatore in questo giro: il prompt di prima della pulizia li suggeriva, ma qui non sono comparsi. La riparazione prevista (R6, `data-key-reference`) aggiunge la Query mancante e riscrive il riferimento, solo se il percorso corrisponde esattamente a una chiave offerta più un campo esistente.
 
 ## R3. Diagnosi: tipo dell'espressione nel log e opzione dell'operatore
 
@@ -70,7 +72,11 @@ Nuovo `src/compose/layout/repair.ts`: `repairLayout(program, errors, context)` r
 | `standard-title` | cifre non riparabili in `CardHeader.title`, `TabItem.trigger` o `Col.label` | titolo standard del modulo (se tutte le Query della scheda appartengono alla stessa run), etichetta standard della colonna (se `Col.data` è `q.campo`); solo se `fallbackTexts` ha la lingua del report (oggi italiano e inglese), altrimenti nessuna riparazione |
 | `query-defaults` | valori predefiniti di Query diversi da vuoto | li sostituisce con `[]` (tabelle e aggregati) o `{}` (oggetti) |
 | `data-key-reference` | R2, se confermato dalla diagnosi | aggiunge `q<N> = Query("get_report_data", {key: "<chiave>"}, [])` e riscrive `chiave.campo` in `q<N>.campo`, solo per chiavi offerte e campi esistenti |
-| altre | costrutti trovati con la prova diagnostica | aggiunte nel piano dopo la Fase A, ciascuna con una forma ammessa dello stesso significato; il resto va solo nel prompt |
+| `inline-query` | Query scritta dentro un'espressione (trovata con la prova diagnostica) | la sposta in una istruzione propria, riusando quella che legge la stessa chiave, e scrive il nome al suo posto |
+
+Elenco definitivo dopo la Fase A: le sette riparazioni sopra. `data-key-reference` copre anche il caso "Query con il nome del modulo + chiave ripetuta" (19-1). Le funzioni `@...` e gli operatori restano solo nel prompt e nei suggerimenti della correzione: non hanno una forma ammessa con lo stesso significato.
+
+Nota di implementazione: le riparazioni lavorano su una vista del programma che separa i testi tra virgolette dal codice (`program-text.ts`); i confronti avvengono solo sul codice, mai dentro i testi. `tokenize` di lang-core non dà le posizioni dei testi, quindi non basta per riscrivere.
 
 Regole comuni: nessun numero o testo inventato; nessun testo preso dai dati; un nome di attività con cifre copiato in un testo non diventa mai un segnaposto (non è un numero della run) e cade in `text-dropped` o `standard-title`.
 

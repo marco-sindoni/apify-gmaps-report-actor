@@ -11,8 +11,8 @@ Elenco chiuso, in inglese (log e riepilogo sono letti da programmi):
 | `text-dropped` | testo con cifre non riparabili tolto (elemento o argomento facoltativo) |
 | `standard-title` | titolo o etichetta sostituiti con il testo standard tradotto |
 | `query-defaults` | valori predefiniti di una Query svuotati |
-| `data-key-reference` | chiave dei dati usata come nome riscritta con una Query (se confermata dalla Fase A) |
-| altri | aggiunti dopo la Fase A, uno per costrutto riparato |
+| `data-key-reference` | chiave dei dati usata come nome riscritta con una Query (confermata dalla Fase A) |
+| `inline-query` | Query scritta dentro un'espressione spostata in una istruzione propria (trovata nella Fase A) |
 
 ## ExpressionKind
 

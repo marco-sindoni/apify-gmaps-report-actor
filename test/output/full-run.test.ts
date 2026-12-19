@@ -80,7 +80,7 @@ describe('layout rejections are logged with codes only (first real runs)', () =>
         const outcome = await runActor({ datasetId: 'milano', question: 'farmacie senza sito web' }, deps);
         expect(outcome.status).toBe('delivered');
         expect(lines.filter((l) => l === 'info Layout rejected')).toHaveLength(2);
-        expect(lines.join('\n')).not.toContain('Le 5 migliori farmacie');
+        expect(lines.join('\n')).not.toContain('Le 987654 migliori farmacie');
     });
 });
 

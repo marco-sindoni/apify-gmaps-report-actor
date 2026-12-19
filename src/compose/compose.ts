@@ -5,15 +5,24 @@ import type { ResultStore } from '../modules/store.js';
 import type { CollectionInfo } from '../modules/types.js';
 import { CallBudget, type CallLogger } from './budget.js';
 import { COMPOSE_CONFIG } from './config.js';
-import { correctionMessages } from './correction.js';
+import { correctionMessages, layoutHints } from './correction.js';
 import { buildFallbackLayout } from './layout/fallback.js';
-import { buildLayoutContext, layoutMessages } from './layout/prompt.js';
+import { buildLayoutContext, describeKeys, layoutMessages } from './layout/prompt.js';
+import { repairLayout } from './layout/repair.js';
 import { validateLayout } from './layout/validate.js';
 import type { LlmClient } from './llm/types.js';
 import { dedupeNotes, note } from './notes.js';
 import { planRuns } from './select/plan.js';
 import type { RejectedLayout } from './diagnostics.js';
-import type { Composition, ExecutedRun, LayoutError, LayoutOrigin, UserNote } from './types.js';
+import type {
+    Composition,
+    ExecutedRun,
+    LayoutError,
+    LayoutOrigin,
+    LayoutRepairs,
+    RepairKind,
+    UserNote,
+} from './types.js';
 
 export interface ComposeInput {
     question?: string;
@@ -34,6 +43,7 @@ interface LayoutOutcome {
     layout: NonNullable<Composition['layout']>;
     origin: LayoutOrigin;
     notes: UserNote[];
+    repairs?: LayoutRepairs;
 }
 
 const toLayout = (v: { program: string; dataKeys: string[]; placeholders: string[] }) => ({
@@ -105,10 +115,54 @@ async function composeLayout(
     }
     logRejected(1, first.content, firstCheck.errors);
 
+    // Repairs by code before asking for a correction (spec 012, contracts/layout-repair.md).
+    const repairContext = {
+        store,
+        catalog,
+        language,
+        placeholders: describeKeys(runs, store, catalog).placeholders.map((p) => p.key),
+    };
+    const kinds = new Set<RepairKind>();
+    const tryRepair = (attempt: 1 | 2, program: string) => {
+        const repaired = repairLayout(program, repairContext);
+        if (!repaired.changed) return { program, check: undefined, empty: false };
+        const validated = validateLayout(repaired.program, store, catalog);
+        // A repair that leaves no data on the page (every element dropped) is not a report: keep the rejection.
+        const empty = validated.ok && validated.dataKeys.length === 0 && validated.placeholders.length === 0;
+        const check: typeof validated = empty
+            ? { ok: false, errors: [{ code: 'missing-root', message: 'The repaired layout shows no data.' }] }
+            : validated;
+        logger.info('Layout repaired', {
+            attempt,
+            repairs: [...new Set(repaired.repairs.map((r) => r.kind))],
+            kept: check.ok,
+        });
+        for (const r of repaired.repairs) kinds.add(r.kind);
+        return { program: repaired.program, check, empty };
+    };
+    const repairsOf = (droppedStatements = 0): LayoutRepairs => ({ kinds: [...kinds], droppedStatements });
+
+    const firstRepair = tryRepair(1, first.content);
+    if (firstRepair.check?.ok) {
+        budget.accept(first.index);
+        return { layout: toLayout(firstRepair.check), origin: 'llm-repaired', notes: [], repairs: repairsOf() };
+    }
+    // The correction sees the repaired program and only the errors left, when the repairs left fewer to fix.
+    const better =
+        firstRepair.check !== undefined &&
+        !firstRepair.check.ok &&
+        !firstRepair.empty &&
+        firstRepair.check.errors.length < firstCheck.errors.length;
+    const toCorrect = better ? firstRepair.program : first.content;
+    const errorsLeft =
+        better && firstRepair.check && !firstRepair.check.ok ? firstRepair.check.errors : firstCheck.errors;
+
     const second = await budget.call({
         ...spec,
         attempt: 2,
-        candidates: [correctionMessages(first.messages, first.content, firstCheck.errors.map(formatError))],
+        candidates: [
+            correctionMessages(first.messages, toCorrect, errorsLeft.map(formatError), layoutHints(errorsLeft)),
+        ],
     });
     if (second.kind !== 'ok') return fallback([note('layout-fallback')]);
     const secondCheck = validateLayout(second.content, store, catalog);
@@ -117,6 +171,16 @@ async function composeLayout(
         return { layout: toLayout(secondCheck), origin: 'llm-corrected', notes: [] };
     }
     logRejected(2, second.content, secondCheck.errors);
+    const secondRepair = tryRepair(2, second.content);
+    if (secondRepair.check?.ok) {
+        budget.accept(second.index);
+        return {
+            layout: toLayout(secondRepair.check),
+            origin: 'llm-corrected-repaired',
+            notes: [],
+            repairs: repairsOf(),
+        };
+    }
     return fallback([note('layout-fallback')]);
 }
 
@@ -156,6 +220,7 @@ export async function compose(input: ComposeInput): Promise<Composition> {
         notes: dedupeNotes([...plan.notes, ...(layout?.notes ?? [])]),
         usage: budget.usage(),
         ...(rejected && rejected.length > 0 ? { rejectedLayouts: rejected } : {}),
+        ...(layout?.repairs ? { layoutRepairs: layout.repairs } : {}),
     };
 
     budget.logCalls();

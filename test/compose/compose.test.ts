@@ -134,6 +134,18 @@ describe('compose (US2, contracts/compose.md)', () => {
         expect(composition.layoutRepairs?.kinds).toEqual(['text-dropped']);
     });
 
+    it('a question in another language than Italian or English gets an English report (Marco, 2026-12-19)', async () => {
+        const { composition, llm } = await run(
+            [selection([{ module: 'leads', params: { categories: ['pizza restaurant'] } }], 'es'), GOOD_LAYOUT_EN],
+            'pizzerías sin sitio web',
+            ny,
+        );
+        expect(composition.language).toBe('en');
+        expect(composition.origin.layout).toBe('llm');
+        const layoutContext = llm.requests.find((r) => r.step === 'layout')!.messages[1]!.content;
+        expect(layoutContext).toContain('"language":"en"');
+    });
+
     it('uses the catalog it is given', async () => {
         const { composition } = await run([farmacie, GOOD_LAYOUT], 'farmacie', mi, { catalog: createCatalog() });
         expect(composition.origin.layout).toBe('llm');

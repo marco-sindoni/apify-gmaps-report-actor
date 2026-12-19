@@ -68,6 +68,7 @@ export class CallBudget {
                 errorKind: result.errorKind,
                 ...(result.finishReason ? { finishReason: result.finishReason } : {}),
                 ...(result.reasoningTokens !== undefined ? { reasoningTokens: result.reasoningTokens } : {}),
+                ...(result.primaryError ? { primaryError: result.primaryError } : {}),
             });
             return { kind: 'error', errorKind: result.errorKind };
         }
@@ -85,6 +86,7 @@ export class CallBudget {
             outcome: 'rejected',
             ...(result.finishReason ? { finishReason: result.finishReason } : {}),
             ...(result.reasoningTokens !== undefined ? { reasoningTokens: result.reasoningTokens } : {}),
+            ...(result.primaryError ? { primaryError: result.primaryError } : {}),
         });
         return { kind: 'ok', content: result.content, index, messages };
     }

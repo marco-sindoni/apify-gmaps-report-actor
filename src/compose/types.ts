@@ -58,6 +58,8 @@ export interface LlmCall {
     /** Provider diagnostics, when given (spec 006, first real runs). */
     finishReason?: string;
     reasoningTokens?: number;
+    /** Status and provider message of the primary model when the fallback answered (009 real runs). */
+    primaryError?: string;
 }
 
 export interface LlmUsage {

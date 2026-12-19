@@ -42,67 +42,78 @@ export function createOpenRouterClient(
     const base = direct ? OPENROUTER_BASE : APIFY_OPENROUTER_BASE;
     const token = direct ?? env.APIFY_TOKEN;
 
+    /** One request to one model; the deadline is shared by the primary and the fallback request. */
+    async function send(model: string, request: LlmRequest, signal: AbortSignal): Promise<LlmResult> {
+        const body = {
+            model,
+            messages: request.messages,
+            max_tokens: request.maxOutputTokens,
+            // Reasoning would spend the output budget before the answer (first real runs, spec 006:
+            // 1,450 of 1,500 layout tokens went to reasoning and the program was cut).
+            reasoning: { enabled: false },
+            usage: { include: true },
+            ...(request.jsonSchema
+                ? { response_format: { type: 'json_schema', json_schema: jsonSchemaFormat(request) } }
+                : {}),
+        };
+        let response: Response;
+        try {
+            response = await fetchFn(`${base}/chat/completions`, {
+                method: 'POST',
+                headers: { authorization: `Bearer ${token}`, 'content-type': 'application/json' },
+                body: JSON.stringify(body),
+                signal,
+            });
+        } catch (err) {
+            if (signal.aborted) return fail('timeout', `No answer within ${request.timeoutMs} ms.`);
+            return fail('network', err instanceof Error ? err.message : String(err));
+        }
+        let parsed: ChatResponse | undefined;
+        try {
+            parsed = (await response.json()) as ChatResponse;
+        } catch {
+            parsed = undefined;
+        }
+        if (!response.ok) {
+            const detail = parsed?.error?.message ? `: ${parsed.error.message.slice(0, 200)}` : '';
+            return fail(response.status === 402 ? 'credit' : 'http', `HTTP ${response.status}${detail}`);
+        }
+        const content = parsed?.choices?.[0]?.message?.content;
+        const finish = parsed?.choices?.[0]?.finish_reason;
+        const reasoning = parsed?.usage?.completion_tokens_details?.reasoning_tokens;
+        const diagnostics = {
+            ...(typeof finish === 'string' ? { finishReason: finish } : {}),
+            ...(typeof reasoning === 'number' ? { reasoningTokens: reasoning } : {}),
+        };
+        if (typeof content !== 'string' || content.trim() === '') {
+            return { ...fail('empty', 'The answer has no content.'), ...diagnostics };
+        }
+        const usage = parsed?.usage ?? {};
+        return {
+            ...diagnostics,
+            ok: true,
+            content,
+            model: parsed?.model ?? model,
+            inputTokens: usage.prompt_tokens ?? 0,
+            outputTokens: usage.completion_tokens ?? 0,
+            ...(typeof usage.cost === 'number' ? { cost: usage.cost } : {}),
+        };
+    }
+
     return {
         async complete(request: LlmRequest): Promise<LlmResult> {
             if (!token)
                 return fail('http', 'No APIFY_TOKEN or OPENROUTER_API_KEY: the language model cannot be called.');
-            const body = {
-                models: [PRIMARY_MODEL, FALLBACK_MODEL],
-                messages: request.messages,
-                max_tokens: request.maxOutputTokens,
-                // Reasoning would spend the output budget before the answer (first real runs, spec 006:
-                // 1,450 of 1,500 layout tokens went to reasoning and the program was cut).
-                reasoning: { enabled: false },
-                usage: { include: true },
-                ...(request.jsonSchema
-                    ? { response_format: { type: 'json_schema', json_schema: jsonSchemaFormat(request) } }
-                    : {}),
-            };
             const controller = new AbortController();
             const timer = setTimeout(() => controller.abort(), request.timeoutMs);
             try {
-                let response: Response;
-                try {
-                    response = await fetchFn(`${base}/chat/completions`, {
-                        method: 'POST',
-                        headers: { authorization: `Bearer ${token}`, 'content-type': 'application/json' },
-                        body: JSON.stringify(body),
-                        signal: controller.signal,
-                    });
-                } catch (err) {
-                    if (controller.signal.aborted) return fail('timeout', `No answer within ${request.timeoutMs} ms.`);
-                    return fail('network', err instanceof Error ? err.message : String(err));
-                }
-                let parsed: ChatResponse | undefined;
-                try {
-                    parsed = (await response.json()) as ChatResponse;
-                } catch {
-                    parsed = undefined;
-                }
-                if (!response.ok) {
-                    const detail = parsed?.error?.message ? `: ${parsed.error.message.slice(0, 200)}` : '';
-                    return fail(response.status === 402 ? 'credit' : 'http', `HTTP ${response.status}${detail}`);
-                }
-                const content = parsed?.choices?.[0]?.message?.content;
-                const finish = parsed?.choices?.[0]?.finish_reason;
-                const reasoning = parsed?.usage?.completion_tokens_details?.reasoning_tokens;
-                const diagnostics = {
-                    ...(typeof finish === 'string' ? { finishReason: finish } : {}),
-                    ...(typeof reasoning === 'number' ? { reasoningTokens: reasoning } : {}),
-                };
-                if (typeof content !== 'string' || content.trim() === '') {
-                    return { ...fail('empty', 'The answer has no content.'), ...diagnostics };
-                }
-                const usage = parsed?.usage ?? {};
-                return {
-                    ...diagnostics,
-                    ok: true,
-                    content,
-                    model: parsed?.model ?? PRIMARY_MODEL,
-                    inputTokens: usage.prompt_tokens ?? 0,
-                    outputTokens: usage.completion_tokens ?? 0,
-                    ...(typeof usage.cost === 'number' ? { cost: usage.cost } : {}),
-                };
+                // Primary first, alone: with `models: [primary, fallback]` OpenRouter moved every choice of
+                // modules to the fallback without saying why (009 real runs). Its refusal is now kept.
+                const primary = await send(PRIMARY_MODEL, request, controller.signal);
+                if (primary.ok || primary.errorKind === 'timeout' || primary.errorKind === 'credit') return primary;
+                const primaryError = `${primary.errorKind}: ${primary.message}`.slice(0, 300);
+                const fallback = await send(FALLBACK_MODEL, request, controller.signal);
+                return { ...fallback, primaryError };
             } catch (err) {
                 if (controller.signal.aborted) return fail('timeout', `No answer within ${request.timeoutMs} ms.`);
                 return fail('network', err instanceof Error ? err.message : String(err));

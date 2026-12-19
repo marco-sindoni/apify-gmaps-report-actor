@@ -48,7 +48,7 @@ describe('OpenRouter client (research R2)', () => {
         expect(new Headers(init?.headers).get('authorization')).toBe('Bearer apify-token');
         const body = JSON.parse(String(init?.body));
         expect(body).toEqual({
-            models: [PRIMARY_MODEL, FALLBACK_MODEL],
+            model: PRIMARY_MODEL,
             messages: request.messages,
             max_tokens: 800,
             reasoning: { enabled: false },
@@ -141,5 +141,27 @@ describe('OpenRouter client (research R2)', () => {
             stubFetch(json({ error: { message: 'bad' } }, 400)),
         ).complete(request);
         expect(result.ok === false && result.message).not.toContain('question');
+    });
+
+    it('asks the fallback model only after the primary refused, and keeps the refusal (009 real runs)', async () => {
+        const fetchFn = vi
+            .fn<typeof fetch>()
+            .mockResolvedValueOnce(json({ error: { message: 'No endpoints support response_format' } }, 404))
+            .mockResolvedValueOnce(json({ ...okBody, model: FALLBACK_MODEL }));
+        const result = await createOpenRouterClient({ APIFY_TOKEN: 'apify-token' }, fetchFn).complete(request);
+        expect(result).toMatchObject({
+            ok: true,
+            model: FALLBACK_MODEL,
+            primaryError: 'http: HTTP 404: No endpoints support response_format',
+        });
+        const models = fetchFn.mock.calls.map(([, init]) => JSON.parse(String(init?.body)).model);
+        expect(models).toEqual([PRIMARY_MODEL, FALLBACK_MODEL]);
+    });
+
+    it('does not retry on timeout or missing credit', async () => {
+        const fetchFn = vi.fn<typeof fetch>().mockResolvedValueOnce(json({ error: { message: 'no credit' } }, 402));
+        const result = await createOpenRouterClient({ APIFY_TOKEN: 'apify-token' }, fetchFn).complete(request);
+        expect(result).toMatchObject({ ok: false, errorKind: 'credit' });
+        expect(fetchFn).toHaveBeenCalledTimes(1);
     });
 });

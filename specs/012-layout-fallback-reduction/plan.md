@@ -2,7 +2,7 @@
 
 **Branch**: `claude/project-thread-f8tqa1` (cartella `specs/012-layout-fallback-reduction`) | **Date**: 2026-12-19 | **Spec**: [spec.md](./spec.md)
 
-**Status**: Draft
+**Status**: Approvato (2026-12-19)
 
 ## Summary
 

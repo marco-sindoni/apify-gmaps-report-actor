@@ -6,6 +6,7 @@ import { BarChart, HorizontalBarChart, PieChart } from './components/charts.js';
 import { Callout, Card, CardHeader, Nothing, Separator, Stack, Tabs, TextContent } from './components/layout.js';
 import { PlaceMap } from './components/PlaceMap.js';
 import { Table } from './components/Table.js';
+import { WeekGrid } from './components/WeekGrid.js';
 import { ZoneMap } from './components/ZoneMap.js';
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
@@ -26,6 +27,7 @@ const components: Record<ReportComponentName, ComponentRenderer<any>> = {
     TabItem: Nothing,
     PlaceMap,
     ZoneMap,
+    WeekGrid,
 };
 
 /** Each visible component in its own boundary, so a failure shows the fixed text (FR-010). */

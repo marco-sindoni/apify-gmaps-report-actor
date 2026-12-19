@@ -96,6 +96,7 @@ describe('select step (US1)', () => {
         expect(result.runs).toEqual([
             { runId: 'leads', module: 'leads', params: expect.any(Object), source: 'default' },
             { runId: 'density', module: 'density', params: expect.any(Object), source: 'default' },
+            { runId: 'hours', module: 'hours', params: expect.any(Object), source: 'default' },
         ]);
         expect(result.notes.map((n) => n.code)).toEqual(['selection-fallback', 'category-not-found']);
         expect(result.notes[1]?.details).toEqual([{ generated: 'Palestra' }]);
@@ -131,5 +132,31 @@ describe('zone questions choose density (spec 007, FR-022)', () => {
         const { result, llm } = await plan('dove aprire una farmacia', [wrong, right]);
         expect(llm.requests[1]!.messages.at(-1)?.content).toContain('Pharmacy');
         expect(result.runs[0]?.params).toEqual(expect.objectContaining({ categories: ['Farmacia'] }));
+    });
+});
+
+describe('opening-hours questions choose hours (spec 008, FR-020)', () => {
+    it.each([
+        ['in che orari mancano farmacie aperte?', mi, { categories: ['Farmacia'] }, 'it'],
+        ['When are restaurants closed late at night?', ny, { fromHour: 20 }, 'en'],
+    ] as const)('"%s" runs hours with the expected settings', async (question, data, params, language) => {
+        const { result } = await plan(
+            question,
+            [selection([{ module: 'hours', params: { ...params } }], language)],
+            data,
+        );
+        expect(result.origin).toBe('llm');
+        expect(result.runs).toEqual([
+            { runId: 'hours', module: 'hours', params: expect.objectContaining(params), source: 'llm' },
+        ]);
+        expect(result.store.has('hours.bands') && result.store.has('hours.week')).toBe(true);
+    });
+
+    it('impossible hours get a correction with the allowed values', async () => {
+        const wrong = selection([{ module: 'hours', params: { fromHour: 22, toHour: 6 } }], 'en');
+        const right = selection([{ module: 'hours', params: { fromHour: 22 } }], 'en');
+        const { result, llm } = await plan('Who is open after ten at night?', [wrong, right], ny);
+        expect(llm.requests[1]!.messages.at(-1)?.content).toContain('fromHour');
+        expect(result.runs[0]?.params).toEqual(expect.objectContaining({ fromHour: 22, toHour: 24 }));
     });
 });

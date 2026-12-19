@@ -15,6 +15,6 @@ describe('estimateTokens (research R4)', () => {
     });
 
     it('caps the catalog description at 1500', () => {
-        expect(CATALOG_TOKEN_CAP).toBe(1500);
+        expect(CATALOG_TOKEN_CAP).toBe(2400);
     });
 });

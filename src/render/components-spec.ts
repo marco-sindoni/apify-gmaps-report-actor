@@ -24,6 +24,7 @@ export const REPORT_COMPONENTS = [
     'TabItem',
     'PlaceMap',
     'ZoneMap',
+    'WeekGrid',
 ] as const;
 export type ReportComponentName = (typeof REPORT_COMPONENTS)[number];
 
@@ -69,8 +70,9 @@ const GROUPS = [
     },
     {
         name: 'Charts',
-        components: ['BarChart', 'HorizontalBarChart', 'Series', 'PieChart'],
+        components: ['BarChart', 'HorizontalBarChart', 'Series', 'PieChart', 'WeekGrid'],
         notes: [
+            '- WeekGrid(data, "column") colors the hours of the week by a numeric column of a table with day and hour: WeekGrid(week, "offerShare", "Open places by hour").',
             '- Charts accept column arrays: HorizontalBarChart(agg.label, [Series("Places", agg.count)]).',
             '- Long category lists are cut to the largest values plus "Other" automatically.',
             '- Use Cards to wrap charts with CardHeader for titled sections.',
@@ -193,7 +195,22 @@ export function buildReportLibrary<C>(impl: Record<ReportComponentName, C>, with
         withColFormat ? z.object({ ...zoneProps, format: z.enum(NUMBER_FORMATS).optional() }) : z.object(zoneProps),
         'Map of square zones colored by a numeric column (value = column name), with legend. Pass a whole table Query with south, west, north, east, label.',
     );
-    const content = [TextContent, CardHeader, Callout, Separator, HorizontalBarChart, PieChart, BarChart, Table];
+    const WeekGrid = def(
+        'WeekGrid',
+        withColFormat ? z.object({ ...zoneProps, format: z.enum(NUMBER_FORMATS).optional() }) : z.object(zoneProps),
+        'Grid of the 7 days by 24 hours colored by a numeric column (value = column name), uncovered hours outlined. Pass a whole table Query with day and hour.',
+    );
+    const content = [
+        TextContent,
+        CardHeader,
+        Callout,
+        Separator,
+        HorizontalBarChart,
+        PieChart,
+        BarChart,
+        Table,
+        WeekGrid,
+    ];
     const TabItem = def(
         'TabItem',
         z.object({
@@ -239,6 +256,7 @@ export function buildReportLibrary<C>(impl: Record<ReportComponentName, C>, with
             TabItem,
             PlaceMap,
             ZoneMap,
+            WeekGrid,
         ],
     });
 }

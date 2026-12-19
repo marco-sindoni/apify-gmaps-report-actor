@@ -22,6 +22,7 @@ export function runLeads(places: readonly Place[], params: LeadsParams, ctx: Mod
         notes.push({
             code: 'gap-not-evaluable',
             message: `Gap "${GAP_LABELS[gap]}" was not evaluated: the field "${gapFieldOf(gap)}" was not collected for any place.`,
+            values: { gap, field: gapFieldOf(gap) },
         });
     }
 
@@ -63,6 +64,7 @@ export function runLeads(places: readonly Place[], params: LeadsParams, ctx: Mod
         notes.push({
             code: 'all-filtered-out',
             message: `No place has at least ${params.minReviews} reviews.`,
+            values: { minReviews: params.minReviews },
         });
     } else if (leads.length === 0) {
         notes.push({ code: 'no-leads', message: 'No place has any of the selected gaps: no leads found.' });

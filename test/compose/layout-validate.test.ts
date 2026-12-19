@@ -270,3 +270,54 @@ describe('ZoneMap validation (spec 007, contracts/density.md)', () => {
         expect(codesOf).toContain('digits-in-text');
     });
 });
+
+describe('WeekGrid validation (spec 008, contracts/hours.md)', () => {
+    const weekStore = createResultStore();
+    catalog.run({ module: 'leads' }, mi.places, mi.quality, weekStore);
+    catalog.run({ module: 'hours', params: { categories: ['Farmacia'] } }, mi.places, mi.quality, weekStore);
+    const program = (key: string, call: string, text = '') =>
+        `root = Stack([a${text ? ', t' : ''}])\nw = Query("get_report_data", {key: "${key}"}, [])\na = ${call}${text ? `\nt = TextContent(${text})` : ''}`;
+    const weekErrors = (p: string) => {
+        const result = validateLayout(p, weekStore);
+        return result.ok ? [] : result.errors;
+    };
+
+    it('accepts the week table with a numeric value column, with or without caption', () => {
+        expect(weekErrors(program('hours.week', 'WeekGrid(w, "offerShare", "Farmacie aperte")'))).toEqual([]);
+        expect(weekErrors(program('hours.week', 'WeekGrid(w, "score")'))).toEqual([]);
+    });
+
+    it('refuses a table without day and hour, listing the week tables', () => {
+        const [e] = weekErrors(program('hours.bands', 'WeekGrid(w, "score")'));
+        expect(e?.code).toBe('invalid-chart');
+        expect(e?.message).toContain('hours.week');
+        expect(e?.message).not.toContain('hours.bands');
+    });
+
+    it('refuses a value that is not a numeric column, listing the numeric ones', () => {
+        for (const value of ['uncovered', 'nope', 'day', 'hour']) {
+            const [e] = weekErrors(program('hours.week', `WeekGrid(w, "${value}")`));
+            expect(e?.code, value).toBe('invalid-chart');
+            expect(e?.message).toContain('offerShare');
+            expect(e?.message).not.toMatch(/use one of:.*\b(day|hour)\b/);
+        }
+    });
+
+    it('accepts a time band placeholder in text, refuses digits written by the composer', () => {
+        expect(
+            weekErrors(
+                program('hours.week', 'WeekGrid(w, "offerShare")', '"Fascia più scoperta: {{hours.metrics.topBand}}"'),
+            ),
+        ).toEqual([]);
+        const codesOf = weekErrors(
+            program('hours.week', 'WeekGrid(w, "offerShare")', '"Domenica dalle 8 alle 10"'),
+        ).map((e) => e.code);
+        expect(codesOf).toContain('digits-in-text');
+    });
+
+    it('refuses the internal per-place table as an unknown key', () => {
+        expect(weekErrors(program('hours.placeHours', 'WeekGrid(w, "score")')).map((e) => e.code)).toContain(
+            'unknown-data-key',
+        );
+    });
+});

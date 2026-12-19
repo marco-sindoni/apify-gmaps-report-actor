@@ -83,7 +83,7 @@ describe('compose (US2, contracts/compose.md)', () => {
         expect(llm.requests).toHaveLength(3);
         expect(composition.origin).toEqual({ selection: 'llm', layout: 'fallback' });
         expect(composition.notes.map((n) => n.code)).toEqual(['layout-fallback']);
-        expect(composition.layout?.program).toContain('Lead priorities');
+        expect(composition.layout?.program).toContain('Contatti prioritari'); // Italian question → Italian fallback (008 review);
     });
 
     it.each([
@@ -126,5 +126,16 @@ describe('compose (US2, contracts/compose.md)', () => {
     it('uses the catalog it is given', async () => {
         const { composition } = await run([farmacie, GOOD_LAYOUT], 'farmacie', mi, { catalog: createCatalog() });
         expect(composition.origin.layout).toBe('llm');
+    });
+});
+
+describe('errorPlace (logged with rejected layouts, 008 real runs)', () => {
+    it('keeps the component and prop of the message, never the text', async () => {
+        const { errorPlace } = await import('../../src/compose/compose.js');
+        expect(
+            errorPlace({ code: 'digits-in-text', message: 'TextContent.text contains digits: write every number…' }),
+        ).toBe('digits-in-text@TextContent.text');
+        expect(errorPlace({ code: 'missing-root', message: 'The program has no root.' })).toBeUndefined();
+        expect(errorPlace({ code: 'parse-error', message: 'Unexpected "Le 5 farmacie"' })).toBeUndefined();
     });
 });

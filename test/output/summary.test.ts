@@ -34,7 +34,7 @@ describe('summary for agents (US2, FR-007–FR-009)', () => {
         expect(summary.placesAnalyzed).toBe(
             p.rowsRead - p.invalid - p.permanentlyClosed - p.temporarilyClosed - p.duplicates - p.overLimit,
         );
-        expect(summary.modules.map((m) => m.module)).toEqual(['leads', 'density']);
+        expect(summary.modules.map((m) => m.module)).toEqual(['leads', 'density', 'hours']);
         expect(summary.limitReduced).toBeNull();
         expect(summary.keyFindings.filter((k) => k.runId === 'leads').map((k) => k.metric)).toEqual([
             'leadCount',
@@ -182,5 +182,29 @@ describe('density in the summary (spec 007)', () => {
             ]);
             expect((row.reasons as unknown[]).every((r) => typeof r === 'string')).toBe(true);
         }
+    });
+});
+
+describe('hours in the summary (spec 008)', () => {
+    it('has the hours headline and its first bands with English labels and reason codes', async () => {
+        const { summary, outcome } = await summaryOf({ datasetId: 'ny' });
+        if (outcome.status !== 'delivered') throw new Error('not delivered');
+        expect(summary.keyFindings.filter((k) => k.runId === 'hours').map((k) => k.metric)).toEqual([
+            'uncoveredBands',
+            'sundayShare',
+            'lateShare',
+            'open24hPlaces',
+        ]);
+        const top = summary.topRows.find((t) => t.runId === 'hours');
+        expect(top?.table).toBe('bands');
+        expect(top?.rows[0]).toEqual({
+            rank: 1,
+            label: 'Sun 22-24',
+            score: 61,
+            reasons: ['dayDrop'],
+            openShare: expect.any(Number),
+            bestDayShare: expect.any(Number),
+            contextShare: null,
+        });
     });
 });

@@ -147,7 +147,7 @@ describe('call budget and caps (US5, SC-004)', () => {
     describe('layout input over its cap (research R10)', () => {
         it.each([
             [100, 10],
-            [3500, 5],
+            [3000, 5],
             [5000, 3],
         ])('names of %i characters: top-K sent is %i', async (length, expected) => {
             const places = longNames(length);

@@ -157,14 +157,15 @@ export function annotateColumns(
 }
 
 const STR = /"(?:[^"\\\n]|\\.)*"/.source;
-const ZONE_MAP_CALL = new RegExp(
-    `ZoneMap\\(\\s*([A-Za-z_][A-Za-z0-9_]*)\\s*,\\s*(${STR})\\s*(?:,\\s*(${STR})\\s*)?\\)`,
+const VALUE_CALL = new RegExp(
+    `(ZoneMap|WeekGrid)\\(\\s*([A-Za-z_][A-Za-z0-9_]*)\\s*,\\s*(${STR})\\s*(?:,\\s*(${STR})\\s*)?\\)`,
     'y',
 );
 
 /**
- * Adds the declared format of the value column to `ZoneMap(q, "column"[, caption])` calls outside string
- * literals (spec 007), as the render-only fourth prop; an absent caption becomes "".
+ * Adds the declared format of the value column to `ZoneMap(q, "column"[, caption])` (spec 007) and
+ * `WeekGrid(q, "column"[, caption])` (spec 008) calls outside string literals, as the render-only fourth prop;
+ * an absent caption becomes "".
  */
 export function annotateZoneMaps(
     program: string,
@@ -182,13 +183,13 @@ export function annotateZoneMaps(
             continue;
         }
         const prev = i > 0 ? program[i - 1]! : ' ';
-        if (ch === 'Z' && !/[A-Za-z0-9_]/.test(prev)) {
-            ZONE_MAP_CALL.lastIndex = i;
-            const m = ZONE_MAP_CALL.exec(program);
+        if ((ch === 'Z' || ch === 'W') && !/[A-Za-z0-9_]/.test(prev)) {
+            VALUE_CALL.lastIndex = i;
+            const m = VALUE_CALL.exec(program);
             if (m) {
-                const [, queryId, value, caption] = m;
+                const [, component, queryId, value, caption] = m;
                 const format = formatOf(queryId!, JSON.parse(value!) as string);
-                out += format ? `ZoneMap(${queryId}, ${value}, ${caption ?? '""'}, "${format}")` : m[0];
+                out += format ? `${component}(${queryId}, ${value}, ${caption ?? '""'}, "${format}")` : m[0];
                 i += m[0].length;
                 continue;
             }

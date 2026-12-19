@@ -26,6 +26,8 @@ export const LAYOUT_ERROR_CODES = [
     // spec 005
     'unknown-field',
     'invalid-map',
+    // spec 008
+    'invalid-chart',
 ] as const;
 export type LayoutErrorCode = (typeof LAYOUT_ERROR_CODES)[number];
 

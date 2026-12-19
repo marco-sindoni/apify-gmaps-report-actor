@@ -4,7 +4,7 @@ import { COMPOSE_CONFIG, DATA_TOOL } from '../config.js';
 import { getParser } from '../openui/parser.js';
 import { isTextArrayProp, isTextProp } from '../openui/text-props.js';
 import type { LayoutError, LayoutValidation } from '../types.js';
-import { ZONE_BOUNDS_COLUMNS } from '../../modules/types.js';
+import { WEEK_GRID_COLUMNS, ZONE_BOUNDS_COLUMNS } from '../../modules/types.js';
 import { availableFields, columnFormat } from './fields.js';
 import { DIGIT, extractPlaceholders, stripPlaceholders } from './placeholders.js';
 
@@ -244,6 +244,40 @@ export function validateLayout(
         }
     };
 
+    // WeekGrid needs a whole table with day and hour and a numeric column of it as value (spec 008).
+    const hasWeek = (fields: readonly string[]) => WEEK_GRID_COLUMNS.every((c) => fields.includes(c));
+    const checkWeekGrid = (element: ElementNode, statementId?: string) => {
+        const rows = element.props.rows;
+        const ref = isAst(rows) && rows.k === 'RuntimeRef' && rows.refType === 'query' ? String(rows.n) : undefined;
+        const key = ref ? queryKeys.get(ref) : undefined;
+        if (ref && !key) return; // unknown key: already reported
+        const fields = key ? availableFields(key, store, catalog) : undefined;
+        if (!key || fields?.kind !== 'table' || !hasWeek(fields.fields)) {
+            const tables = available.filter((k) => {
+                const f = availableFields(k, store, catalog);
+                return f?.kind === 'table' && hasWeek(f.fields);
+            });
+            push(
+                'invalid-chart',
+                `WeekGrid needs a whole table Query with day and hour columns, e.g. WeekGrid(q, "offerShare") with q reading one of: ${listKeys(tables)}.`,
+                statementId,
+            );
+            return;
+        }
+        const value = element.props.value;
+        const numericValues = fields.fields.filter((f) => {
+            const format = columnFormat(key, f, store, catalog);
+            return format !== undefined && !['coordinate', 'weekday', 'hour', 'weekband'].includes(format);
+        });
+        if (typeof value !== 'string' || !numericValues.includes(value)) {
+            push(
+                'invalid-chart',
+                `WeekGrid value${typeof value === 'string' ? ` "${value}"` : ''} is not a numeric column of ${key}: use one of: ${listKeys(numericValues)}.`,
+                statementId,
+            );
+        }
+    };
+
     // Expressions: only literals, components and Query data references (member access on a Query result).
     const checkAst = (node: AstNode, where: string, textMode: boolean, statementId?: string): void => {
         switch (node.k) {
@@ -330,6 +364,7 @@ export function validateLayout(
         const statementId = element.statementId ?? parentStatement;
         if (element.typeName === 'PlaceMap') checkMap(element, statementId);
         if (element.typeName === 'ZoneMap') checkZoneMap(element, statementId);
+        if (element.typeName === 'WeekGrid') checkWeekGrid(element, statementId);
         for (const [prop, value] of Object.entries(element.props))
             visitValue(value, element.typeName, prop, statementId);
     };

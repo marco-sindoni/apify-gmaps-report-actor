@@ -106,3 +106,24 @@ describe('fallback layout with density (spec 007)', () => {
         }
     });
 });
+
+describe('fallback layout with hours (spec 008)', () => {
+    it('draws the week table only as a WeekGrid, keeps bands and coverers, and passes validation', () => {
+        for (const data of [milano(), newYork()]) {
+            const store = createResultStore();
+            const outcome = catalog.run({ module: 'hours' }, data.places, data.quality, store);
+            if (outcome.status !== 'ok') throw new Error(outcome.message);
+            const runs: ExecutedRun[] = [
+                { runId: outcome.runId, module: 'hours', params: store.params(outcome.runId), source: 'default' },
+            ];
+            const program = buildFallbackLayout(runs, store, catalog);
+            expect(program).toContain('WeekGrid(raTableBData, "offerShare")');
+            expect(program).not.toMatch(/Table\(\[Col\("Day"/);
+            expect(program).toContain('Col("Band", raTableAData.band)');
+            expect(program).toContain('PlaceMap(raTableCData)');
+            expect(program).not.toContain('placeHours');
+            const result = validateLayout(program, store);
+            expect(result.ok ? [] : result.errors).toEqual([]);
+        }
+    });
+});

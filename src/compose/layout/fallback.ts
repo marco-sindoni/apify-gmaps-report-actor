@@ -68,6 +68,15 @@ export function buildFallbackLayout(runs: readonly ExecutedRun[], store: ResultS
             const key = `${run.runId}.${table.name}`;
             const q = `${id}Table${String.fromCharCode(65 + k)}Data`;
             const card = `${id}Table${String.fromCharCode(65 + k)}`;
+            // A week table is shown only as a WeekGrid (spec 008): its 168 rows are not useful as a table.
+            if (table.weekValue !== undefined) {
+                lines.push(`${q} = ${query(key, '[]')}`);
+                lines.push(
+                    `${card} = Card([CardHeader(${str(humanize(table.name))}), WeekGrid(${q}, ${str(table.weekValue)})])`,
+                );
+                parts.push(card);
+                return;
+            }
             const columns = table.columns
                 .slice(0, MAX_TABLE_COLUMNS)
                 .map((c) => `Col(${str(humanize(c.name))}, ${q}.${c.name})`)

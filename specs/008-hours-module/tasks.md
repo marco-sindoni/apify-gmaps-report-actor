@@ -8,7 +8,7 @@ description: 'Task list for 008 – Modulo hours (fasce orarie scoperte)'
 
 **Prerequisites**: plan.md, spec.md, research.md, data-model.md, contracts/hours.md, quickstart.md
 
-**Status**: Bozza, in attesa dell'ok di Marco
+**Status**: Approvati (2026-12-19)
 
 **Tests**: richiesti (costituzione, principio IV). In ogni fase si scrivono prima i test, che devono fallire prima dell'implementazione. LLM sempre simulato; nessuna rete, nessun costo. L'unico passo a pagamento (T050, prova con l'LLM vero) è facoltativo e parte solo con l'ok di Marco.
 

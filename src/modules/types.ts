@@ -48,7 +48,21 @@ export interface ModuleContext {
 }
 
 /** How a number is shown in the report (spec 005, research R3). */
-export const NUMBER_FORMATS = ['count', 'rating', 'score', 'percent', 'decimal', 'coordinate'] as const;
+/**
+ * `weekday` (0 = Monday … 6 = Sunday), `hour` (0–30, past 24 = next day) and `weekband` (an encoded time band,
+ * see `encodeWeekband`) are shown as day and hour names in the report language (spec 008, research R6).
+ */
+export const NUMBER_FORMATS = [
+    'count',
+    'rating',
+    'score',
+    'percent',
+    'decimal',
+    'coordinate',
+    'weekday',
+    'hour',
+    'weekband',
+] as const;
 export type NumberFormat = (typeof NUMBER_FORMATS)[number];
 
 export interface ColumnDeclaration {
@@ -70,9 +84,14 @@ export interface TableDeclaration {
     placeColumns?: readonly string[];
     /** Numeric column coloring the ZoneMap of the fallback layout (spec 007); needs the bounds columns. */
     zoneValue?: string;
+    /** Numeric column coloring the WeekGrid of the fallback layout (spec 008); needs `day` and `hour`. */
+    weekValue?: string;
     /** Only for places.json (spec 007): not described to the composer, not readable by layouts. */
     internal?: boolean;
 }
+
+/** Columns a table needs to be drawn on a WeekGrid (spec 008). */
+export const WEEK_GRID_COLUMNS = ['day', 'hour'] as const;
 
 /** Columns a table needs to be drawn as zones on a ZoneMap (spec 007). */
 export const ZONE_BOUNDS_COLUMNS = ['south', 'west', 'north', 'east'] as const;

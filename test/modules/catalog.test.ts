@@ -204,6 +204,18 @@ describe('zone and internal tables (spec 007)', () => {
         expect(() => createCatalog([withTable({ zoneValue: 'score' })])).toThrow(/south, west, north, east/);
     });
 
+    it('accepts a numeric weekValue on a table with day and hour, refuses it otherwise (spec 008)', () => {
+        const week = [
+            { name: 'day', description: 'Day', format: 'weekday' as const },
+            { name: 'hour', description: 'Hour', format: 'hour' as const },
+        ];
+        expect(() => createCatalog([withTable({ columns: [...base.columns, ...week], weekValue: 'score' })])).not.toThrow();
+        expect(() => createCatalog([withTable({ columns: [...base.columns, ...week], weekValue: 'name' })])).toThrow(
+            /weekValue must be a numeric/,
+        );
+        expect(() => createCatalog([withTable({ weekValue: 'score' })])).toThrow(/weekValue needs columns day, hour/);
+    });
+
     it('leaves internal tables out of the composer description and of the layout keys', async () => {
         const { availableFields } = await import('../../src/compose/layout/fields.js');
         const internal = createCatalog([withTable({ internal: true })]);

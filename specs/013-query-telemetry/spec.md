@@ -4,7 +4,7 @@
 
 **Created**: 2026-12-19
 
-**Status**: Draft
+**Status**: Approved (2026-12-19)
 
 **Input**: User description: "Requisito L3, da fare prima della 010: dopo il lancio Marco vuole capire quali domande fanno i clienti, raggrupparle in classi (anche con un LLM), capire cosa funziona e cosa no. Ogni run scrive un record anonimo in un dataset con nome sull'account dello sviluppatore. L'analisi con LLM viene dopo il lancio, fuori da questa spec."
 

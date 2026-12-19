@@ -2,7 +2,7 @@ import type { ModuleId, Place, QualityReport } from '../../data/types.js';
 import type { Catalog } from '../../modules/catalog.js';
 import { createResultStore, type ResultStore } from '../../modules/store.js';
 import type { CollectionInfo } from '../../modules/types.js';
-import type { CallBudget } from '../budget.js';
+import type { CallBudget, CallLogger } from '../budget.js';
 import { buildCategoryList, countCategories } from '../categories.js';
 import { COMPOSE_CONFIG } from '../config.js';
 import { correctionMessages } from '../correction.js';
@@ -20,6 +20,26 @@ export interface PlanInput {
     budget: CallBudget;
     /** How complete the data may be, for the modules (spec 007). */
     collection?: CollectionInfo;
+    logger?: CallLogger;
+}
+
+/**
+ * Log line of a refused choice: error codes and, for refusals of module settings, the module and our
+ * own message (closed vocabulary). Never the answer itself, nor categories written by the composer
+ * (added after the 009 real runs, where a refused choice lost a filter on correction).
+ */
+export function logSelectionRejected(
+    logger: CallLogger | undefined,
+    attempt: 1 | 2,
+    errors: readonly SelectionError[],
+) {
+    logger?.info('Selection rejected', {
+        attempt,
+        errors: [...new Set(errors.map((e) => e.code))],
+        details: errors
+            .filter((e) => e.module !== undefined && e.code !== 'category-not-found')
+            .map((e) => `${e.module}: ${e.message.slice(0, 200)}`),
+    });
 }
 
 export interface PlanResult {
@@ -104,6 +124,7 @@ async function chooseRuns(
         return accepted(firstCheck.selection, false);
     }
 
+    logSelectionRejected(input.logger, 1, firstCheck.errors);
     // The correction starts from the messages actually sent (after any reduction).
     const errors = firstCheck.errors.map((e) => e.message);
     const second = await budget.call({
@@ -117,6 +138,7 @@ async function chooseRuns(
         budget.accept(second.index);
         return accepted(secondCheck.selection, true);
     }
+    logSelectionRejected(input.logger, 2, secondCheck.errors);
     return fallback(notesFromErrors(secondCheck.errors, quality));
 }
 

@@ -46,6 +46,11 @@ function markParams(params: Record<string, unknown>): Record<string, unknown> {
     return Object.fromEntries(Object.entries(params).map(([k, v]) => [k, mark(v)]));
 }
 
+const isEmpty = (store: ResultStore, key: string): boolean => {
+    const rows = store.has(key) ? store.get(key) : undefined;
+    return Array.isArray(rows) && rows.length === 0;
+};
+
 /** Data keys and placeholders served for the runs, described from the module declarations. */
 export function describeKeys(
     runs: readonly ExecutedRun[],
@@ -59,6 +64,8 @@ export function describeKeys(
         const id = run.runId;
         for (const t of d.tables) {
             if (t.internal) continue;
+            // A table empty by design (e.g. explore places in a grouped run) is not offered (spec 009 real runs).
+            if (t.emptyByDesign && isEmpty(store, `${id}.${t.name}`)) continue;
             dataKeys.push({
                 key: `${id}.${t.name}`,
                 type: 'table',
@@ -67,6 +74,7 @@ export function describeKeys(
             });
         }
         for (const a of d.aggregates) {
+            if (isEmpty(store, `${id}.${a}`)) continue;
             dataKeys.push({
                 key: `${id}.${a}`,
                 type: 'aggregate',

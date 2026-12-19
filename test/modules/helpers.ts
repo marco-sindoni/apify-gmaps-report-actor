@@ -77,6 +77,7 @@ export function qualityFor(profile: DatasetProfile, leadsAvailable = true, reaso
             hours: ok,
             quality: ok,
             reviewThemes: ok,
+            explore: ok,
         },
         hoursWarnings: { placesWithUnknownDays: 0, placesWithRepeatedDays: 0, unknownSamples: [] },
     };

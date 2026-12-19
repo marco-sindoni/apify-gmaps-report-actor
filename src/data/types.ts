@@ -87,7 +87,7 @@ export const DatasetProfileSchema = z.object({
 });
 export type DatasetProfile = z.infer<typeof DatasetProfileSchema>;
 
-export const MODULE_IDS = ['density', 'leads', 'hours', 'quality', 'reviewThemes'] as const;
+export const MODULE_IDS = ['density', 'leads', 'hours', 'quality', 'reviewThemes', 'explore'] as const;
 export const ModuleIdSchema = z.enum(MODULE_IDS);
 export type ModuleId = z.infer<typeof ModuleIdSchema>;
 

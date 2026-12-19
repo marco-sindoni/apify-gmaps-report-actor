@@ -47,7 +47,8 @@ Priorità: **MVP** = necessario al primo lancio · **Dopo** = successivo al lanc
 | A1.7 | Registrazione di token e costo per ogni chiamata LLM. Fatto (spec 004): passo, tentativo, modello, token, costo (stimato se OpenRouter non lo dà), durata ed esito, nel log e nella composizione | Deciso | MVP |
 | A2 | Moduli iniziali: `density` (zone poco servite), `leads` (priorità contatti), `hours` (fasce scoperte). Catalogo dei moduli e `leads` fatti (spec 003); `density` fatto (spec 007, zone a griglia); `hours` fatto (spec 008, fasce orarie scoperte) | Deciso | MVP |
 | A3 | Modulo `quality` (distribuzione voti da `reviewsDistribution`) | Proposto | Dopo |
-| A4 | Modulo generico "raggruppa / filtra / ordina" per le domande fuori catalogo | Proposto | MVP |
+| A4 | Modulo generico "raggruppa / filtra / ordina" per le domande fuori catalogo: modulo `explore` (spec 009) | Fatto | MVP |
+| A11 | `explore` con filtri sugli attributi di `additionalInfo` e tabelle a due campi (es. CAP × categoria) | Proposto | Dopo |
 | A5 | Niente modulo su orari di affluenza o fascia di prezzo (campi vuoti nei dati reali) | Deciso | — |
 | A6 | Analisi concorrenza su recensioni non prioritaria: già coperta dall'add-on di compass | Deciso | — |
 | A9 | Fasce scoperte anche per gli orari di servizio (consegna, asporto, pranzo e cena): esclusi dalla 008 (decisione di Marco, 2026-12-19) | Proposto | Dopo |

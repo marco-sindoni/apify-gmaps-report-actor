@@ -1,6 +1,6 @@
 /** Limits of the composition (research R10). Token values are estimates from `estimateTokens` (chars / 3). */
 export const COMPOSE_CONFIG = Object.freeze({
-    SELECT_INPUT_CAP: 5000,
+    SELECT_INPUT_CAP: 6000,
     LAYOUT_INPUT_CAP: 16000,
     SELECT_MAX_OUTPUT: 800,
     /** Below the 2,048-token output cap of the Apify OpenRouter proxy. */

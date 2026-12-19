@@ -4,6 +4,7 @@
  * report locale. English pages keep the module message.
  */
 import type { DENSITY_NOTE_CODES } from '../modules/density/schema.js';
+import type { EXPLORE_NOTE_CODES } from '../modules/explore/schema.js';
 import type { HOURS_NOTE_CODES } from '../modules/hours/schema.js';
 import type { LEADS_NOTE_CODES } from '../modules/leads/schema.js';
 import type { ModuleId } from '../data/types.js';
@@ -18,6 +19,7 @@ interface ModuleNoteTexts {
     leads: Codes<typeof LEADS_NOTE_CODES>;
     density: Codes<typeof DENSITY_NOTE_CODES>;
     hours: Codes<typeof HOURS_NOTE_CODES>;
+    explore: Codes<typeof EXPLORE_NOTE_CODES>;
 }
 
 export const MODULE_NOTE_TEXTS: Partial<Record<TextsLanguage, ModuleNoteTexts>> = {
@@ -61,6 +63,20 @@ export const MODULE_NOTE_TEXTS: Partial<Record<TextsLanguage, ModuleNoteTexts>> 
                 'Nessuna fascia oraria risulta scoperta: le attività cercate sono aperte quando lo sono le altre.',
             filtered:
                 'Sono stati classificati solo i giorni e le ore richiesti; la griglia settimanale mostra tutta la settimana.',
+        },
+        explore: {
+            'no-match': 'Nessuna attività corrisponde ai filtri.',
+            'missing-values': '{count} attività sono state escluse perché manca il dato: {field}.',
+            'field-not-collected':
+                'Il dato "{field}" non è stato raccolto per nessuna attività: quel filtro non è stato applicato.',
+            'group-field-sparse':
+                '{count} attività non hanno il dato "{field}" e sono raggruppate come "Non indicato" (il dato è noto per il {coverage}% di quelle trovate).',
+            'small-groups-excluded':
+                'Sono stati esclusi {groups} gruppi con meno di {minGroupSize} attività ({places} attività in tutto).',
+            'groups-merged': '{groups} gruppi più piccoli oltre i primi {maxGroups} sono riuniti in "Altri".',
+            'few-places': '{groups} gruppi hanno meno di {fewPlaces} attività: le loro medie non sono affidabili.',
+            'collection-incomplete':
+                'La raccolta potrebbe essere incompleta (è stato raggiunto il limite di attività): conteggi e quote valgono solo per le attività raccolte.',
         },
     },
 };

@@ -33,6 +33,9 @@ export interface SelectionContext {
     categories: ReadonlyMap<string, { name: string }>;
 }
 
+/** Settings holding category names, checked against the category list. */
+const CATEGORY_SETTINGS = ['categories', 'excludeCategories'] as const;
+
 /** Parses the answer as JSON, tolerating a fenced block around it. */
 function parseJson(content: string): unknown {
     const trimmed = content.trim();
@@ -90,9 +93,12 @@ export function checkSelection(content: string, ctx: SelectionContext): Selectio
     const emptyStore = createResultStore();
     for (const run of runs.slice(0, COMPOSE_CONFIG.MAX_RUNS)) {
         const params = { ...run.params };
-        if (Array.isArray(params.categories)) {
+        // Category settings take only categories of the data, rewritten with their spelling (explore: excludeCategories).
+        for (const setting of CATEGORY_SETTINGS) {
+            const values = params[setting];
+            if (!Array.isArray(values)) continue;
             const rewritten: string[] = [];
-            for (const value of params.categories) {
+            for (const value of values) {
                 const found = typeof value === 'string' ? ctx.categories.get(value.trim().toLowerCase()) : undefined;
                 if (found) rewritten.push(found.name);
                 else {
@@ -104,7 +110,7 @@ export function checkSelection(content: string, ctx: SelectionContext): Selectio
                     });
                 }
             }
-            params.categories = rewritten;
+            params[setting] = rewritten;
         }
         const request = { module: run.module, params, ...(run.as ? { as: run.as } : {}) };
         const refusal = ctx.catalog.check(request, ctx.quality, emptyStore);

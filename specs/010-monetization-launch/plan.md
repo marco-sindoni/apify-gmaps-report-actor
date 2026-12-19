@@ -2,7 +2,7 @@
 
 **Branch**: `claude/project-thread-xzoc83` (cartella `specs/010-monetization-launch`) | **Date**: 2026-12-19 | **Spec**: [spec.md](./spec.md)
 
-**Status**: Bozza, in attesa dell'ok di Marco
+**Status**: Approvato (Marco, 2026-12-19)
 
 ## Summary
 

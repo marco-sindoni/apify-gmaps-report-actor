@@ -1,5 +1,5 @@
-/** Size cap (estimated tokens) of the whole catalog description for the composer (FR-005). */
-export const CATALOG_TOKEN_CAP = 1500;
+/** Size cap (estimated tokens) of the whole catalog description for the composer (FR-005); 3,300 for four modules (spec 009, research R10). */
+export const CATALOG_TOKEN_CAP = 3300;
 
 /**
  * Conservative token estimate of a value as JSON: ceil(characters / 3) (research R4).

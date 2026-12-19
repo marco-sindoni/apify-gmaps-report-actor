@@ -2,7 +2,7 @@
 
 Documento di passaggio: chi riprende il lavoro (anche una nuova sessione di Claude) parte da qui, dopo `CLAUDE.md`.
 
-Ultimo aggiornamento: 2026-12-18
+Ultimo aggiornamento: 2026-12-19
 
 ## Il prodotto
 
@@ -39,9 +39,9 @@ Actor Apify "Google Maps Market Report": dai dati del Google Maps Scraper (compa
 | 004 | Composizione con LLM | Fatta, su `main` (PR 5) |
 | 005 | Rendering del report | Fatta, su `main` (PR 6) |
 | 006 | Output e pipeline completa | Fatta, su `main` (PR 8; run reali in `docs/run-reali.md`) |
-| 007 | Modulo `density` (zone poco servite) | Fatta, PR in revisione |
-| 008 | Modulo `hours` | Da fare |
-| 009 | Modulo generico | Da fare |
+| 007 | Modulo `density` (zone poco servite) | Fatta, su `main` (PR 9) |
+| 008 | Modulo `hours` (fasce orarie scoperte) | Fatta, su `main` (PR 10) |
+| 009 | Modulo generico `explore` (filtra, raggruppa, ordina) | Fatta, PR in revisione |
 | 010 | Monetizzazione e lancio | Da fare |
 
 Dopo il lancio: 011 registrazione domande, 012 modulo `quality`, 013 esportazione CSV, 014 traduzioni e dati ISTAT, 015 Change Radar, 016 MCP App.
@@ -55,4 +55,7 @@ Dopo il lancio: 011 registrazione domande, 012 modulo `quality`, 013 esportazion
 - **Mappa Geoapify**: prima di accenderla in produzione, chiedere a Geoapify conferma che le tessere incorporate in file consegnati ai clienti siano permesse dal piano gratuito; creare l'account (gratuito, senza metodo di pagamento) e provare `npx tsx scripts/render-preview.ts --real-tiles milano` (gratis, 6 crediti) con l'ok di Marco.
 - Decisioni della 007 (2026-12-18): zone a griglia quadrata (lato automatico 250 m–10 km, Milano 1 km, New York 1 km), nome della zona dal CAP più frequente e dal quartiere (con il riferimento di griglia se due zone hanno lo stesso nome); punteggio 0–100 = 50% domanda (recensioni per attività rispetto alla mediana) + 50% scarsità (quota della categoria rispetto all'area, solo se il dataset ha altre categorie); zona poco servita da 60; zone vuote mai in classifica, quelle circondate elencate come "possibili vuoti" (possono essere parchi o acqua); nuovo componente `ZoneMap` (celle colorate). Mancano dati di popolazione (D9): la misura è relativa e il report lo dice.
 - Prova reale delle 3 domande sulle zone: **fatta** il 2026-12-18 con l'ok di Marco. 3 su 3 corrette, circa 0,013 $ in tutto (`docs/run-reali-007.md`).
+- Decisioni della 008 (2026-12-19): settimana in 168 fasce di un'ora; un'attività è aperta in un'ora se è aperta almeno 30 minuti; si considerano solo le ore in cui almeno un quarto dell'offerta (nel giorno migliore) o del contesto è aperto; punteggio 0–100 = il più forte fra calo rispetto agli altri giorni alla stessa ora e calo rispetto alle altre categorie; fascia scoperta da 40; ore consecutive e stesse ore in giorni consecutivi unite ("lun–sab 20–24"). Nuovi formati dei numeri `weekday`, `hour`, `weekband` (fascia codificata come intero, scritta nella lingua del report anche nei segnaposto); nuovo componente `WeekGrid` (griglia 7×24, girata su telefono). Orari di consegna e asporto esclusi (requisito A9, "Dopo").
+- Costo della descrizione dei moduli (2026-12-19, per la 010): con tre moduli la chiamata di scelta pesa circa 3.970 token stimati (prima 3.130) su un tetto di 5.000, l'impaginazione circa 7.250 su 16.000; il tetto della descrizione del catalogo è salito da 1.500 a 2.400. In più per report: meno di 0,0001 $.
+- Decisioni della 009 (2026-12-19): modulo `explore` sempre disponibile, mai nel report senza domanda, un solo raggruppamento per run; filtri a lista chiusa (categorie dentro/fuori, voto e recensioni minimo/massimo, sito, telefono, orari, rivendicata presenti o assenti, CAP, quartieri, nome che contiene); al massimo 30 gruppi più "Altri" e "Non indicato"; indicatori fissi per gruppo; i valori mancanti non passano mai un filtro e sono contati. Tetti: descrizione del catalogo da 2.400 a 3.300 token (misurata 3.118 con quattro moduli), chiamata di scelta da 5.000 a 6.000. Domande di prova 17–20; la domanda 11 accetta `density` o `explore` per quartiere.
 - Il lavoro si fa nell'ambiente cloud (richiesta di Marco, 2026-12-14); le PR si aprono da lì con `gh api`.

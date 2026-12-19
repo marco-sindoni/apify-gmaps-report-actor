@@ -96,6 +96,7 @@ describe('select step (US1)', () => {
         expect(result.runs).toEqual([
             { runId: 'leads', module: 'leads', params: expect.any(Object), source: 'default' },
             { runId: 'density', module: 'density', params: expect.any(Object), source: 'default' },
+            { runId: 'hours', module: 'hours', params: expect.any(Object), source: 'default' },
         ]);
         expect(result.notes.map((n) => n.code)).toEqual(['selection-fallback', 'category-not-found']);
         expect(result.notes[1]?.details).toEqual([{ generated: 'Palestra' }]);
@@ -131,5 +132,94 @@ describe('zone questions choose density (spec 007, FR-022)', () => {
         const { result, llm } = await plan('dove aprire una farmacia', [wrong, right]);
         expect(llm.requests[1]!.messages.at(-1)?.content).toContain('Pharmacy');
         expect(result.runs[0]?.params).toEqual(expect.objectContaining({ categories: ['Farmacia'] }));
+    });
+});
+
+describe('opening-hours questions choose hours (spec 008, FR-020)', () => {
+    it.each([
+        ['in che orari mancano farmacie aperte?', mi, { categories: ['Farmacia'] }, 'it'],
+        ['When are restaurants closed late at night?', ny, { fromHour: 20 }, 'en'],
+    ] as const)('"%s" runs hours with the expected settings', async (question, data, params, language) => {
+        const { result } = await plan(
+            question,
+            [selection([{ module: 'hours', params: { ...params } }], language)],
+            data,
+        );
+        expect(result.origin).toBe('llm');
+        expect(result.runs).toEqual([
+            { runId: 'hours', module: 'hours', params: expect.objectContaining(params), source: 'llm' },
+        ]);
+        expect(result.store.has('hours.bands') && result.store.has('hours.week')).toBe(true);
+    });
+
+    it('impossible hours get a correction with the allowed values', async () => {
+        const wrong = selection([{ module: 'hours', params: { fromHour: 22, toHour: 6 } }], 'en');
+        const right = selection([{ module: 'hours', params: { fromHour: 22 } }], 'en');
+        const { result, llm } = await plan('Who is open after ten at night?', [wrong, right], ny);
+        expect(llm.requests[1]!.messages.at(-1)?.content).toContain('fromHour');
+        expect(result.runs[0]?.params).toEqual(expect.objectContaining({ fromHour: 22, toHour: 24 }));
+    });
+});
+
+describe('explore questions (spec 009, FR-022)', () => {
+    it.each([
+        [
+            'quante farmacie ci sono per CAP?',
+            mi,
+            [{ module: 'explore', params: { categories: ['farmacia'], groupBy: 'postalCode' } }],
+            'it',
+            ['explore.groups'],
+        ],
+        [
+            'Restaurants with at least 1,000 reviews and a rating below 4.5, most reviewed first',
+            ny,
+            [
+                {
+                    module: 'explore',
+                    params: { groupBy: 'none', reviewsAtLeast: 1000, ratingBelow: 4.5, sortBy: 'reviews' },
+                },
+            ],
+            'en',
+            ['explore.places'],
+        ],
+        [
+            'farmacie senza sito web, e quante farmacie ci sono per CAP',
+            mi,
+            [
+                { module: 'leads', params: { categories: ['Farmacia'], gaps: ['noWebsite'] } },
+                { module: 'explore', params: { categories: ['Farmacia'], groupBy: 'postalCode' } },
+            ],
+            'it',
+            ['leads.all', 'explore.groups'],
+        ],
+        [
+            'Who should I call first to sell a website?',
+            ny,
+            [{ module: 'leads', params: { gaps: ['noWebsite'] } }],
+            'en',
+            ['leads.all'],
+        ],
+    ] as const)('"%s" runs the expected modules', async (question, data, runs, language, keys) => {
+        const { result } = await plan(
+            question,
+            [
+                selection(
+                    runs.map((r) => ({ ...r, params: { ...r.params } })),
+                    language,
+                ),
+            ],
+            data,
+        );
+        expect(result.origin).toBe('llm');
+        expect(result.runs.map((r) => r.module)).toEqual(runs.map((r) => r.module));
+        for (const key of keys) expect((result.store.get(key) as unknown[]).length).toBeGreaterThan(0);
+    });
+
+    it('rewrites the explore categories with the data spelling and refuses a wrong sort with a correction', async () => {
+        const wrong = selection([{ module: 'explore', params: { groupBy: 'none', sortBy: 'avgRating' } }], 'en');
+        const right = selection([{ module: 'explore', params: { groupBy: 'none', sortBy: 'rating' } }], 'en');
+        const { result, llm } = await plan('Best rated restaurants?', [wrong, right], ny);
+        expect(llm.requests[1]!.messages.at(-1)?.content).toContain('needs a grouping');
+        expect(result.runs[0]?.params).toEqual(expect.objectContaining({ sortBy: 'rating' }));
     });
 });

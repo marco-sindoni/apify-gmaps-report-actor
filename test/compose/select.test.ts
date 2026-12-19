@@ -79,8 +79,8 @@ describe('selection check (FR-008, research R4)', () => {
     });
 
     it('rejects an unknown module with the catalog message', () => {
-        const [error] = errorsOf(selection([{ module: 'hours' }]));
-        expect(error).toMatchObject({ code: 'unknown-module', module: 'hours' });
+        const [error] = errorsOf(selection([{ module: 'quality' }]));
+        expect(error).toMatchObject({ code: 'unknown-module', module: 'quality' });
         expect(error?.message).toContain('Modules in the catalog: leads, density');
     });
 
@@ -111,7 +111,7 @@ describe('selection check (FR-008, research R4)', () => {
         const errors = errorsOf(
             selection([
                 { module: 'leads', params: { categories: ['Palestra'] } },
-                { module: 'hours' },
+                { module: 'quality' },
                 { module: 'leads', as: 'leads2', params: { topK: 0 } },
             ]),
         );
@@ -148,5 +148,39 @@ describe('typed params in the structured output schema (spec 006, first real run
         };
         expect(merged.properties.k).toEqual({ anyOf: [{ type: 'number' }, { type: 'string' }] });
         expect(merged.properties.j).toEqual({ type: 'boolean' });
+    });
+});
+
+describe('explore in the select step (spec 009, US3)', () => {
+    it('checks excludeCategories against the list and rewrites them with the data spelling', () => {
+        const ok = checkSelection(
+            selection([{ module: 'explore', params: { excludeCategories: ['farmacia'], groupBy: 'postalCode' } }]),
+            ctxMi,
+        );
+        expect(ok.ok && ok.selection.runs[0]?.params).toMatchObject({ excludeCategories: ['Farmacia'] });
+        const errors = errorsOf(selection([{ module: 'explore', params: { excludeCategories: ['Palestra'] } }]));
+        expect(errors[0]).toMatchObject({ code: 'category-not-found', category: 'Palestra' });
+    });
+
+    it('tells the composer to use explore only for filter, group or sort parts no other module answers', async () => {
+        const { selectMessages } = await import('../../src/compose/select/prompt.js');
+        const { buildCategoryList } = await import('../../src/compose/categories.js');
+        const system = selectMessages('x', catalog.describe(mi.quality), buildCategoryList(mi.places, 40))[0]!.content;
+        expect(system).toMatch(
+            /"explore" only for parts that no other module answers and that are a filter, a grouping or a sort/,
+        );
+    });
+
+    it('select messages stay under SELECT_INPUT_CAP with the full category list on both fixtures (FR-017)', async () => {
+        const { selectMessages } = await import('../../src/compose/select/prompt.js');
+        const { buildCategoryList } = await import('../../src/compose/categories.js');
+        const { COMPOSE_CONFIG } = await import('../../src/compose/config.js');
+        const { estimateTokens } = await import('../../src/modules/index.js');
+        for (const data of [mi, ny]) {
+            const list = buildCategoryList(data.places, COMPOSE_CONFIG.CATEGORY_LIST_LIMIT);
+            const messages = selectMessages('quante farmacie ci sono per CAP?', catalog.describe(data.quality), list);
+            expect(estimateTokens(messages)).toBeLessThanOrEqual(COMPOSE_CONFIG.SELECT_INPUT_CAP);
+        }
+        expect(COMPOSE_CONFIG.SELECT_INPUT_CAP).toBe(6000);
     });
 });

@@ -32,7 +32,7 @@ describe('OpenUI library (research R6, R7)', () => {
         expect(await buildOpenUiSpec()).toBe(committed);
     }, 30_000);
 
-    it('has exactly the fourteen allowed components', () => {
+    it('has exactly the allowed components', () => {
         expect([...ALLOWED_COMPONENTS].sort()).toEqual(Object.keys(defs).sort());
         expect(Object.keys(TEXT_PROPS).sort()).toEqual(Object.keys(defs).sort());
     });
@@ -53,7 +53,7 @@ describe('OpenUI library (research R6, R7)', () => {
         expect(missing).toEqual([]);
     });
 
-    it('keeps the schema of the spec 004 components; only PlaceMap (spec 005) and ZoneMap (spec 007) are added', () => {
+    it('keeps the schema of the spec 004 components; only PlaceMap (spec 005), ZoneMap (spec 007) and WeekGrid (spec 008) are added', () => {
         const before = JSON.parse(readFileSync(new URL('./fixtures/library-004.json', import.meta.url), 'utf8')) as {
             components: string[];
             schema: { $defs: Record<string, unknown> };
@@ -67,7 +67,7 @@ describe('OpenUI library (research R6, R7)', () => {
                     ? v
                           .filter(
                               (i) =>
-                                  !['#/$defs/PlaceMap', '#/$defs/ZoneMap'].includes(
+                                  !['#/$defs/PlaceMap', '#/$defs/ZoneMap', '#/$defs/WeekGrid'].includes(
                                       String((i as { $ref?: string }).$ref),
                                   ),
                           )
@@ -79,10 +79,12 @@ describe('OpenUI library (research R6, R7)', () => {
         for (const name of before.components) {
             expect(withoutPlaceMap(defs[name]), name).toEqual(before.schema.$defs[name]);
         }
-        expect([...ALLOWED_COMPONENTS]).toEqual([...before.components, 'PlaceMap', 'ZoneMap']);
+        expect([...ALLOWED_COMPONENTS]).toEqual([...before.components, 'PlaceMap', 'ZoneMap', 'WeekGrid']);
         expect(defs.PlaceMap?.properties?.rows).toEqual({});
         expect((defs.ZoneMap as { required?: string[] } | undefined)?.required).toEqual(['rows', 'value']);
         expect(defs.ZoneMap?.properties).not.toHaveProperty('format');
+        expect((defs.WeekGrid as { required?: string[] } | undefined)?.required).toEqual(['rows', 'value']);
+        expect(defs.WeekGrid?.properties).not.toHaveProperty('format');
         expect(defs.Col?.properties).not.toHaveProperty('format');
     });
 });

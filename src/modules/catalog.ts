@@ -1,20 +1,24 @@
 import type { DatasetProfile, ModuleId, Place, QualityReport } from '../data/types.js';
 import { describeParams, summarizeParams, type ParamDescription } from './describe.js';
 import { densityModule } from './density/index.js';
+import { exploreModule } from './explore/index.js';
+import { hoursModule } from './hours/index.js';
 import { leadsModule } from './leads/index.js';
 import type { ResultStore } from './store.js';
 import {
     COMPLETE_COLLECTION,
     RUN_ID_PATTERN,
+    WEEK_GRID_COLUMNS,
     ZONE_BOUNDS_COLUMNS,
     type CollectionInfo,
     type RegisteredModule,
     type RunRefusal,
     type RunRequest,
+    type TableDeclaration,
 } from './types.js';
 
-/** Modules of the MVP catalog; hours and the generic module register here (specs 008-009). */
-export const MVP_MODULES: readonly RegisteredModule[] = [leadsModule, densityModule];
+/** Modules of the MVP catalog (specs 003, 007, 008, 009). */
+export const MVP_MODULES: readonly RegisteredModule[] = [leadsModule, densityModule, hoursModule, exploreModule];
 
 export interface ModuleDescription {
     id: ModuleId;
@@ -54,6 +58,26 @@ const refuse = (code: RunRefusal['code'], message: string): RunRefusal => ({ sta
 
 const round2 = (x: number) => Math.round(x * 100) / 100;
 
+/** `zoneValue` (spec 007) and `weekValue` (spec 008): a numeric declared column on a table with the needed columns. */
+function checkValueColumn(
+    definition: RegisteredModule,
+    table: TableDeclaration,
+    key: 'zoneValue' | 'weekValue',
+    needed: readonly string[],
+): void {
+    const name = table[key];
+    if (name === undefined) return;
+    const value = table.columns.find((c) => c.name === name);
+    if (value?.format === undefined) {
+        throw new Error(`Module "${definition.id}", table "${table.name}": ${key} must be a numeric declared column`);
+    }
+    const columns = new Set(table.columns.map((c) => c.name));
+    const missing = needed.filter((c) => !columns.has(c));
+    if (missing.length > 0) {
+        throw new Error(`Module "${definition.id}", table "${table.name}": ${key} needs columns ${missing.join(', ')}`);
+    }
+}
+
 /** Checks the spec 006 table declarations: summary, place key and place columns must be declared columns. */
 export function checkTableDeclarations(definition: RegisteredModule): void {
     for (const table of definition.tables) {
@@ -71,20 +95,8 @@ export function checkTableDeclarations(definition: RegisteredModule): void {
         if (table.placeColumns !== undefined && table.placeKey === undefined) {
             throw new Error(`Module "${definition.id}", table "${table.name}": placeColumns needs placeKey`);
         }
-        if (table.zoneValue !== undefined) {
-            const value = table.columns.find((c) => c.name === table.zoneValue);
-            if (value?.format === undefined) {
-                throw new Error(
-                    `Module "${definition.id}", table "${table.name}": zoneValue must be a numeric declared column`,
-                );
-            }
-            const missing = ZONE_BOUNDS_COLUMNS.filter((name) => !columns.has(name));
-            if (missing.length > 0) {
-                throw new Error(
-                    `Module "${definition.id}", table "${table.name}": zoneValue needs columns ${missing.join(', ')}`,
-                );
-            }
-        }
+        checkValueColumn(definition, table, 'zoneValue', ZONE_BOUNDS_COLUMNS);
+        checkValueColumn(definition, table, 'weekValue', WEEK_GRID_COLUMNS);
     }
 }
 

@@ -26,6 +26,7 @@ export const TEXT_PROPS: Readonly<
     TabItem: { text: ['trigger'], identifiers: ['value'] },
     PlaceMap: { text: ['caption'], textArrays: ['rows'] },
     ZoneMap: { text: ['caption'], textArrays: ['rows'], identifiers: ['value'] },
+    WeekGrid: { text: ['caption'], textArrays: ['rows'], identifiers: ['value'] },
 });
 
 export function isTextProp(component: string, prop: string): boolean {

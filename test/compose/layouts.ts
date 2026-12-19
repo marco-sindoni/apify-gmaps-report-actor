@@ -9,3 +9,18 @@ table = Table([Col("Nome", q.name), Col("Punteggio", q.score)])`;
 
 export const BAD_LAYOUT = `root = Stack([head])
 head = CardHeader("Le 5 migliori farmacie")`;
+
+/** A valid layout for a grouped `explore` run (spec 009). */
+export const EXPLORE_GROUPS_LAYOUT = `root = Stack([head, kpi, chart, table])
+head = CardHeader("Farmacie per CAP")
+kpi = TextContent("{{explore.metrics.matchedPlaces}} farmacie in {{explore.metrics.groupCount}} CAP")
+g = Query("get_report_data", {key: "explore.groups"}, [])
+chart = HorizontalBarChart(g.label, [Series("Farmacie", g.count)])
+table = Table([Col("CAP", g.label), Col("Farmacie", g.count), Col("Voto medio", g.avgRating)])`;
+
+/** A valid layout for an `explore` list run (spec 009). */
+export const EXPLORE_LIST_LAYOUT = `root = Stack([head, table, map])
+head = CardHeader("Many reviews, rating below {{explore.params.ratingBelow}}")
+q = Query("get_report_data", {key: "explore.places"}, [])
+table = Table([Col("Name", q.name), Col("Reviews", q.reviewsCount), Col("Rating", q.rating)])
+map = PlaceMap(q)`;

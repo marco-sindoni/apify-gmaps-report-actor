@@ -18,7 +18,10 @@ process.env.OPENUI_TELEMETRY_DISABLED = '1';
 
 type Fixture = 'milano' | 'newYork';
 
-/** The questions of the spec 004 quickstart and the three zone questions of spec 007, with the expected choice. */
+/**
+ * The questions of the spec 004 quickstart, the three zone questions of spec 007 and the two opening-hours
+ * questions of spec 008 and the four explore questions of spec 009, with the expected choice.
+ */
 export const QUESTIONS: { fixture: Fixture; question: string; expected: string }[] = [
     { fixture: 'milano', question: 'farmacie senza sito web', expected: 'leads, Farmacia, noWebsite' },
     { fixture: 'milano', question: 'quali ristoranti contattare per primi?', expected: 'leads, restaurant categories' },
@@ -45,7 +48,7 @@ export const QUESTIONS: { fixture: Fixture; question: string; expected: string }
     {
         fixture: 'newYork',
         question: 'Which neighborhood has the fewest restaurants?',
-        expected: 'density (spec 007)',
+        expected: 'density (spec 007) or explore by neighborhood (spec 009)',
     },
     {
         fixture: 'newYork',
@@ -58,6 +61,28 @@ export const QUESTIONS: { fixture: Fixture; question: string; expected: string }
         question: 'In which areas are steak houses concentrated?',
         expected: 'density, Steak house',
     },
+    { fixture: 'milano', question: 'in che orari mancano farmacie aperte?', expected: 'hours, Farmacia' },
+    {
+        fixture: 'newYork',
+        question: 'When are restaurants closed late at night?',
+        expected: 'hours, fromHour from 18',
+    },
+    {
+        fixture: 'milano',
+        question: 'quante farmacie ci sono per CAP?',
+        expected: 'explore, Farmacia, groupBy postalCode',
+    },
+    {
+        fixture: 'newYork',
+        question: 'Restaurants with at least 1,000 reviews and a rating below 4.5, most reviewed first',
+        expected: 'explore, list, reviewsAtLeast 1000, ratingBelow 4.5',
+    },
+    {
+        fixture: 'milano',
+        question: 'farmacie senza sito web, e quante farmacie ci sono per CAP',
+        expected: 'leads (Farmacia, noWebsite) + explore (Farmacia, postalCode)',
+    },
+    { fixture: 'newYork', question: 'Who should I call first to sell a website?', expected: 'leads, not explore' },
 ];
 
 const FIXTURE_FILES: Record<Fixture, string> = {

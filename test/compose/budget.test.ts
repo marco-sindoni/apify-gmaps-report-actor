@@ -120,8 +120,8 @@ describe('call budget and caps (US5, SC-004)', () => {
         });
 
         it.each([
-            [300, 20],
-            [600, 10],
+            [200, 20],
+            [400, 10],
         ])('categories of %i characters are reduced to %i', async (length, expected) => {
             const places = manyCategories(45, length);
             const { llm } = await run(
@@ -135,7 +135,7 @@ describe('call budget and caps (US5, SC-004)', () => {
         });
 
         it('skips the call when even ten categories are too large', async () => {
-            const places = manyCategories(45, 1600);
+            const places = manyCategories(45, 800);
             const { composition, llm } = await run([GOOD_LAYOUT], 'leads', places, qualityOf(places));
             expect(llm.steps()).toEqual(['layout']);
             expect(composition.origin.selection).toBe('fallback');
@@ -147,8 +147,8 @@ describe('call budget and caps (US5, SC-004)', () => {
     describe('layout input over its cap (research R10)', () => {
         it.each([
             [100, 10],
-            [4000, 5],
-            [7000, 3],
+            [3000, 5],
+            [5000, 3],
         ])('names of %i characters: top-K sent is %i', async (length, expected) => {
             const places = longNames(length);
             const { llm } = await run([GOOD_LAYOUT], '', places, qualityOf(places));

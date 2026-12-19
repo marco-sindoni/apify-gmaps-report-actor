@@ -54,6 +54,31 @@ describe('real runs script helpers (T039)', () => {
         expect(EXPECTED_CHECKS[12]?.(summary([density({ categories: ['Farmacia'] })]), 'llm')).toBe(true);
         expect(EXPECTED_CHECKS[12]?.(summary([leads({ categories: ['Farmacia'] })]), 'llm')).toBe(false);
         expect(EXPECTED_CHECKS[13]?.(summary([density({ categories: ['Steak house'] })]), 'llm')).toBe(true);
+        const hours = (params: Record<string, unknown>) => ({ runId: 'hours', module: 'hours', params });
+        expect(EXPECTED_CHECKS[11]?.(summary([leads({}), density({}), hours({})]), 'default')).toBe(true);
+        expect(EXPECTED_CHECKS[14]?.(summary([hours({ categories: ['Farmacia'] })]), 'llm')).toBe(true);
+        expect(EXPECTED_CHECKS[14]?.(summary([density({ categories: ['Farmacia'] })]), 'llm')).toBe(false);
+        expect(EXPECTED_CHECKS[15]?.(summary([hours({ fromHour: 20 })]), 'llm')).toBe(true);
+        expect(EXPECTED_CHECKS[15]?.(summary([hours({})]), 'llm')).toBe(false);
+        // Spec 009: explore questions 17-20 and the new accepted answer of question 11.
+        const explore = (params: Record<string, unknown>) => ({ runId: 'explore', module: 'explore', params });
+        expect(EXPECTED_CHECKS[10]?.(summary([explore({ groupBy: 'neighborhood', order: 'asc' })]), 'llm')).toBe(true);
+        expect(EXPECTED_CHECKS[10]?.(summary([explore({ groupBy: 'category' })]), 'llm')).toBe(false);
+        expect(
+            EXPECTED_CHECKS[16]?.(summary([explore({ categories: ['Farmacia'], groupBy: 'postalCode' })]), 'llm'),
+        ).toBe(true);
+        expect(EXPECTED_CHECKS[16]?.(summary([explore({ groupBy: 'postalCode' })]), 'llm')).toBe(false);
+        expect(
+            EXPECTED_CHECKS[17]?.(
+                summary([explore({ groupBy: 'none', reviewsAtLeast: 1000, ratingBelow: 4.5 })]),
+                'llm',
+            ),
+        ).toBe(true);
+        expect(EXPECTED_CHECKS[18]?.(summary([leads({}), explore({ groupBy: 'postalCode' })]), 'llm')).toBe(true);
+        expect(EXPECTED_CHECKS[18]?.(summary([leads({})]), 'llm')).toBe(false);
+        expect(EXPECTED_CHECKS[19]?.(summary([leads({})]), 'llm')).toBe(true);
+        expect(EXPECTED_CHECKS[19]?.(summary([leads({}), explore({})]), 'llm')).toBe(false);
+        expect(EXPECTED_CHECKS[11]?.(summary([explore({})]), 'llm')).toBe(false);
     });
 
     it('writes the results table with the SC-005 verdict', () => {

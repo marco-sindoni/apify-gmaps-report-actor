@@ -28,7 +28,7 @@ const RULES = [
     'The data are already computed: you choose how to show them and write short titles and explanations.',
     'Rules:',
     `1. Data only by reference: read tables, aggregates, metrics and params with Query("${DATA_TOOL}", {key: "<key>"}, []) using only keys of "dataKeys", then use fields of the result (e.g. q.name). Query defaults are always [] or {}.`,
-    '2. Never write a number, a digit or a number in words in any text. Every number in a text is a placeholder {{<key>}} with a key of "placeholders", e.g. "{{leads.metrics.leadCount}} leads found". Never copy names that contain digits into text: show them through Query data.',
+    '2. Never write a number, a digit or a number in words in any text. Every number in a text is a placeholder {{<key>}} with a key of "placeholders", e.g. "{{leads.metrics.leadCount}} leads found"; days, hours, clock times and time bands too (never "after 22", "10 PM" or "Sun 8-10" in text): use placeholders such as "{{hours.metrics.topBand}}" or "from {{hours.metrics.windowStart}}", or words without numbers such as "late evening". Never copy names that contain digits into text: show them through Query data.',
     '3. No operators, conditions, @functions, $variables or number literals: only text, components, Query results and their fields.',
     '4. Write every text in the language given by "language". Keep texts short and factual; answer the question with the data that exist.',
     '5. If a result is empty or has notes, say so in a Callout instead of showing empty tables or charts.',

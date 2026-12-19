@@ -17,18 +17,26 @@ function tsFiles(dir: string): string[] {
 describe('pipeline: validated data → default modules (FR-023)', () => {
     const ny = newYork();
 
-    it('runs leads and density with defaults on New York and summarizes them', () => {
+    it('runs leads, density and hours with defaults on New York and summarizes them', () => {
         const { store, summary } = runDefaultModules(createCatalog(), ny.places, ny.quality);
-        expect(summary.map((s) => s.module)).toEqual(['leads', 'density']);
-        expect(store.has('density.ranking')).toBe(true);
+        expect(summary.map((s) => s.module)).toEqual(['leads', 'density', 'hours']);
+        expect(store.has('density.ranking') && store.has('hours.bands')).toBe(true);
         expect(summary[0]).toEqual(expect.objectContaining({ runId: 'leads', module: 'leads' }));
         expect(summary[0]?.metrics.leadCount).toBe(24);
         expect(store.has('leads.all')).toBe(true);
     });
 
+    it('never runs a module with inDefaultReport false, such as explore (spec 009, FR-016)', () => {
+        const catalog = createCatalog();
+        expect(catalog.declaration('explore').inDefaultReport).toBe(false);
+        expect(ny.quality.modules.explore?.available).toBe(true);
+        const { summary } = runDefaultModules(catalog, ny.places, ny.quality);
+        expect(summary.map((s) => s.module)).not.toContain('explore');
+    });
+
     it('skips modules that spec 001 marked unavailable', () => {
         const { summary } = runDefaultModules(createCatalog(), ny.places, qualityFor(ny.quality.profile, false));
-        expect(summary.map((s) => s.module)).toEqual(['density']);
+        expect(summary.map((s) => s.module)).toEqual(['density', 'hours']);
     });
 
     it('never charges: no charging call anywhere in src/modules', () => {

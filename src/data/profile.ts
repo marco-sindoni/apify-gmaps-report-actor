@@ -90,6 +90,8 @@ export function computeModules(profile: DatasetProfile): ModuleAvailability {
         quality: status(
             needCoverage(profile, 'reviewsDistribution', 'Review distributions', t.quality.reviewsDistribution),
         ),
+        // Uses only name, category and coordinates, always present after validation (spec 009, research R1).
+        explore: { available: true },
         reviewThemes: status(
             needCount(
                 profile,

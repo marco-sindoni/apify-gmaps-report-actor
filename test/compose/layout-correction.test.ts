@@ -22,10 +22,8 @@ describe('hints of the layout correction (spec 012, US2, FR-005)', () => {
     });
 
     it('the correction request carries the hints and never quotes the answer in its own text', async () => {
-        const rejected = `root = Stack([head, table])
-head = CardHeader("${MARKER}")
-q = Query("get_report_data", {key: "leads.all"}, [])
-table = Table([Col("Nome", @Each(q, "item", item.name))])`;
+        const rejected = `root = Stack([CardHeader("${MARKER}"), Table([Col("Nome", @Each(q, "item", item.name))])])
+q = Query("get_report_data", {key: "leads.all"}, [])`;
         const llm = new FakeLlm([farmacie, rejected, GOOD_LAYOUT]);
         const composition = await compose({
             question: 'farmacie senza sito web',
@@ -64,9 +62,8 @@ describe('repairs in the composition (spec 012, US1, FR-009, FR-010)', () => {
     const KEY_AS_NAME = `root = Stack([head, table])
 head = CardHeader("Farmacie senza sito web")
 table = Table([Col("Nome", leads.all.name), Col("Punteggio", leads.all.score)])`;
-    const UNREPAIRABLE = `root = Stack([table])
-q = Query("get_report_data", {key: "leads.all"}, [])
-table = Table([Col("Nome", @Each(q, "item", item.name))])`;
+    const UNREPAIRABLE = `root = Stack([Table([Col("Nome", @Each(q, "item", item.name))])])
+q = Query("get_report_data", {key: "leads.all"}, [])`;
 
     async function composeWith(script: string[]) {
         const lines: { message: string; data?: Record<string, unknown> }[] = [];
@@ -109,5 +106,35 @@ table = Table([Col("Nome", @Each(q, "item", item.name))])`;
         expect(composition.layoutRepairs).toBeUndefined();
         expect(llm.steps().filter((s) => s === 'layout')).toHaveLength(2);
         expect(composition.notes.map((n) => n.code)).toEqual(['layout-fallback']);
+    });
+});
+
+describe('partial fallback in the composition (spec 012, US4)', () => {
+    const ONE_BROKEN = `root = Stack([head, table, extra])
+head = CardHeader("Farmacie senza sito web")
+q = Query("get_report_data", {key: "leads.all"}, [])
+table = Table([Col("Nome", q.name), Col("Punteggio", q.score)])
+extra = TextContent(@Count(q))`;
+
+    it('after the correction, one broken statement is dropped: llm-partial, no note', async () => {
+        const lines: { message: string; data?: Record<string, unknown> }[] = [];
+        const llm = new FakeLlm([farmacie, ONE_BROKEN, ONE_BROKEN]);
+        const composition = await compose({
+            question: 'farmacie senza sito web',
+            places: mi.places,
+            quality: mi.quality,
+            llm,
+            logger: { info: (message: string, data?: Record<string, unknown>) => lines.push({ message, data }) },
+        });
+        expect(composition.origin.layout).toBe('llm-partial');
+        expect(composition.notes).toEqual([]);
+        expect(composition.layoutRepairs).toEqual({ kinds: [], droppedStatements: 1 });
+        expect(composition.layout?.program).not.toContain('@Count');
+        expect(lines.find((l) => l.message === 'Layout salvaged')?.data).toEqual({
+            droppedStatements: 1,
+            addedRuns: 0,
+            kept: true,
+        });
+        expect(llm.steps().filter((s) => s === 'layout')).toHaveLength(2);
     });
 });

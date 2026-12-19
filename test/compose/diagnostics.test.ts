@@ -8,10 +8,8 @@ import { FakeLlm, selection } from './fake-llm.js';
 
 const MARKER = 'GENERATEDTEXTMARKER';
 /** Rejected for a forbidden function, whatever the repairs of spec 012 do: the marker sits in a title. */
-const REJECTED = `root = Stack([head, table])
-head = CardHeader("${MARKER}")
-q = Query("get_report_data", {key: "leads.all"}, [])
-table = Table([Col("Nome", @Each(q, "item", item.name))])`;
+const REJECTED = `root = Stack([CardHeader("${MARKER}"), Table([Col("Nome", @Each(q, "item", item.name))])])
+q = Query("get_report_data", {key: "leads.all"}, [])`;
 const farmacie = selection([{ module: 'leads', params: { categories: ['Farmacia'], gaps: ['noWebsite'] } }], 'it');
 const mi = milano();
 

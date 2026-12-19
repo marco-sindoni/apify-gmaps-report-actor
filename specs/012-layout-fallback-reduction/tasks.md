@@ -92,11 +92,11 @@
 
 **Independent Test**: programmi con uno o due elementi rotti tengono il resto; ogni run mostra almeno una vista; oltre la soglia o con errori di programma intero si passa allo standard.
 
-- [ ] T032 [US4] Aggiungere a `src/compose/layout/fallback.ts` la sezione standard di una sola run con prefisso di identificatori (`fb…`), riusando `buildFallbackLayout`
-- [ ] T033 [US4] Creare `src/compose/layout/salvage.ts` con `salvageLayout` (contracts/layout-repair.md; data-model.md SalvageResult.program, SalvageResult.droppedStatements, SalvageResult.addedRuns): condizioni di rifiuto, rimozione delle istruzioni e dei riferimenti, sezioni standard per le run senza viste
-- [ ] T034 [P] [US4] Test in `test/compose/salvage.test.ts`: uno e due elementi tolti, tre (rifiutato), errore su `root`, `truncated`, run rimasta senza viste (sezione standard aggiunta), identificatori senza conflitti, risultato valido
-- [ ] T035 [US4] In `src/compose/compose.ts` completare l'ordine con `salvageLayout` dopo la riparazione della seconda risposta (esito `llm-partial`, nessuna nota all'utente, voce di log `Layout salvaged`, `droppedStatements` nel riepilogo)
-- [ ] T036 [P] [US4] Test in `test/compose/compose.test.ts` e un test di pagina in `test/render/browser/` per un report parziale in italiano
+- [x] T032 [US4] Aggiungere a `src/compose/layout/fallback.ts` la sezione standard di una sola run con prefisso di identificatori (`fb…`), riusando `buildFallbackLayout`
+- [x] T033 [US4] Creare `src/compose/layout/salvage.ts` con `salvageLayout` (contracts/layout-repair.md; data-model.md SalvageResult.program, SalvageResult.droppedStatements, SalvageResult.addedRuns): condizioni di rifiuto, rimozione delle istruzioni e dei riferimenti, sezioni standard per le run senza viste
+- [x] T034 [P] [US4] Test in `test/compose/salvage.test.ts`: uno e due elementi tolti, tre (rifiutato), errore su `root`, `truncated`, run rimasta senza viste (sezione standard aggiunta), identificatori senza conflitti, risultato valido
+- [x] T035 [US4] In `src/compose/compose.ts` completare l'ordine con `salvageLayout` dopo la riparazione della seconda risposta (esito `llm-partial`, nessuna nota all'utente, voce di log `Layout salvaged`, `droppedStatements` nel riepilogo)
+- [x] T036 [P] [US4] Test in `test/compose/compose.test.ts` e un test di pagina in `test/render/browser/` per un report parziale in italiano
 
 **Checkpoint**: tutte le storie funzionano con l'LLM simulato.
 
@@ -104,9 +104,9 @@
 
 ## Phase 7: Polish & Cross-Cutting Concerns
 
-- [ ] T037 [P] Aggiornare `scripts/render-preview.ts` con un caso riparato e uno parziale, e `scripts/compose-eval.ts` con i nuovi esiti
-- [ ] T038 [P] Aggiornare `CLAUDE.md` (variabile `REPORT_LAYOUT_DIAGNOSTICS`, opzione `--layout-diagnostics`) e la checklist di lancio della spec 010 in `specs/010-monetization-launch/spec.md` se presente su `main`, altrimenti una riga in `docs/stato-progetto.md` "In sospeso": controllare che la variabile non sia impostata prima della pubblicazione
-- [ ] T039 `npm run check` completo verde; `npm run build`
+- [x] T037 [P] Aggiornare `scripts/render-preview.ts` con un caso riparato e uno parziale, e `scripts/compose-eval.ts` con i nuovi esiti
+- [x] T038 [P] Aggiornare `CLAUDE.md` (variabile `REPORT_LAYOUT_DIAGNOSTICS`, opzione `--layout-diagnostics`) e la checklist di lancio della spec 010 in `specs/010-monetization-launch/spec.md` se presente su `main`, altrimenti una riga in `docs/stato-progetto.md` "In sospeso": controllare che la variabile non sia impostata prima della pubblicazione
+- [x] T039 `npm run check` completo verde; `npm run build`
 - [ ] T040 **Prova reale finale a pagamento, solo con l'ok di Marco** (circa 0,06 $): `real-runs.ts --confirm-paid-run 1 2 … 20`; esito in `docs/run-reali-012.md` con SC-001, SC-002, SC-004
 - [ ] T041 Aggiornare `docs/stato-progetto.md` (riga 012 "PR in revisione", decisioni della 012) e `docs/requisiti.md` (A13); scarti dal piano in fondo a questo file; PR verso `main` con assegnatario e revisione chiesta a Marco
 

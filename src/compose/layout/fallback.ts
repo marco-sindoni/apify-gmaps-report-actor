@@ -57,6 +57,8 @@ export function buildFallbackLayout(
     store: ResultStore,
     catalog: Catalog,
     language = 'en',
+    /** Prefix of the identifiers, for sections added to a layout of the LLM (spec 012, research R7). */
+    idPrefix = 'r',
 ): string {
     const lines: string[] = [];
     const sections: string[] = [];
@@ -67,7 +69,7 @@ export function buildFallbackLayout(
         const m = t.modules?.[run.module];
         const tableTitle = (name: string) => m?.tables[name] ?? humanize(name === 'all' ? 'details' : name);
         const columnLabel = (name: string) => m?.columns[name] ?? humanize(name);
-        const id = `r${String.fromCharCode(97 + i)}`; // ra, rb, … (identifiers without digits)
+        const id = `${idPrefix}${String.fromCharCode(97 + i)}`; // ra, rb, … (identifiers without digits)
         const parts: string[] = [];
         const sameModuleBefore = runs.slice(0, i).filter((r) => r.module === run.module).length;
         const moduleTitle = m?.title ?? declaration.title;
@@ -157,4 +159,19 @@ export function buildFallbackLayout(
     });
 
     return [`root = Stack([${sections.join(', ')}])`, ...lines].join('\n');
+}
+
+/**
+ * The standard section of one run, to add to a layout of the LLM that lost every view of that run (spec 012, R7):
+ * its statements and the id of its card. Identifiers start with `prefix`, so they never clash with the LLM's.
+ */
+export function fallbackSection(
+    run: ExecutedRun,
+    store: ResultStore,
+    catalog: Catalog,
+    language: string,
+    prefix: string,
+): { id: string; statements: string[] } {
+    const lines = buildFallbackLayout([run], store, catalog, language, prefix).split('\n');
+    return { id: `${prefix}a`, statements: lines.slice(1) };
 }

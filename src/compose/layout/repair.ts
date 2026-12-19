@@ -10,6 +10,7 @@ import { DIGIT, extractPlaceholders, stripPlaceholders } from './placeholders.js
 import {
     applyEdits,
     argText,
+    dropStatement,
     quote,
     removeFromArray,
     viewProgram,
@@ -240,16 +241,7 @@ function dropElement(program: string, view: ProgramView, call: Call): Edit[] | u
     if (call.inArray) return [removeFromArray(program, call.start, call.end)];
     if (call.parent !== -1) return undefined;
     const statement = view.statements[call.statement];
-    if (!statement || statement.id === 'root') return undefined;
-    const edits: Edit[] = [{ start: statement.start, end: Math.min(statement.end + 1, program.length), text: '' }];
-    const ref = new RegExp(`(?<![\\w$.])${statement.id.replace(/\$/g, '\\$')}(?![\\w$.(])`, 'g');
-    for (const m of view.code.matchAll(ref)) {
-        if (m.index === statement.start) continue;
-        const before = view.code.slice(0, m.index).trimEnd();
-        if (!before.endsWith('[') && !before.endsWith(',')) return undefined; // used outside an array
-        edits.push(removeFromArray(program, m.index, m.index + statement.id.length));
-    }
-    return edits;
+    return statement ? dropStatement(program, view, statement.id) : undefined;
 }
 
 /** digits-to-placeholder, text-dropped, standard-title (FR-006). */

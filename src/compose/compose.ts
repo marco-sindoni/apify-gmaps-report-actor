@@ -9,6 +9,7 @@ import { correctionMessages, layoutHints } from './correction.js';
 import { buildFallbackLayout } from './layout/fallback.js';
 import { buildLayoutContext, describeKeys, layoutMessages } from './layout/prompt.js';
 import { repairLayout } from './layout/repair.js';
+import { salvageLayout } from './layout/salvage.js';
 import { validateLayout } from './layout/validate.js';
 import type { LlmClient } from './llm/types.js';
 import { dedupeNotes, note } from './notes.js';
@@ -180,6 +181,29 @@ async function composeLayout(
             notes: [],
             repairs: repairsOf(),
         };
+    }
+    // Partial fallback (spec 012, US4): drop the few statements still broken, keep the rest.
+    const useRepaired = secondRepair.check !== undefined && !secondRepair.check.ok && !secondRepair.empty;
+    const base = useRepaired ? secondRepair.program : second.content;
+    const baseErrors =
+        useRepaired && secondRepair.check && !secondRepair.check.ok ? secondRepair.check.errors : secondCheck.errors;
+    const salvaged = salvageLayout(base, baseErrors, { store, catalog, language, runs });
+    if (salvaged) {
+        const check = validateLayout(salvaged.program, store, catalog);
+        logger.info('Layout salvaged', {
+            droppedStatements: salvaged.droppedStatements,
+            addedRuns: salvaged.addedRuns.length,
+            kept: check.ok,
+        });
+        if (check.ok) {
+            budget.accept(second.index);
+            return {
+                layout: toLayout(check),
+                origin: 'llm-partial',
+                notes: [],
+                repairs: repairsOf(salvaged.droppedStatements),
+            };
+        }
     }
     return fallback([note('layout-fallback')]);
 }

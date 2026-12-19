@@ -196,3 +196,23 @@ export function removeFromArray(program: string, start: number, end: number): Ed
 
 /** JSON-like string literal of OpenUI Lang. */
 export const quote = (text: string) => JSON.stringify(text);
+
+/**
+ * Edits that remove statement `id` and every reference to it, or undefined when a reference is not an element of an
+ * array (it could not be removed without breaking the expression around it).
+ */
+export function dropStatement(program: string, view: ProgramView, id: string): Edit[] | undefined {
+    const statement = view.statements.find((st) => st.id === id);
+    if (!statement || id === 'root') return undefined;
+    const edits: Edit[] = [{ start: statement.start, end: Math.min(statement.end + 1, program.length), text: '' }];
+    const ref = new RegExp(`(?<![\\w$.])${id.replace(/\$/g, '\\$')}(?![\\w$(])`, 'g');
+    for (const m of view.code.matchAll(ref)) {
+        if (m.index === statement.start) continue;
+        const after = view.code.slice(m.index + id.length).trimStart();
+        if (after.startsWith('.')) return undefined; // a field read, not an element
+        const before = view.code.slice(0, m.index).trimEnd();
+        if (!before.endsWith('[') && !before.endsWith(',')) return undefined;
+        edits.push(removeFromArray(program, m.index, m.index + id.length));
+    }
+    return edits;
+}

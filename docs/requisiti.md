@@ -100,6 +100,6 @@ Priorità: **MVP** = necessario al primo lancio · **Dopo** = successivo al lanc
 |---|---|---|---|
 | L1 | Slug e titolo per la ricerca nello Store (proposta: `google-maps-market-report`) | Proposto | MVP |
 | L2 | Provare l'add-on di analisi concorrenza di compass per definire le differenze | Deciso | MVP |
-| L3 | Registrare le domande degli utenti (anonime, storage con nome sul proprio account) | Deciso | Dopo |
+| L3 | Registrare le domande degli utenti e gli esiti delle run (anonime, storage con nome sul proprio account): un record per run senza identificativi del cliente né dati delle attività, email e telefoni oscurati, al massimo 12 mesi, avviso privacy nel README. Analisi con LLM (classi di domande) dopo il lancio. Anticipato prima della 010 (decisione di Marco, 2026-12-19) | In corso (013) | MVP |
 | L4 | Change Radar: confronto fra run schedulate | Proposto | Dopo |
 | L5 | MCP App sulla propria infrastruttura AWS, solo dopo la validazione | Deciso | Dopo |

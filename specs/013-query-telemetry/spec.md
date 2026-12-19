@@ -117,9 +117,9 @@ Marco lancia un comando sul suo computer o nel cloud e ottiene due file: tutti i
 
 **Durata e trasparenza**
 
-- **FR-011**: I record DEVONO essere conservati al massimo 12 mesi: lo script dell'operatore (FR-014) offre il comando per cancellare quelli più vecchi, e l'organizzazione dello storage DEVE permettere di farlo senza riscrivere i record recenti.
+- **FR-011**: I record DEVONO essere conservati al massimo 6 mesi e cancellati **in automatico su Apify**, senza azioni di Marco: una pulizia pianificata sulla piattaforma (almeno una volta al mese) cancella i record più vecchi di 6 mesi. L'organizzazione dello storage DEVE permettere di farlo senza riscrivere i record recenti. Se la pulizia fallisce, Marco DEVE poterlo vedere (run fallita nella console) e lo script dell'operatore (FR-014) DEVE offrire anche la cancellazione a mano.
 - **FR-012**: Il README DEVE avere una sezione privacy che dice cosa viene registrato, cosa no, perché (migliorare il servizio), per quanto tempo, e che i dati non sono venduti né condivisi; la descrizione del campo della domanda nello schema di input DEVE rimandare a quella sezione in una frase.
-- **FR-013**: `docs/requisiti.md` DEVE riportare L3 come MVP e i suoi vincoli (anonimato, oscuramento, 12 mesi, avviso), e la spec 010 DEVE ricordare di ricontrollare l'avviso privacy prima della pubblicazione.
+- **FR-013**: `docs/requisiti.md` DEVE riportare L3 come MVP e i suoi vincoli (anonimato, oscuramento, 6 mesi con cancellazione automatica, avviso), e la spec 010 DEVE ricordare di ricontrollare l'avviso privacy prima della pubblicazione.
 
 **Lettura**
 
@@ -129,7 +129,7 @@ Marco lancia un comando sul suo computer o nel cloud e ottiene due file: tutti i
 ### Key Entities
 
 - **TelemetryRecord (v1)**: un record per run. Attributi principali: versione, data, durata, esito (fase, codice), domanda oscurata, lingua, sorgente (modalità, termini, località), attività (richieste, analizzate, conteggi di qualità), moduli (modulo, impostazioni), parti non coperte, impaginazione (esito, codici dei rifiuti), note (codici), chiamate LLM (passo, modello, token, costo, durata, esito) e totale, eventi addebitati, mappa sì/no, run dell'operatore sì/no. In inglese, come gli altri output letti da macchine.
-- **Dataset di telemetria**: dataset con nome sull'account dell'operatore che raccoglie i record; organizzato per periodo così che i record più vecchi di 12 mesi si cancellino in blocco.
+- **Dataset di telemetria**: dataset con nome sull'account dell'operatore che raccoglie i record; organizzato per periodo così che i record più vecchi di 6 mesi si cancellino in blocco.
 - **Riepilogo di telemetria**: file leggibile prodotto dallo script per un periodo, solo numeri e domande, in italiano.
 
 ## Success Criteria *(mandatory)*
@@ -148,14 +148,14 @@ Marco lancia un comando sul suo computer o nel cloud e ottiene due file: tutti i
 - La credenziale dell'operatore è un token Apify dell'account di Marco, salvato come variabile d'ambiente segreta dell'actor nella console (non nel repository). Se Apify permette token con permessi limitati a un solo storage, si usa quello; il piano lo verifica.
 - Le run del cliente girano con permessi limitati: la scrittura sul dataset dell'operatore passa dalla credenziale dell'operatore, non da quella della run, quindi non chiede permessi in più al cliente.
 - Il costo delle scritture è trascurabile (0,005 $ ogni 1.000 scritture nei dataset, listino Apify 2026-12-19) e lo storage occupato da un record è di pochi KB.
-- Gli storage con nome non scadono con la retention del piano (documentazione Apify), quindi la durata di 12 mesi la gestisce l'operatore con lo script.
+- Gli storage con nome non scadono con la retention del piano (documentazione Apify), quindi la durata di 6 mesi la gestisce una pulizia pianificata su Apify (il piano sceglie fra una modalità di manutenzione dell'actor e un piccolo actor separato, entrambi avviati da una pianificazione di Apify); il suo costo è trascurabile.
 - La lingua dei record è l'inglese, come riepilogo JSON e `places.json` (regola di Marco del 2026-12-19: solo gli output letti da macchine restano in inglese). Il riepilogo dello script è in italiano perché lo legge Marco.
 - Il raggruppamento delle domande con un LLM, i grafici e i cruscotti sono fuori da questa spec: verranno dopo il lancio, sui record raccolti.
-- Non si aggiunge un campo di input per rifiutare la registrazione (vedi decisione 1).
+- Non si aggiunge un campo di input per rifiutare la registrazione (decisione 1).
 - Questa spec non tocca i file della spec 012 (in corso in un altro branch) e non cambia moduli, composizione o rendering.
 
-## Decisioni da confermare
+## Decisioni (confermate da Marco, 2026-12-19)
 
-1. **Niente scelta di esclusione per il cliente.** Proposta: nessun campo "non registrare la mia domanda", perché il record è anonimo e oscurato e l'avviso è nel README. Alternativa: un campo sì/no nell'input (default: registra) che, se spento, salva solo gli esiti tecnici senza domanda, termini e località.
-2. **Durata di 12 mesi, cancellazione con lo script.** Proposta: 12 mesi, cancellazione lanciata da Marco (una volta al mese). Alternativa: una durata più breve (6 mesi) o una cancellazione automatica pianificata su Apify.
-3. **Script di lettura senza LLM in questa spec.** Proposta: esportazione e riepilogo numerico qui (User Story 4); raggruppamento con LLM in una spec dopo il lancio, con i primi record veri. Alternativa: solo la raccolta qui, anche lo script dopo.
+1. **Niente scelta di esclusione per il cliente**: nessun campo "non registrare la mia domanda"; il record è anonimo e oscurato e l'avviso è nel README.
+2. **Durata di 6 mesi, cancellazione automatica su Apify** (FR-011), non lanciata a mano.
+3. **Script di lettura senza LLM in questa spec**: esportazione e riepilogo numerico qui (User Story 4); raggruppamento con LLM in una spec dopo il lancio, con i primi record veri.

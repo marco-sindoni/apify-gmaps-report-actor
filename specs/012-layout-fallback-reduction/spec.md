@@ -4,7 +4,7 @@
 
 **Created**: 2026-12-19
 
-**Status**: Draft
+**Status**: Approved (2026-12-19, con le tre scelte)
 
 **Input**: User description: "Requisito A13: ridurre quante volte il report esce con l'impaginazione standard (2 report su 24 nelle run della 011: cifre scritte nei titoli invece dei segnaposto, espressioni non permesse nel linguaggio dell'impaginazione). Regole più chiare nel prompt con un esempio giusto e uno sbagliato, e codice che corregge da solo i casi semplici invece di scartare l'impaginazione. Da fare prima della spec 010."
 
@@ -20,7 +20,7 @@ Quanto succede oggi, dai log di tutte le 97 run reali dell'actor su Apify (18 e 
 | Accettata dopo la correzione | 32 | 33% |
 | Impaginazione standard | 12 | 12% |
 
-Nell'ultimo giro completo della 011 i report standard sono stati 2 su 24 (domande 11 e 18), ma il dato su tutte le run è peggiore. Anche quando la correzione riesce, il report costa una chiamata in più (circa il doppio dei token dell'impaginazione) e qualche secondo.
+Nell'ultimo giro completo della 011 i report standard sono stati 2 su 24 (domande 11 e 18), ma il dato su tutte le run è peggiore. Anche quando la correzione riesce, il report costa una chiamata in più (in media circa 8.500 token, 0,0012 $ e 3 secondi).
 
 Errori trovati nelle risposte rifiutate (una risposta può averne più di uno):
 
@@ -129,7 +129,7 @@ Dopo la correzione, l'impaginazione ha ancora un errore in un solo elemento (per
 
 - **FR-001**: Il log di ogni impaginazione rifiutata DEVE riportare, oltre ai codici degli errori e ai componenti, il tipo di ogni espressione vietata (operatore, condizione, funzione con il suo nome, variabile, accesso con indice, numero scritto), preso da un elenco chiuso, e le riparazioni applicate. Non DEVE mai riportare testo generato o dati estratti.
 - **FR-002**: L'actor DEVE avere un'opzione diagnostica dell'operatore (non un campo dell'input dell'utente), spenta per impostazione, che salva nello store della run le risposte rifiutate dell'impaginazione con i loro errori. L'opzione si usa solo nelle prove dell'operatore sulle fixture del progetto e non DEVE poter essere accesa da un utente dell'actor pubblico.
-- **FR-003**: Prima di scrivere le riparazioni delle espressioni vietate, una prova diagnostica reale sulle fixture DEVE raccogliere le risposte rifiutate (stima: le 20 domande di prova, circa 0,03 $). Si fa solo con l'ok di Marco. Il piano DEVE elencare i costrutti trovati e, per ciascuno, se va riparato nel codice, spiegato nel prompt o entrambi.
+- **FR-003**: Prima di scrivere le riparazioni delle espressioni vietate, una prova diagnostica reale sulle fixture DEVE raccogliere le risposte rifiutate (stima: le 20 domande di prova, circa 0,06 $ fra LLM e calcolo, come il giro completo della 011). Si fa solo con l'ok di Marco. Il piano DEVE elencare i costrutti trovati e, per ciascuno, se va riparato nel codice, spiegato nel prompt o entrambi.
 
 **Prevenzione**
 
@@ -191,6 +191,6 @@ Dopo la correzione, l'impaginazione ha ancora un errore in un solo elemento (per
 
 ## Decisioni da confermare
 
-1. **Prova diagnostica prima delle riparazioni** (FR-003, circa 0,03 $): oggi i log non dicono quali espressioni scrive il modello, e riparare al buio rischia di sistemare i casi sbagliati.
+1. **Prova diagnostica prima delle riparazioni** (FR-003, circa 0,06 $): oggi i log non dicono quali espressioni scrive il modello, e riparare al buio rischia di sistemare i casi sbagliati.
 2. **Ripiego parziale** (User Story 4): con errori residui in pochi elementi si tolgono quegli elementi invece di passare a tutto il report standard. Alternativa: solo le riparazioni della User Story 1, e il report standard come oggi per tutto il resto.
 3. **Titolo standard al posto di un titolo con cifre** (FR-006 c): il report può avere qualche titolo generico accanto a testi mirati. Alternativa: togliere l'elemento o chiedere la correzione.

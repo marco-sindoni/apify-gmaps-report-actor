@@ -176,7 +176,7 @@ description: 'Task list for 009 – Modulo generico explore (filtra, raggruppa, 
 
 - [x] T045 [P] Performance test: 2,000 places grouped and listed in under 1 s (SC-004), in `test/modules/explore/performance.test.ts`
 - [x] T046 Add two `explore` previews (Milano "quante farmacie ci sono per CAP?", New York filtered list) to `scripts/render-preview.ts`; generate them and publish them as artifacts for Marco
-- [ ] T047 Optional, paid, ONLY with Marco's explicit ok: `NODE_USE_ENV_PROXY=1 npx tsx scripts/real-runs.ts --confirm-paid-run 11 17 18 19 20` (about $0.01); record the results in `docs/run-reali-009.md`; remind Marco of this option when the PR is opened
+- [x] T047 Optional, paid, ONLY with Marco's explicit ok: `NODE_USE_ENV_PROXY=1 npx tsx scripts/real-runs.ts --confirm-paid-run 11 17 18 19 20` (about $0.01); record the results in `docs/run-reali-009.md`; remind Marco of this option when the PR is opened
 - [x] T048 Update `docs/requisiti.md` (A4 done, attributes and two-field tables as "Dopo"), `docs/stato-progetto.md` (row 009, decisions), `CLAUDE.md` (20 questions), tick these tasks with any deviations, run `npm run check`, open the PR to `main` with assignee and review request
 
 ---

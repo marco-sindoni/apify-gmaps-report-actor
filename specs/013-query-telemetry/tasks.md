@@ -84,7 +84,7 @@
 ## Phase 7: Documenti e chiusura
 
 - [x] T032 [P] `CLAUDE.md`: comando `telemetry-report`, variabili `REPORT_TELEMETRY*`, cartella `actors/telemetry-cleanup/`, regola "il record non contiene identificativi né dati delle attività"
-- [x] T033 `npm run check` verde; `docs/requisiti.md` L3 "Fatto (013)" dopo la prova reale; `docs/stato-progetto.md` (vedi T001)
+- [ ] T033 `npm run check` verde; `docs/requisiti.md` L3 "Fatto (013)" dopo la prova reale; `docs/stato-progetto.md` (vedi T001)
 
 ## Phase 8: Configurazione e prova reale (con Marco)
 

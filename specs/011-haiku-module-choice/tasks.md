@@ -2,7 +2,7 @@
 
 **Input**: documenti in `specs/011-haiku-module-choice/` (spec, plan, research, data-model, contracts/select.md, quickstart)
 
-**Status**: Approvato (2026-12-19); implementato, T036–T037 in attesa dell'ok di Marco
+**Status**: Approvato (2026-12-19); implementato; prova reale fatta (20 su 20, 100% Haiku), SC-004 non rispettato per `explore` (vedi `docs/run-reali-011.md`)
 
 **Tests**: richiesti (spec FR-005, FR-018; costituzione IV). LLM sempre simulato; le prove a pagamento sono solo T036 e T037, con l'ok di Marco.
 
@@ -104,9 +104,9 @@
 - [x] T033 Togliere il codice morto della scelta unica (`paramsJsonSchema` resta solo se usato da `moduleParamsJsonSchema`; `ownSettings` sostituito dal filtro delle chiavi in `checkRunParams`)
 - [x] T034 `npm run check` completo verde (typecheck, lint, test node e browser)
 - [x] T035 Aggiornare `docs/requisiti.md` (A12 "Fatto (011)") e `docs/stato-progetto.md` (011 "Fatta, PR in revisione")
-- [ ] T036 Prova reale delle 20 domande (Fase C, a pagamento, circa 0,02 $): **solo con l'ok di Marco**; esito in `docs/run-reali-011.md`, confronto con l'ultimo giro completo per SC-001–SC-005
-- [ ] T037 Se T036 mostra problemi di scelta legati al prompt (per esempio categorie troppo larghe), una sola tornata di correzione del prompt con nuova prova delle domande sbagliate, **solo con l'ok di Marco**
-- [ ] T038 Aprire la PR verso `main` con il riepilogo, gli scostamenti in fondo a questo file e l'esito delle prove; mai unire senza l'ok di Marco
+- [x] T036 Prova reale delle 20 domande (Fase C, a pagamento, circa 0,02 $): **solo con l'ok di Marco**; esito in `docs/run-reali-011.md`, confronto con l'ultimo giro completo per SC-001–SC-005
+- [x] T037 (non servita: nessuna scelta sbagliata) Se T036 mostra problemi di scelta legati al prompt (per esempio categorie troppo larghe), una sola tornata di correzione del prompt con nuova prova delle domande sbagliate, **solo con l'ok di Marco**
+- [x] T038 Aprire la PR verso `main` con il riepilogo, gli scostamenti in fondo a questo file e l'esito delle prove; mai unire senza l'ok di Marco
 
 ## Dependencies & Execution Order
 

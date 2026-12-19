@@ -4,7 +4,7 @@
 
 **Created**: 2026-12-19
 
-**Status**: Draft
+**Status**: Approved (2026-12-19, con le due scelte: griglia della settimana come nuovo componente; orari di consegna e asporto fuori dalla 008)
 
 **Input**: User description: "Spec 008: modulo `hours` (fasce orarie scoperte) per il report Google Maps. Requisiti A2, A1.1, A1.3–A1.5, D6 (parser degli orari, già fatto nella 001), A5 (niente orari di affluenza); costituzione principi I, II, III, IV, V. Dati reali: Milano 100 attività (50 farmacie e 50 ristoranti, orari leggibili per il 98%), New York 98 ristoranti (orari leggibili per il 98%, orari di consegna e asporto per 39)."
 

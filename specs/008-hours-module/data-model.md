@@ -73,7 +73,7 @@ Attività dell'offerta aperte in almeno una fascia scoperta, al massimo 50 (rese
 | `category` | string | — |
 | `bandsCovered` | int ≥ 1 | `count` |
 | `weeklyHours` | number \| null | `decimal` |
-| `sunday`, `late`, `open24h` | boolean | — |
+| `sunday`, `late`, `allDay` | boolean | — |
 | `rating` | number \| null | `rating` |
 | `reviewsCount` | number \| null | `count` |
 | `lat`, `lng` | number | `coordinate` |
@@ -88,7 +88,7 @@ Una riga per ogni attività analizzata; `placeKey: 'id'`, `internal: true`, solo
 | `id` | string |
 | `weeklyHours` | number \| null |
 | `hoursComplete` | boolean |
-| `sunday`, `late`, `open24h` | boolean \| null (`null` senza orari) |
+| `sunday`, `late`, `allDay` | boolean \| null (`null` senza orari) |
 | `bandsCovered` | int ≥ 0 |
 
 ## Selezione per il compositore

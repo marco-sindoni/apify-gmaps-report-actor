@@ -76,5 +76,5 @@ Per ogni run di `hours`: metriche di testata, grafico a barre di `byDay`, `WeekG
 
 - `keyFindings`: le quattro metriche di testata.
 - `topRows["hours.bands"]`: prime 5 righe con `summaryColumns`; `label` in inglese fisso, `reasons` come soli codici.
-- `places.json`: per ogni attività `results.hours` con `weeklyHours`, `hoursComplete`, `sunday`, `late`, `open24h`, `bandsCovered`.
+- `places.json`: per ogni attività `results.hours` con `weeklyHours`, `hoursComplete`, `sunday`, `late`, `allDay`, `bandsCovered`.
 - Eventi a pagamento invariati.

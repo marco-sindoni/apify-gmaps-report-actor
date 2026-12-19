@@ -100,7 +100,7 @@ Nell'impaginazione di riserva, una tabella con `weekValue` viene mostrata solo c
 **Decisione**: per ogni attività analizzata (tutte, non solo l'offerta, per `places.json`):
 
 - `weeklyHours`: somma delle ore aperte nei giorni leggibili, una cifra decimale; `hoursComplete = false` se manca qualche giorno (`null` se mancano tutti);
-- `sunday`: aperta almeno 30 minuti di domenica; `late`: aperta nella fascia delle 22 (`LATE_HOUR` = 22) in almeno un giorno; `open24h`: almeno un giorno `open24h`;
+- `sunday`: aperta almeno 30 minuti di domenica; `late`: aperta nella fascia delle 22 (`LATE_HOUR` = 22) in almeno un giorno; `allDay` (colonna; era `open24h`): almeno un giorno `open24h`;
 - `bandsCovered`: numero di fasce scoperte in cui è aperta in almeno una fascia oraria.
 
 Tabella `coverers`: le attività dell'offerta con `bandsCovered ≥ 1`, ordinate per `bandsCovered`, poi ore settimanali, poi nome e id; al massimo `MAX_COVERERS` = 50 righe. Ha `lat` e `lng`, quindi l'impaginazione di riserva la mette anche su `PlaceMap`.

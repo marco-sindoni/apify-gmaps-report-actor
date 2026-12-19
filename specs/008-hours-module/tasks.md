@@ -186,7 +186,7 @@ description: 'Task list for 008 – Modulo hours (fasce orarie scoperte)'
 - [x] T047 Remind Marco in the PR message about the optional real-LLM check (T050)
 - [ ] T048 After the merge of the other parallel spec (009) if it lands first: rebase on `main`, recheck `CATALOG_TOKEN_CAP` with four modules and the select call cap
 - [x] T049 [P] Measure the select call input tokens with three modules on both fixtures and write them in `docs/stato-progetto.md` for the pricing of spec 010
-- [ ] T050 OPTIONAL, PAID, only with Marco's explicit ok: real-LLM check of the two hours questions with `scripts/real-runs.ts --confirm-paid-run 15 16` (about $0.01 of LLM plus compute), results in `docs/run-reali-008.md`
+- [x] T050 OPTIONAL, PAID, only with Marco's explicit ok: real-LLM check of the two hours questions with `scripts/real-runs.ts --confirm-paid-run 15 16` (about $0.01 of LLM plus compute), results in `docs/run-reali-008.md`
 
 ---
 
@@ -226,4 +226,5 @@ description: 'Task list for 008 – Modulo hours (fasce orarie scoperte)'
 6. **Domande di prova**: le domande orarie sono la 15 e la 16; la ricerca reale di `real-runs.ts` diventa la 17.
 7. **Celle notturne non tratteggiate** nella preview Milano farmacie: le farmacie aperte 24 ore danno una quota diversa da zero, quindi quelle ore non sono "inattive". È il comportamento voluto (R3).
 8. **T048 aperta**: la 009 non è ancora su `main`; se arriva prima di questa PR, rifare il rebase e ricontrollare `CATALOG_TOKEN_CAP` con quattro moduli.
-9. **T050 aperta**: verifica a pagamento con l'LLM vero, solo con l'ok di Marco.
+9. **T050**: vedi punto 10.
+10. **T050 fatta** (ok di Marco, 2026-12-19): scelte giuste 4 su 4 in due giri; impaginazioni dell'LLM 2 su 4 (il primo giro è finito sulla riserva per cifre nei testi e un'espressione vietata). Aggiunto al registro il luogo dell'errore (`places`, componente e proprietà). Dettagli in `docs/run-reali-008.md`.

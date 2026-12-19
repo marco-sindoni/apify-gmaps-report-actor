@@ -4,7 +4,7 @@
 
 **Created**: 2026-12-19
 
-**Status**: Draft
+**Status**: Approved (2026-12-19)
 
 **Input**: User description: "Requisito A12: far fare a Haiku la scelta dei moduli con uno schema dell'uscita strutturata separato per ogni modulo. Oggi il fornitore di Haiku rifiuta lo schema unico (al massimo 24 campi facoltativi, al massimo 16 con tipi alternativi, e anche dentro questi limiti 'Schema is too complex'), quindi la scelta la fa sempre il modello di riserva DeepSeek. Da fare prima della spec 010. Restano il controllo dei numeri, le impostazioni stampate nel report e la regola dei testi tutti nella lingua del report."
 

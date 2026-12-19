@@ -9,6 +9,7 @@ import { correctionMessages } from '../correction.js';
 import { note } from '../notes.js';
 import type { ExecutedRun, PlannedRun, SelectionOrigin, UserNote } from '../types.js';
 import { checkSelection, type CheckedSelection, type SelectionError } from './check.js';
+import { unusedNumbers } from './numbers.js';
 import { selectMessages } from './prompt.js';
 import { selectionJsonSchema } from './schema.js';
 
@@ -77,12 +78,29 @@ function notesFromErrors(errors: SelectionError[], quality: QualityReport): User
     return notes;
 }
 
+/** Numbers of the question used by no setting and not named in an uncovered part. */
+function numbersLeftOut(question: string, selection: CheckedSelection): string[] {
+    const uncovered = selection.uncovered.map((u) => u.part).join(' ');
+    return unusedNumbers(question, selection.runs).filter((n) => !uncovered.includes(n));
+}
+
+const numbersMessage = (missing: readonly string[]) =>
+    `The question mentions ${missing.map((n) => JSON.stringify(n)).join(', ')} but no setting uses ` +
+    `${missing.length > 1 ? 'them' : 'it'}: express each with a setting of the catalog (e.g. a threshold; ` +
+    'decimals are allowed), or put that part in "uncovered" with the reason.';
+
+function withNumbersNote<T extends { notes: UserNote[]; origin: string }>(result: T, missing: readonly string[]): T {
+    // A fallback selection already says the question was not covered.
+    if (missing.length === 0 || result.origin === 'fallback') return result;
+    return { ...result, notes: [...result.notes, note('question-number-unused', missing.join(', '))] };
+}
+
 /** Choice of the modules from the question, with one correction and the default fallback (US1, FR-007–FR-010). */
 async function chooseRuns(
     input: PlanInput,
     question: string,
 ): Promise<{ runs: PlannedRun[]; language: string; origin: SelectionOrigin; notes: UserNote[] }> {
-    const { places, quality, catalog, budget } = input;
+    const { places, quality, catalog, budget, logger } = input;
     const description = catalog.describe(quality);
     const sizes = [COMPOSE_CONFIG.CATEGORY_LIST_LIMIT, ...COMPOSE_CONFIG.CATEGORY_REDUCTION];
     const candidates = sizes.map((size) => selectMessages(question, description, buildCategoryList(places, size)));
@@ -120,8 +138,28 @@ async function chooseRuns(
     if (first.kind !== 'ok') return fallback([note('llm-unavailable')]);
     const firstCheck = checkSelection(first.content, ctx);
     if (firstCheck.ok) {
+        const missing = numbersLeftOut(question, firstCheck.selection);
+        if (missing.length === 0) {
+            budget.accept(first.index);
+            return accepted(firstCheck.selection, false);
+        }
+        // One correction for numbers of the question that no setting uses (009 real runs).
+        logger?.info('Selection numbers unused', { attempt: 1, count: missing.length });
+        const retry = await budget.call({
+            ...callSpec,
+            attempt: 2,
+            candidates: [correctionMessages(first.messages, first.content, [numbersMessage(missing)])],
+        });
+        const retryCheck = retry.kind === 'ok' ? checkSelection(retry.content, ctx) : undefined;
+        if (retry.kind === 'ok' && retryCheck?.ok) {
+            const stillMissing = numbersLeftOut(question, retryCheck.selection);
+            if (stillMissing.length < missing.length) {
+                budget.accept(retry.index);
+                return withNumbersNote(accepted(retryCheck.selection, true), stillMissing);
+            }
+        }
         budget.accept(first.index);
-        return accepted(firstCheck.selection, false);
+        return withNumbersNote(accepted(firstCheck.selection, false), missing);
     }
 
     logSelectionRejected(input.logger, 1, firstCheck.errors);

@@ -83,6 +83,8 @@ export const USER_NOTE_CODES = [
     // spec 005
     'render-fallback',
     'map-basemap-unavailable',
+    // spec 009, real runs
+    'question-number-unused',
 ] as const;
 export type UserNoteCode = (typeof USER_NOTE_CODES)[number];
 

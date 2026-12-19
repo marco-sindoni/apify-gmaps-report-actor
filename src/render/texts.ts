@@ -120,6 +120,8 @@ export const NOTE_TEXTS: Record<TextsLanguage, Record<UserNoteCode, string>> = {
         'input-too-large': 'The request for the language model was too large; the standard report or layout is shown.',
         'render-fallback': 'The custom layout could not be displayed; a standard layout is shown.',
         'map-basemap-unavailable': 'The street map could not be loaded; places are shown on a plain background.',
+        'question-number-unused':
+            'Some numbers in the question were not applied as filters; check the settings used:',
     },
     it: {
         'no-module-available': 'Su questo dataset non si può eseguire nessuna analisi.',
@@ -139,6 +141,8 @@ export const NOTE_TEXTS: Record<TextsLanguage, Record<UserNoteCode, string>> = {
             "Non è stato possibile mostrare l'impaginazione personalizzata; viene mostrata quella standard.",
         'map-basemap-unavailable':
             'Non è stato possibile caricare la mappa stradale; le attività sono su sfondo neutro.',
+        'question-number-unused':
+            'Alcuni numeri della domanda non sono stati applicati come filtri; controlla le impostazioni usate:',
     },
 };
 

@@ -223,3 +223,32 @@ describe('explore questions (spec 009, FR-022)', () => {
         expect(result.runs[0]?.params).toEqual(expect.objectContaining({ sortBy: 'rating' }));
     });
 });
+
+describe('numbers of the question (009 real runs)', () => {
+    const question = 'Restaurants with at least 1,000 reviews and a rating below 4.5, most reviewed first';
+    const without = selection([{ module: 'explore', params: { reviews: { atLeast: 1000 }, sortBy: 'reviews' } }], 'en');
+    const withRating = selection(
+        [{ module: 'explore', params: { reviews: { atLeast: 1000 }, rating: { below: 4.5 }, sortBy: 'reviews' } }],
+        'en',
+    );
+
+    it('asks once more when a number is left out, and takes the corrected choice', async () => {
+        const { result, llm } = await plan(question, [without, withRating], ny);
+        expect(result.origin).toBe('llm-corrected');
+        expect(result.runs[0]?.params).toMatchObject({ rating: { below: 4.5 } });
+        expect(result.notes.map((n) => n.code)).not.toContain('question-number-unused');
+        expect(llm.requests[1]?.messages.at(-1)?.content).toContain('"4.5"');
+    });
+
+    it('keeps the first choice with a note when the correction still leaves it out', async () => {
+        const { result } = await plan(question, [without, without], ny);
+        expect(result.origin).toBe('llm');
+        const n = result.notes.find((x) => x.code === 'question-number-unused');
+        expect(n?.message).toMatch(/: 4\.5$/);
+    });
+
+    it('does not ask again when every number is used', async () => {
+        const { llm } = await plan(question, [withRating], ny);
+        expect(llm.steps()).toEqual(['select']);
+    });
+});

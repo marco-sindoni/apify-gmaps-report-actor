@@ -13,6 +13,7 @@ const MESSAGES: Record<UserNoteCode, string> = {
     'input-too-large': 'The request for the language model was too large; the standard report or layout is shown.',
     'render-fallback': 'The custom layout could not be displayed; a standard layout is shown.',
     'map-basemap-unavailable': 'The street map could not be loaded; places are shown on a plain background.',
+    'question-number-unused': 'Some numbers in the question were not applied as filters; check the settings used:',
 };
 
 /** English base message of a note code (the page translates it, spec 005). */

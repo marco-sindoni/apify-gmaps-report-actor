@@ -59,7 +59,7 @@ export function formatHour(hour: number, numberLocale: string): string {
     return text;
 }
 
-function formatWeekband(value: number, numberLocale: string): string {
+export function formatWeekband(value: number, numberLocale: string): string {
     const b = decodeWeekband(value);
     if (!b) return MISSING_VALUE;
     const days =

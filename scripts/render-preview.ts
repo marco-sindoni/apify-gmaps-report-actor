@@ -56,7 +56,7 @@ w = Query("get_report_data", {key: "hours.week"}, [])
 b = Query("get_report_data", {key: "hours.bands"}, [])
 c = Query("get_report_data", {key: "hours.coverers"}, [])
 weekCard = Card([CardHeader("La settimana"), WeekGrid(w, "offerShare", "Quota di farmacie aperte, ora per ora")])
-bandCard = Card([CardHeader("Fasce scoperte"), Table([Col("Fascia", b.band), Col("Punteggio", b.score), Col("Farmacie aperte", b.openShare), Col("Negozi aperti", b.contextShare)])])
+bandCard = Card([CardHeader("Fasce scoperte"), Table([Col("Fascia", b.band), Col("Punteggio", b.score), Col("Farmacie aperte", b.openShare), Col("Negozi aperti", b.contextShare), Col("Motivi", b.reasons)])])
 whoCard = Card([CardHeader("Chi è aperto nelle fasce scoperte"), Table([Col("Farmacia", c.name), Col("Fasce coperte", c.bandsCovered), Col("Ore a settimana", c.weeklyHours), Col("Domenica", c.sunday)]), PlaceMap(c, "Farmacie aperte nelle fasce scoperte")])`;
 
 const HOURS_LAYOUT_EN = `root = Stack([head, intro, weekCard, bandCard])

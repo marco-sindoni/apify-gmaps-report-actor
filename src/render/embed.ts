@@ -1,6 +1,7 @@
 /** Data embedded in the page and its safe encoding (research R5, FR-003, FR-016). */
 import type { ResultStore } from '../modules/store.js';
-import type { EmbeddedData } from './types.js';
+import { localizeLabels } from './labels.js';
+import type { EmbeddedData, ReportLocale } from './types.js';
 
 const isUntrusted = (v: unknown): v is { untrusted: string } =>
     typeof v === 'object' &&
@@ -19,11 +20,14 @@ export function unwrapUntrusted(value: unknown): unknown {
     return value;
 }
 
-/** Only the keys the layout reads, sorted (data-model.md EmbeddedData). */
-export function collectData(dataKeys: readonly string[], store: ResultStore): EmbeddedData {
+/** Only the keys the layout reads, sorted (data-model.md EmbeddedData), fixed labels in the report language. */
+export function collectData(dataKeys: readonly string[], store: ResultStore, locale?: ReportLocale): EmbeddedData {
     const data: EmbeddedData = {};
     for (const key of [...dataKeys].sort()) {
-        if (store.has(key)) data[key] = unwrapUntrusted(store.get(key));
+        if (!store.has(key)) continue;
+        // Fixed labels first, while scraped labels are still UntrustedText objects (never translated).
+        const value = locale ? localizeLabels(key, store.get(key), locale) : store.get(key);
+        data[key] = unwrapUntrusted(value);
     }
     return data;
 }

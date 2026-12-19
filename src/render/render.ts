@@ -92,7 +92,7 @@ async function build(
         noscript: PAGE_TEXTS[locale.texts].noscript,
         config,
         program: prepared?.program ?? '',
-        data: prepared ? collectData(prepared.dataKeys, composition.store) : {},
+        data: prepared ? collectData(prepared.dataKeys, composition.store, locale) : {},
         ...(deps.app ? { app: deps.app } : {}),
     });
     return {

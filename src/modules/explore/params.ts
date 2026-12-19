@@ -45,6 +45,16 @@ const lower = (s: string) => s.trim().toLowerCase();
 const SCALES =
     'ratingAtLeast and ratingBelow are the star rating (1 to 5); reviewsAtLeast and reviewsBelow count reviews.';
 
+/**
+ * Grouping when the composer gives none: a list when it sorts by a place field (rating, reviews), else by
+ * category. In the 009 real runs the composer left it out for "most reviewed first" and lost a filter
+ * when correcting the refused choice.
+ */
+function groupByOf(p: { groupBy?: GroupBy | undefined; sortBy?: string | undefined }): GroupBy {
+    if (p.groupBy !== undefined) return p.groupBy;
+    return p.sortBy === 'rating' || p.sortBy === 'reviews' ? 'none' : 'category';
+}
+
 export const ExploreParamsSchema = z
     .strictObject({
         categories: CategoriesParamSchema,
@@ -69,7 +79,10 @@ export const ExploreParamsSchema = z
             .max(EXPLORE.NAME_MAX)
             .optional()
             .describe('Part of the name'),
-        groupBy: z.enum(GROUP_BY).default('category').describe('Field to group by; none = list of places'),
+        groupBy: z
+            .enum(GROUP_BY)
+            .optional()
+            .describe('Field to group by; none = list. Default category, or none if sortBy is rating or reviews'),
         sortBy: z
             .enum(SORTS)
             .optional()
@@ -78,7 +91,8 @@ export const ExploreParamsSchema = z
         minGroupSize: z.number().int().min(1).max(100).default(1).describe('Drop smaller groups'),
         topK: z.number().int().min(1).max(25).default(EXPLORE.DEFAULT_TOP_K).describe(TOP_K_DESCRIPTION),
     })
-    .superRefine((p, ctx) => {
+    .superRefine((given, ctx) => {
+        const p = { ...given, groupBy: groupByOf(given) };
         const issue = (path: string, message: string) => ctx.addIssue({ code: 'custom', path: [path], message });
         if (p.ratingAtLeast !== undefined && p.ratingBelow !== undefined && p.ratingAtLeast >= p.ratingBelow) {
             issue('ratingBelow', `ratingAtLeast must be lower than ratingBelow. ${SCALES}`);
@@ -102,7 +116,8 @@ export const ExploreParamsSchema = z
             }
         }
         if (p.groupBy === 'none' && p.minGroupSize > 1) issue('minGroupSize', 'minGroupSize needs a grouping');
-    });
+    })
+    .transform((p) => ({ ...p, groupBy: groupByOf(p) }));
 export type ExploreParams = z.infer<typeof ExploreParamsSchema>;
 
 /** The sort key actually used: the given one or the default of the case. */

@@ -52,6 +52,28 @@ body {
     gap: 4px 16px;
     font-size: 0.9rem;
 }
+.r-filters {
+    margin-top: 10px;
+    font-size: 0.9rem;
+}
+.r-filters h2 {
+    font-size: 0.95rem;
+    margin: 0 0 4px;
+}
+.r-filters ul {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+.r-filters li {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 2px 12px;
+    overflow-wrap: anywhere;
+}
+.r-filter {
+    color: var(--r-muted);
+}
 .r-main {
     min-width: 0;
 }

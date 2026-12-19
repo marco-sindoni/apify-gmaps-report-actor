@@ -70,6 +70,11 @@ describe('explore in the browser (spec 009, FR-013a, SC-006)', () => {
             expect(await r.page.locator('img[src="x"]').count()).toBe(0);
             const body = await r.page.innerText('body');
             expect(body).toContain(HOSTILE.img);
+            // The settings used are printed in the report language (009 real runs).
+            const filters = await r.page.locator('.r-filters').innerText();
+            expect(filters).toContain('Impostazioni usate');
+            expect(filters).toContain('Voto: sotto 3,5');
+            expect(filters).toContain('Raggruppate per: nessuno (elenco di attività)');
         } finally {
             await r.close();
         }

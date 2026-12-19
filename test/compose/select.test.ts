@@ -186,6 +186,42 @@ describe('no optional fields in the structured output (009 real runs: provider l
         expect(optional).toBe(0);
     });
 
+    it('puts null beside an enum in an anyOf, never in a type list with the enum (provider refusal)', async () => {
+        const { selectionJsonSchema } = await import('../../src/compose/select/schema.js');
+        const schema = selectionJsonSchema(catalog.moduleIds().map((id) => catalog.declaration(id).paramsSchema));
+        const props = schema.schema.properties.runs.items.properties.params.properties as Record<string, unknown>;
+        expect(props.groupBy).toMatchObject({
+            anyOf: [{ type: 'string', enum: expect.arrayContaining(['none']) }, { type: 'null' }],
+        });
+        expect(JSON.stringify(schema)).not.toMatch(/"type":\["string","null"\],"enum"/);
+    });
+
+    it('drops settings of other modules, empty texts and empty lists of an answer', () => {
+        const answer = JSON.stringify({
+            runs: [
+                {
+                    module: 'leads',
+                    as: null,
+                    params: {
+                        categories: ['farmacia'],
+                        gaps: ['noWebsite'],
+                        days: [],
+                        fromHour: 0,
+                        groupBy: 'category',
+                        nameContains: '',
+                    },
+                },
+            ],
+            language: 'it',
+            uncovered: [],
+        });
+        const result = checkSelection(answer, ctxMi);
+        expect(result.ok && result.selection.runs[0]?.params).toEqual({
+            categories: ['Farmacia'],
+            gaps: ['noWebsite'],
+        });
+    });
+
     it('reads null as "default" in an answer', () => {
         const answer = JSON.stringify({
             runs: [

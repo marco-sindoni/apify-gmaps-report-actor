@@ -34,9 +34,16 @@ type JsonNode = Record<string, unknown>;
  * catalog text and in the code checks.
  */
 function plainNode(node: JsonNode): JsonNode {
+    if (Array.isArray(node.enum)) {
+        // An enum with a type list is refused by the primary model's provider: null goes in an anyOf.
+        const choice: JsonNode = { type: node.type, enum: node.enum };
+        return {
+            anyOf: [choice, { type: 'null' }],
+            ...(node.description !== undefined ? { description: node.description } : {}),
+        };
+    }
     const out: JsonNode = {};
     if (node.type !== undefined) out.type = [node.type, 'null'];
-    if (Array.isArray(node.enum)) out.enum = [...(node.enum as unknown[]), null];
     if (node.description !== undefined) out.description = node.description;
     if (node.items && typeof node.items === 'object') out.items = itemNode(node.items as JsonNode);
     if (node.properties && typeof node.properties === 'object') {

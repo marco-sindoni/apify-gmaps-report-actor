@@ -1,6 +1,6 @@
 # Run reali della 009 (modulo `explore`)
 
-Data: 2026-12-19, con l'ok di Marco. Actor privato sull'account del gestore, scritto con `scripts/real-runs.ts`. Spesa totale circa 0,045 $ (LLM e calcolo), in undici giri.
+Data: 2026-12-19, con l'ok di Marco. Actor privato sull'account del gestore, scritto con `scripts/real-runs.ts`. Spesa totale circa 0,07 $ (LLM e calcolo), in dodici giri.
 
 ## Esito
 
@@ -75,3 +75,18 @@ Data: 2026-12-19, con l'ok di Marco. Actor privato sull'account del gestore, scr
 
 | Run | Domanda | Attesa | Esito | Moduli | Impaginazione | Chiamate LLM | Token (in/out) | Costo LLM | Costo run | Costo scraper | Durata | Memoria max |
 | #18 | Restaurants with at least 1,000 reviews and a rating below 4.5, most reviewed first | explore, list, reviews.atLeast 1000, rating.below 4.5 | ✅ | explore {"categories":["Restaurant"],"rating":{"below":4.5},"reviews":{"atLeast":1000},"groupBy":"none","sortBy":"reviews","order":"desc","minGroupSize":1,"topK":10} | llm | 2 | 10402/806 | 0.0014 $ | 0.0001 $ | 0.0000 $ | 10 s | 69 MB |
+
+## Giro 11 (tutte le impostazioni obbligatorie, null = predefinito)
+
+Peggiorato: il fornitore di Haiku rifiuta ancora lo schema (un `enum` non può stare con un tipo `["string","null"]`), e DeepSeek, costretto a scrivere ogni impostazione, scrive anche quelle degli altri moduli, testi vuoti e liste vuote, che il catalogo rifiuta. Corretto dopo il giro: `null` accanto agli `enum` in un `anyOf`; impostazioni di altri moduli, testi vuoti e liste vuote tolti prima del controllo.
+
+| Run | Domanda | Attesa | Esito | Moduli | Impaginazione | Chiamate LLM | Token (in/out) | Costo LLM | Costo run | Costo scraper | Durata | Memoria max |
+| #11 | Which neighborhood has the fewest restaurants? | density (spec 007) or explore by neighborhood (spec 009) | ✅ | leads {"categories":[],"gaps":["noWebsite","unclaimed","noPhone","noHours","lowRating"],"minReviews":0,"topK":10}; density {"categories":[],"topK":5}; hours {"categories":[],"days":[],"fromHour":0,"toHour":24,"topK":5} | llm-corrected | 4 | 34101/1258 | 0.0039 $ | 0.0015 $ | 0.0000 $ | 25 s | 80 MB |
+| #17 | quante farmacie ci sono per CAP? | explore, Farmacia, groupBy postalCode | ✅ | explore {"categories":["Farmacia"],"excludeCategories":[],"has":[],"lacks":[],"postalCodes":[],"neighborhoods":[],"groupBy":"postalCode","sortBy":"count","order":"desc","minGroupSize":1,"topK":25} | llm-corrected | 4 | 26247/1671 | 0.0035 $ | 0.0010 $ | 0.0000 $ | 15 s | 69 MB |
+| #18 | Restaurants with at least 1,000 reviews and a rating below 4.5, most reviewed first | explore, list, reviews.atLeast 1000, rating.below 4.5 | ❌ | leads {"categories":[],"gaps":["noWebsite","unclaimed","noPhone","noHours","lowRating"],"minReviews":0,"topK":10}; density {"categories":[],"topK":5}; hours {"categories":[],"days":[],"fromHour":0,"toHour":24,"topK":5} | fallback | 4 | 34338/1447 | 0.0035 $ | 0.0001 $ | 0.0000 $ | 11 s | 70 MB |
+| #19 | farmacie senza sito web, e quante farmacie ci sono per CAP | leads (Farmacia, noWebsite) + explore (Farmacia, postalCode) | ✅ | leads {"categories":["Farmacia"],"gaps":["noWebsite"],"minReviews":0,"topK":25}; explore {"categories":["Farmacia"],"groupBy":"postalCode","sortBy":"count","order":"desc","minGroupSize":1,"topK":25} | llm-corrected | 4 | 30942/2582 | 0.0040 $ | 0.0009 $ | 0.0000 $ | 13 s | 69 MB |
+| #20 | Who should I call first to sell a website? | leads, not explore | ✅ | leads {"categories":[],"gaps":["noWebsite"],"minReviews":0,"topK":25} | llm-corrected | 3 | 20703/1219 | 0.0028 $ | 0.0006 $ | 0.0000 $ | 7 s | 75 MB |
+- Scelte attese: 4 su 5 (soglia 5) ❌
+- Impaginazioni senza riserva: 4 su 5 (soglia 5) ❌
+- Costo medio della composizione: 0.0035 $ per report (soglia 0,05 $) ✅
+- Modalità dataset (100 attività): costo medio della run 0.0008 $, di cui LLM 0.0035 $.

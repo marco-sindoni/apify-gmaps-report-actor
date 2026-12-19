@@ -2,6 +2,7 @@ import type { ModuleId, QualityReport } from '../../data/types.js';
 import type { Catalog } from '../../modules/catalog.js';
 import { createResultStore } from '../../modules/store.js';
 import type { RefusalCode } from '../../modules/types.js';
+import { describeParams } from '../../modules/describe.js';
 import { COMPOSE_CONFIG } from '../config.js';
 import type { PlannedRun } from '../types.js';
 import { SelectionSchema } from './schema.js';
@@ -44,8 +45,9 @@ function parseJson(content: string): unknown {
 }
 
 /**
- * Structured output answers every setting, with null for "default" (see selectionJsonSchema): nulls in a
- * run's `as` and `params` are removed, and so are objects left empty, before validation.
+ * Structured output answers every setting, with null for "default" (see selectionJsonSchema): nulls, empty
+ * texts and empty lists in a run's `as` and `params` are removed, and so are objects left empty, before
+ * validation. Settings of other modules (the schema lists all of them) are removed in checkSelection.
  */
 function withoutNulls(raw: unknown): unknown {
     if (!raw || typeof raw !== 'object' || !Array.isArray((raw as { runs?: unknown }).runs)) return raw;
@@ -53,7 +55,7 @@ function withoutNulls(raw: unknown): unknown {
         if (!value || typeof value !== 'object' || Array.isArray(value)) return value;
         const out: Record<string, unknown> = {};
         for (const [k, v] of Object.entries(value)) {
-            if (v === null) continue;
+            if (v === null || v === '' || (Array.isArray(v) && v.length === 0)) continue;
             const s = strip(v);
             if (s && typeof s === 'object' && !Array.isArray(s) && Object.keys(s).length === 0) continue;
             out[k] = s;
@@ -66,6 +68,13 @@ function withoutNulls(raw: unknown): unknown {
         return { ...rest, ...(as === null || as === undefined ? {} : { as }), params: strip(params) };
     });
     return { ...raw, runs };
+}
+
+/** The settings of the run's own module: the structured output lists the settings of every module. */
+function ownSettings(catalog: Catalog, module: string, params: Record<string, unknown>): Record<string, unknown> {
+    if (!(catalog.moduleIds() as readonly string[]).includes(module)) return { ...params };
+    const own = new Set(Object.keys(describeParams(catalog.declaration(module as ModuleId).paramsSchema)));
+    return Object.fromEntries(Object.entries(params).filter(([k]) => own.has(k)));
 }
 
 /**
@@ -117,7 +126,7 @@ export function checkSelection(content: string, ctx: SelectionContext): Selectio
     const names = new Set<string>();
     const emptyStore = createResultStore();
     for (const run of runs.slice(0, COMPOSE_CONFIG.MAX_RUNS)) {
-        const params = { ...run.params };
+        const params = ownSettings(ctx.catalog, run.module, run.params);
         // Category settings take only categories of the data, rewritten with their spelling (explore: excludeCategories).
         for (const setting of CATEGORY_SETTINGS) {
             const values = params[setting];

@@ -15,6 +15,8 @@ export { densityModule, runDensity } from './density/index.js';
 export { DensityParamsSchema, type DensityParams } from './density/params.js';
 export { hoursModule, runHours } from './hours/index.js';
 export { HoursParamsSchema, type HoursParams } from './hours/params.js';
+export { exploreModule, runExplore } from './explore/index.js';
+export { ExploreParamsSchema, type ExploreParams } from './explore/params.js';
 export { LeadsParamsSchema, GAP_CODES, type GapCode, type LeadsParams } from './leads/params.js';
 export type { Lead, LeadSelectionRow, Gap } from './leads/schema.js';
 export * from './types.js';

@@ -4,6 +4,7 @@
  * UntrustedText objects, never plain strings, so they are never touched here.
  */
 import type { ReasonCode as ZoneReasonCode } from '../modules/density/schema.js';
+import { FIELD_LABELS, GROUP_LABELS, type FieldCode, type GroupLabelCode } from '../modules/explore/schema.js';
 import type { ReasonCode as HourReasonCode } from '../modules/hours/schema.js';
 import type { GapCode } from '../modules/leads/params.js';
 import { decodeWeekband } from '../modules/weekband.js';
@@ -11,7 +12,7 @@ import { formatWeekband } from './format.js';
 import type { ReportLocale, TextsLanguage } from './types.js';
 
 /** `other`: the remainder row of the leads category aggregate. */
-type FixedLabelCode = GapCode | ZoneReasonCode | HourReasonCode | 'other';
+type FixedLabelCode = GapCode | ZoneReasonCode | HourReasonCode | 'other' | GroupLabelCode | FieldCode;
 
 export const FIXED_LABELS: Record<TextsLanguage, Record<FixedLabelCode, string>> = {
     en: {
@@ -26,6 +27,8 @@ export const FIXED_LABELS: Record<TextsLanguage, Record<FixedLabelCode, string>>
         dayDrop: 'Fewer open than on other days at the same hour',
         contextDrop: 'Other businesses open, few of the searched ones',
         other: 'Other categories',
+        ...GROUP_LABELS,
+        ...FIELD_LABELS,
     },
     it: {
         noWebsite: 'Senza sito web',
@@ -39,6 +42,28 @@ export const FIXED_LABELS: Record<TextsLanguage, Record<FixedLabelCode, string>>
         dayDrop: 'Meno aperti che negli altri giorni alla stessa ora',
         contextDrop: 'Altre attività aperte, poche di quelle cercate',
         other: 'Altre categorie',
+        ratingBelow3: 'Sotto 3',
+        rating3: '3–3,9',
+        rating4: '4–4,4',
+        rating45: '4,5–5',
+        reviews0: 'Nessuna recensione',
+        reviews1: '1–9',
+        reviews10: '10–99',
+        reviews100: '100–999',
+        reviews1000: '1.000+',
+        yes: 'Sì',
+        no: 'No',
+        notGiven: 'Non indicato',
+        others: 'Altri',
+        'field.rating': 'valutazione',
+        'field.reviewsCount': 'numero di recensioni',
+        'field.claimed': 'stato della scheda',
+        'field.postalCode': 'CAP',
+        'field.neighborhood': 'quartiere',
+        'field.website': 'sito web',
+        'field.phone': 'numero di telefono',
+        'field.hours': 'orari di apertura',
+        'field.category': 'categoria',
     },
 };
 

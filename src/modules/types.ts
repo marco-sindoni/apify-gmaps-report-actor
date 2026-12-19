@@ -91,6 +91,8 @@ export interface TableDeclaration {
     weekValue?: string;
     /** Only for places.json (spec 007): not described to the composer, not readable by layouts. */
     internal?: boolean;
+    /** May be empty by design (spec 009): the fallback layout leaves it out when it has no rows. */
+    emptyByDesign?: boolean;
 }
 
 /** Columns a table needs to be drawn on a WeekGrid (spec 008). */
@@ -124,6 +126,8 @@ interface ModuleMeta {
     /** Up to four metrics shown first, with short labels without digits (spec 004, research R9). */
     headline?: readonly HeadlineMetric[];
     resultSchema: z.ZodType<ModuleResult>;
+    /** False keeps the module out of the report without a question (spec 009); default true. */
+    inDefaultReport?: boolean;
 }
 
 /** A module as written: typed params (data-model.md ModuleDefinition). */

@@ -6,7 +6,7 @@ import {
     estimateTokens,
     leadsModule,
 } from '../../src/modules/index.js';
-import { milano, qualityFor } from './helpers.js';
+import { milano, newYork, qualityFor } from './helpers.js';
 
 const mi = milano();
 const catalog = createCatalog();
@@ -23,7 +23,7 @@ describe('catalog description (FR-002, FR-004, FR-005)', () => {
     const json = JSON.stringify(description);
 
     it('lists leads as available with params, tables, aggregates and metrics', () => {
-        expect(description.modules.map((m) => m.id)).toEqual(['leads', 'density', 'hours']);
+        expect(description.modules.map((m) => m.id)).toEqual(['leads', 'density', 'hours', 'explore']);
         const leads = description.modules[0];
         expect(leads?.available).toBe(true);
         expect(leads?.reason).toBeUndefined();
@@ -56,6 +56,16 @@ describe('catalog description (FR-002, FR-004, FR-005)', () => {
 
     it(`stays under ${CATALOG_TOKEN_CAP} estimated tokens`, () => {
         expect(estimateTokens(description)).toBeLessThanOrEqual(CATALOG_TOKEN_CAP);
+    });
+
+    it('describes explore compactly: tables groups and places, not matches; entry under 900 tokens (spec 009)', () => {
+        const explore = description.modules.find((m) => m.id === 'explore')!;
+        expect(explore.available).toBe(true);
+        expect(explore.tables.map((t) => t.key)).toEqual(['explore.groups', 'explore.places']);
+        expect(explore.aggregates).toEqual(['explore.byGroup']);
+        expect(Object.keys(explore.params)).toContain('groupBy');
+        expect(estimateTokens(explore)).toBeLessThanOrEqual(900);
+        expect(estimateTokens(catalog.describe(newYork().quality))).toBeLessThanOrEqual(CATALOG_TOKEN_CAP);
     });
 });
 

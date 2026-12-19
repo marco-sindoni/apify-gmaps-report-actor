@@ -31,6 +31,19 @@ describe('module availability (US2, FR-006/FR-007)', () => {
         expect(m.reviewThemes.reason).toContain('0 of 98');
     });
 
+    it('explore is always available, even without ratings, reviews, websites or postal codes (spec 009, R1)', () => {
+        expect(modulesOf(milanoRows()).explore).toEqual({ available: true });
+        expect(modulesOf(newYorkRows()).explore).toEqual({ available: true });
+        const bare = newYorkRows().map((r) => ({
+            ...(r as Record<string, unknown>),
+            totalScore: null,
+            reviewsCount: null,
+            website: null,
+            postalCode: null,
+        }));
+        expect(modulesOf(bare).explore).toEqual({ available: true });
+    });
+
     it('one place with a review text: review themes available', () => {
         const rows = newYorkRows();
         rows[0] = { ...rows[0], reviews: [{ text: 'Great steaks, slow service.', stars: 4 }] };

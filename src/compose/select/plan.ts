@@ -33,12 +33,16 @@ export interface PlanResult {
 
 const DEFAULT_LANGUAGE = 'en';
 
-/** Every available module with its default settings (FR-009). */
-function defaultRuns(catalog: Catalog, quality: QualityReport): PlannedRun[] {
+/** Available modules of the report without a question (FR-009); explore stays out (spec 009, FR-016). */
+function defaultModules(catalog: Catalog, quality: QualityReport) {
     return catalog
         .moduleIds()
-        .filter((id) => quality.modules[id]?.available)
-        .map((module) => ({ module, params: {}, source: 'default' as const }));
+        .filter((id) => quality.modules[id]?.available && catalog.declaration(id).inDefaultReport !== false);
+}
+
+/** Every available default module with its default settings (FR-009). */
+function defaultRuns(catalog: Catalog, quality: QualityReport): PlannedRun[] {
+    return defaultModules(catalog, quality).map((module) => ({ module, params: {}, source: 'default' as const }));
 }
 
 /** Notes explaining why the question could not be used as asked. */
@@ -120,10 +124,12 @@ async function chooseRuns(
 export async function planRuns(input: PlanInput): Promise<PlanResult> {
     const { question, places, quality, catalog } = input;
     const store = createResultStore();
-    const available = catalog.moduleIds().filter((id) => quality.modules[id]?.available);
+    // The always-available explore module alone does not make a report (spec 009): same exit as before.
+    const available = defaultModules(catalog, quality);
     if (available.length === 0) {
         const reasons = catalog
             .moduleIds()
+            .filter((id) => catalog.declaration(id).inDefaultReport !== false)
             .map((id) => `${id}: ${quality.modules[id]?.reason ?? 'not available'}`)
             .join(' ');
         return {

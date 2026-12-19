@@ -83,6 +83,8 @@ export function buildFallbackLayout(
         declaration.tables.forEach((table, k) => {
             if (table.internal) return;
             const key = `${run.runId}.${table.name}`;
+            const tableRows = store.get(key);
+            if (table.emptyByDesign && (!Array.isArray(tableRows) || tableRows.length === 0)) return;
             const q = `${id}Table${String.fromCharCode(65 + k)}Data`;
             const card = `${id}Table${String.fromCharCode(65 + k)}`;
             // A week table is shown only as a WeekGrid (spec 008): its 168 rows are not useful as a table.

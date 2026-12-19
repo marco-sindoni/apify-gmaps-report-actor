@@ -21,6 +21,7 @@ export function runDefaultModules(
     const summary: DefaultRunSummary[] = [];
     for (const module of catalog.moduleIds()) {
         if (!quality.modules[module]?.available) continue;
+        if (catalog.declaration(module).inDefaultReport === false) continue;
         const outcome = catalog.run({ module }, places, quality, store, collection);
         if (outcome.status !== 'ok') continue;
         const pkg = store.composerPackage(outcome.runId);

@@ -6,6 +6,8 @@ export interface SearchRequest {
     searchTerms: string[];
     location: string;
     maxPlaces: number;
+    /** Maximum cost of the scraper run in USD, from the customer's spending limit (spec 010 FR-006); absent = none. */
+    maxTotalChargeUsd?: number;
 }
 
 export interface DatasetRequest {

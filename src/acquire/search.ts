@@ -29,7 +29,10 @@ export async function acquireBySearch(request: SearchRequest, gateway: ApifyGate
 
     let run;
     try {
-        run = await gateway.runScraper(buildScraperInput(request), { timeoutSecs });
+        run = await gateway.runScraper(buildScraperInput(request), {
+            timeoutSecs,
+            ...(request.maxTotalChargeUsd !== undefined ? { maxTotalChargeUsd: request.maxTotalChargeUsd } : {}),
+        });
     } catch (err) {
         const platformMessage = err instanceof Error ? err.message : String(err);
         return {

@@ -1,6 +1,8 @@
-import { acquire, toAcquisitionRequest, type ApifyGateway } from './acquire/index.js';
+import { ACQUIRE, acquire, toAcquisitionRequest, type ApifyGateway } from './acquire/index.js';
+import { readScraperPrice } from './acquire/pricing.js';
 import { compose, type Composition, type LlmClient } from './compose/index.js';
 import { LAYOUT_REJECTED_KEY } from './compose/diagnostics.js';
+import { note } from './compose/notes.js';
 import { validateAndNormalize } from './data/index.js';
 import { parseInputOrError } from './input.js';
 import { createCatalog } from './modules/catalog.js';
@@ -14,9 +16,11 @@ import {
     deliverReport,
     spendingCap,
     spendingLimitMessage,
+    spendingReducedMessage,
     type Charger,
     type OutputStore,
     type RunSummary,
+    type SearchCost,
     type SpendingCap,
 } from './output/index.js';
 
@@ -130,28 +134,47 @@ export async function runPipeline(rawInput: unknown, deps: PipelineDeps): Promis
 
     trace?.enter('spending-limit');
 
-    // Stage 1b (spec 006 FR-012): the user's spending limit, before any paid work.
-    const cap = deps.charger
-        ? spendingCap(deps.charger.pricing(), parsed.input.maxPlaces)
-        : spendingCap(
-              { payPerEvent: false, prices: {}, maxTotalChargeUsd: Infinity, chargedUsd: 0 },
-              parsed.input.maxPlaces,
-          );
+    // Stage 1b (spec 006 FR-012, spec 010 FR-006): the user's spending limit, before any paid work. In search mode
+    // the limit covers the scraper run too: its price is read only when there is a limit to split.
+    const pricing = deps.charger?.pricing() ?? {
+        payPerEvent: false,
+        prices: {},
+        maxTotalChargeUsd: Infinity,
+        chargedUsd: 0,
+    };
+    let search: SearchCost | undefined;
+    if (!parsed.input.datasetId && pricing.payPerEvent && Number.isFinite(pricing.maxTotalChargeUsd)) {
+        const price = await readScraperPrice(gateway);
+        if (price.source === 'fallback') {
+            logger.warning(
+                'Could not read the Google Maps Scraper price list; using the highest known price ' +
+                    `(${price.pricePerPlace} $ per place) to reserve the budget.`,
+            );
+        }
+        search = {
+            terms: Math.max(parsed.input.searchTerms?.length ?? 1, 1),
+            scraperPricePerPlace: price.pricePerPlace,
+            scraperStartReserveUsd: ACQUIRE.scraperStartReserveUsd,
+            llmReserveUsd: ACQUIRE.llmReserveUsd,
+        };
+    }
+    const cap = spendingCap(pricing, parsed.input.maxPlaces, search);
     if (cap.kind === 'insufficient') {
         logger.error('Spending limit too low for a report', { limitUsd: cap.limitUsd, requiredUsd: cap.requiredUsd });
         return failed('spending-limit', 'spending-limit', spendingLimitMessage(cap));
     }
     if (trace) trace.cap = cap;
     if (cap.kind === 'reduced') {
-        logger.warning(
-            `Maximum places reduced from ${cap.requested} to ${cap.applied} to stay within your maximum cost per run.`,
-        );
+        logger.warning(spendingReducedMessage(cap));
     }
     const input = { ...parsed.input, maxPlaces: cap.applied };
     lap('input');
     trace?.enter('acquire');
 
     const request = toAcquisitionRequest(input);
+    if (request.mode === 'search' && cap.scraperBudgetUsd !== undefined) {
+        request.maxTotalChargeUsd = cap.scraperBudgetUsd;
+    }
     if (request.mode === 'dataset' && request.ignoredSearch) {
         logger.warning('Both a dataset ID and search terms were given: using the dataset, the search is ignored.');
     }
@@ -208,6 +231,9 @@ export async function runPipeline(rawInput: unknown, deps: PipelineDeps): Promis
         cost: composition.usage.totalCost,
     });
 
+    // Spec 010 FR-008: a run reduced by the spending limit says so in the report too (numbers in the summary).
+    if (cap.kind === 'reduced')
+        composition.notes.push(note('spending-limit-reduced', `${cap.requested} → ${cap.applied}`));
     if (trace) trace.composition = composition;
     lap('compose');
     trace?.enter('render');

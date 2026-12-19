@@ -129,6 +129,8 @@ export const NOTE_TEXTS: Record<TextsLanguage, Record<UserNoteCode, string>> = {
         'question-number-unused': 'Some numbers in the question were not applied as filters; check the settings used:',
         'run-params-invalid': 'This requested analysis could not be set up and is not shown:',
         'run-params-default': 'This analysis uses its default settings because the request limit was reached:',
+        'spending-limit-reduced':
+            'Fewer places were collected than requested, to stay within your maximum cost per run:',
     },
     it: {
         'no-module-available': 'Su questo dataset non si può eseguire nessuna analisi.',
@@ -153,6 +155,8 @@ export const NOTE_TEXTS: Record<TextsLanguage, Record<UserNoteCode, string>> = {
         'run-params-invalid': 'Questa analisi richiesta non si è potuta impostare e non viene mostrata:',
         'run-params-default':
             'Questa analisi usa le impostazioni predefinite perché è stato raggiunto il limite di richieste:',
+        'spending-limit-reduced':
+            'Sono state raccolte meno attività di quelle richieste, per restare nel costo massimo per run:',
     },
 };
 

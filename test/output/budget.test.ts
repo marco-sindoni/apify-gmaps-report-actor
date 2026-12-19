@@ -1,5 +1,12 @@
 import { describe, expect, it } from 'vitest';
-import { spendingCap, spendingLimitMessage } from '../../src/output/budget.js';
+import {
+    scraperPlaces,
+    spendingCap,
+    spendingLimitMessage,
+    spendingReducedMessage,
+    type SearchCost,
+    type SpendingCap,
+} from '../../src/output/budget.js';
 import type { ChargerPricing } from '../../src/output/charge.js';
 
 const pricing = (over: Partial<ChargerPricing> = {}): ChargerPricing => ({
@@ -59,5 +66,121 @@ describe('spending limit before acquisition (FR-012, research R4)', () => {
             kind: 'reduced',
             applied: 20,
         });
+    });
+});
+
+describe('spending limit with the scraper, search mode (spec 010 FR-006, FR-007, SC-004)', () => {
+    const real = (over: Partial<ChargerPricing> = {}): ChargerPricing => ({
+        payPerEvent: true,
+        prices: { report: 0.05, 'place-analyzed': 0.001 },
+        maxTotalChargeUsd: Infinity,
+        chargedUsd: 0,
+        ...over,
+    });
+    const search = (terms: number, scraperPricePerPlace: number): SearchCost => ({
+        terms,
+        scraperPricePerPlace,
+        scraperStartReserveUsd: 0.005,
+        llmReserveUsd: 0.005,
+    });
+    const spent = (cap: SpendingCap, p: ChargerPricing, s: SearchCost) =>
+        cap.kind === 'insufficient'
+            ? 0
+            : (p.prices.report ?? 0) +
+              cap.applied * (p.prices['place-analyzed'] ?? 0) +
+              scraperPlaces(cap.applied, s.terms) * s.scraperPricePerPlace +
+              s.scraperStartReserveUsd +
+              s.llmReserveUsd;
+
+    // SC-004: limits from 0.05 $ to 5 $, 1–3 terms, free-plan and paid prices, listing and fallback prices.
+    const cases: [limit: number, terms: number, price: number, maxPlaces: number][] = [
+        [0.05, 1, 0.004, 100],
+        [0.1, 1, 0.004, 100],
+        [0.2, 2, 0.004, 100],
+        [0.5, 1, 0.004, 100],
+        [0.5, 3, 0.003, 100],
+        [1, 2, 0.003, 500],
+        [1, 3, 0.002, 1000],
+        [2, 1, 0.0015, 1000],
+        [5, 3, 0.004, 1000],
+        [5, 1, 0.003, 100],
+    ];
+    for (const [limit, terms, price, maxPlaces] of cases) {
+        it(`never exceeds a ${limit} $ limit (${terms} terms, ${price} $ per place, ${maxPlaces} places)`, () => {
+            const p = real({ maxTotalChargeUsd: limit });
+            const s = search(terms, price);
+            const cap = spendingCap(p, maxPlaces, s);
+            expect(spent(cap, p, s)).toBeLessThanOrEqual(limit + 1e-9);
+            if (cap.kind === 'insufficient') {
+                expect(cap.scraper).toBe(true);
+                expect(cap.requiredUsd).toBeGreaterThan(limit);
+                return;
+            }
+            expect(cap.applied).toBeGreaterThanOrEqual(10);
+            expect(cap.applied).toBeLessThanOrEqual(maxPlaces);
+            expect(cap.scraperBudgetUsd).toBeLessThanOrEqual(
+                scraperPlaces(cap.applied, terms) * price + s.scraperStartReserveUsd + 1e-9,
+            );
+            if (cap.kind === 'reduced') {
+                // One more place would not fit.
+                const more = { ...cap, applied: cap.applied + 1 };
+                expect(spent(more, p, s)).toBeGreaterThan(limit - 1e-9);
+            }
+        });
+    }
+
+    it('covers 100 places on a 0.50 $ limit only partly, and stops below the minimum', () => {
+        const cap = spendingCap(real({ maxTotalChargeUsd: 0.5 }), 100, search(1, 0.004));
+        // 0.05 + n × 0.005 + 0.01 ≤ 0.5 → n = 88.
+        expect(cap).toMatchObject({ kind: 'reduced', applied: 88, scraperBudgetUsd: 0.357, reserveUsd: 0.01 });
+        const low = spendingCap(real({ maxTotalChargeUsd: 0.1 }), 100, search(1, 0.004));
+        expect(low).toEqual({
+            kind: 'insufficient',
+            requested: 100,
+            applied: 0,
+            limitUsd: 0.1,
+            requiredUsd: 0.11,
+            scraper: true,
+        });
+        if (low.kind !== 'insufficient') return;
+        expect(spendingLimitMessage(low)).toBe(
+            'Your maximum cost per run (0.10 $) does not cover the Google Maps Scraper run and a report with at least ' +
+                '10 places: set it to at least 0.11 $.',
+        );
+    });
+
+    it('rounds the places to what the scraper really looks for with several terms', () => {
+        // 3 terms: the scraper looks for 3 × ⌈n / 3⌉ places.
+        const cap = spendingCap(real({ maxTotalChargeUsd: 0.2 }), 100, search(3, 0.004));
+        expect(cap.kind).toBe('reduced');
+        if (cap.kind !== 'reduced') return;
+        expect(0.05 + cap.applied * 0.001 + scraperPlaces(cap.applied, 3) * 0.004 + 0.01).toBeLessThanOrEqual(0.2);
+    });
+
+    it('sets the scraper budget even when the limit covers every place', () => {
+        expect(spendingCap(real({ maxTotalChargeUsd: 5 }), 100, search(1, 0.004))).toEqual({
+            kind: 'none',
+            requested: 100,
+            applied: 100,
+            scraperPricePerPlace: 0.004,
+            scraperBudgetUsd: 0.405,
+            reserveUsd: 0.01,
+        });
+    });
+
+    it('ignores the scraper without a limit or outside pay-per-event', () => {
+        expect(spendingCap(real(), 100, search(1, 0.004))).toEqual({ kind: 'none', requested: 100, applied: 100 });
+        expect(spendingCap(real({ payPerEvent: false, maxTotalChargeUsd: 0.1 }), 100, search(1, 0.004)).kind).toBe(
+            'none',
+        );
+    });
+
+    it('writes the reduction message with the scraper', () => {
+        const cap = spendingCap(real({ maxTotalChargeUsd: 0.5 }), 100, search(1, 0.004));
+        if (cap.kind !== 'reduced') throw new Error('not reduced');
+        expect(spendingReducedMessage(cap)).toBe(
+            'Maximum places reduced from 100 to 88 so that the Google Maps Scraper run and this report together stay ' +
+                'within your maximum cost per run (0.50 $).',
+        );
     });
 });

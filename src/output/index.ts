@@ -10,7 +10,13 @@ import { buildPlacesDetail } from './details.js';
 import type { OutputStore } from './store.js';
 import { buildSummary, summaryBytes, type RunSummary } from './summary.js';
 
-export { spendingCap, spendingLimitMessage, type SpendingCap } from './budget.js';
+export {
+    spendingCap,
+    spendingLimitMessage,
+    spendingReducedMessage,
+    type SearchCost,
+    type SpendingCap,
+} from './budget.js';
 export { chargePlan, createApifyCharger, type Charger, type ChargerPricing } from './charge.js';
 export { EVENTS, OUTPUT } from './constants.js';
 export { createApifyOutputStore, type OutputStore } from './store.js';

@@ -26,7 +26,7 @@
     "maxPlaces": {
       "title": "Maximum places",
       "type": "integer",
-      "description": "Upper limit of places to scrape and analyze, in total across all search terms. Keeps the cost predictable. With an existing dataset, at most twice this many rows are read.",
+      "description": "Upper limit of places to scrape and analyze, in total across all search terms. Keeps the cost predictable: 100 places cost about $0.15 for the report plus about $0.40 for Google Maps Scraper with a new search (free-plan prices, see \"How much does it cost\" in the README). With an existing dataset, at most twice this many rows are read.",
       "default": 100,
       "minimum": 10,
       "maximum": 1000
@@ -36,7 +36,7 @@
       "type": "string",
       "resourceType": "dataset",
       "resourcePermissions": ["READ"],
-      "description": "Optional: ID (or \"username~dataset-name\") of a dataset already produced by Google Maps Scraper. When set, no new scraping is done and search terms are ignored.",
+      "description": "Optional: ID (or \"username~dataset-name\") of a dataset already produced by Google Maps Scraper. When set, no new scraping is done and search terms are ignored: a 100-place report then costs about $0.15 (free-plan prices).",
       "sectionCaption": "Use existing data"
     }
   },

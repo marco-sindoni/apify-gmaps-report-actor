@@ -8,7 +8,7 @@ description: 'Task list for 010 – Monetizzazione e lancio'
 
 **Prerequisites**: plan.md, spec.md, research.md, data-model.md, contracts/budget.md, contracts/store-launch.md, quickstart.md
 
-**Status**: Bozza, in attesa dell'ok di Marco
+**Status**: Approvati (Marco, 2026-12-19)
 
 **Tests**: richiesti (costituzione, principio IV). In ogni fase si scrivono prima i test, che devono fallire prima dell'implementazione. Nessuna rete e nessun costo nei test.
 
@@ -25,8 +25,8 @@ description: 'Task list for 010 – Monetizzazione e lancio'
 
 ## Phase 1: Setup
 
-- [ ] T001 Create `scripts/pricing/prices.ts` with the approved price list per tier, `minimalMaxTotalChargeUsd`, the scraper price list with `readAt` and the measured costs with their source files (data-model.md PriceList), frozen and typed with `Tier`
-- [ ] T002 [P] Add to `src/acquire/constants.ts` the scraper fallback prices (`scraperFallbackPriceFree` 0.004, `scraperFallbackPricePaid` 0.003, listing date in a comment), `llmAndStartReserveUsd` 0.01 and `scraperListingTimeoutSecs` 5 (research R3, R4)
+- [x] T001 Create `scripts/pricing/prices.ts` with the approved price list per tier, `minimalMaxTotalChargeUsd`, the scraper price list with `readAt` and the measured costs with their source files (data-model.md PriceList), frozen and typed with `Tier`
+- [x] T002 [P] Add to `src/acquire/constants.ts` the scraper fallback prices (`scraperFallbackPriceFree` 0.004, `scraperFallbackPricePaid` 0.003, listing date in a comment), `llmAndStartReserveUsd` 0.01 and `scraperListingTimeoutSecs` 5 (research R3, R4)
 
 ---
 
@@ -34,10 +34,10 @@ description: 'Task list for 010 – Monetizzazione e lancio'
 
 **⚠️ CRITICAL**: le user story partono dopo questa fase
 
-- [ ] T003 [P] Test: cost estimates for 10, 100 and 1,000 places × search/dataset × four tiers match hand-computed values within 0.01 $ (SC-001), and the operator's net margin is positive in all 24 combinations with measured compute × 3 (FR-003, SC-002), in `test/scripts/pricing.test.ts`
-- [ ] T004 Implement `costEstimates()` and the table renderers (Italian and English, same numbers) in `scripts/pricing/tables.ts` (data-model.md CostEstimate)
-- [ ] T005 Implement `scripts/pricing/build-tables.ts`: rewrites the blocks between `<!-- pricing:start -->` and `<!-- pricing:end -->` in `docs/prezzi.md` and `README.md`; `--check` exits non-zero if a block is stale
-- [ ] T006 Test: the pricing blocks in `docs/prezzi.md` and `README.md` are current (same pattern as the `library.json` test), in `test/scripts/pricing-tables.test.ts`
+- [x] T003 [P] Test: cost estimates for 10, 100 and 1,000 places × search/dataset × four tiers match hand-computed values within 0.01 $ (SC-001), and the operator's net margin is positive in all 24 combinations with measured compute × 3 (FR-003, SC-002), in `test/scripts/pricing.test.ts`
+- [x] T004 Implement `costEstimates()` and the table renderers (Italian and English, same numbers) in `scripts/pricing/tables.ts` (data-model.md CostEstimate)
+- [x] T005 Implement `scripts/pricing/build-tables.ts`: rewrites the blocks between `<!-- pricing:start -->` and `<!-- pricing:end -->` in `docs/prezzi.md` and `README.md`; `--check` exits non-zero if a block is stale
+- [x] T006 Test: the pricing blocks in `docs/prezzi.md` and `README.md` are current (same pattern as the `library.json` test), in `test/scripts/pricing-tables.test.ts`
 
 **Checkpoint**: tabelle generate e verificate
 
@@ -49,14 +49,14 @@ description: 'Task list for 010 – Monetizzazione e lancio'
 
 **Independent Test**: test di `spendingCap` e della pipeline con gateway e charger simulati: la spesa prevista non supera mai il limite e sotto il minimo lo scraper non parte.
 
-- [ ] T007 [P] [US2] Test: `readScraperPrice` returns the listing price of `place-scraped` for FREE (non-paying) and BRONZE (paying); falls back to the constants with `source: 'fallback'` on error, timeout, missing event or malformed listing (validated with Zod), in `test/acquire/pricing.test.ts`
-- [ ] T008 [US2] Implement `src/acquire/pricing.ts` (`ScraperPrice`, `readScraperPrice(gateway, userIsPaying)`) and add `getScraperListing()` to the gateway interface, the real gateway (`Actor.apifyClient.actor(...).get()` with timeout) and `test/acquire/fake-gateway.ts`
-- [ ] T009 [P] [US2] Test: `spendingCap` in search mode for SC-004's 10 combinations (limits from 0.05 $ to 5 $, 1–3 search terms, paying and non-paying prices, listing and fallback): `none`/`reduced`/`insufficient` as in contracts/budget.md, `terms × ⌈applied / terms⌉ × price + reserve + events ≤ limit − charged`, `scraperBudgetUsd` set only when a limit exists; dataset mode unchanged, in `test/output/budget.test.ts`
-- [ ] T010 [US2] Extend `spendingCap` with the search-mode branch, `scraperPricePerPlace`, `scraperBudgetUsd`, `reserveUsd` (data-model.md SpendingCap) and the two English messages of contracts/budget.md, in `src/output/budget.ts`
-- [ ] T011 [P] [US2] Test: in search mode the pipeline reads the scraper price only when a limit exists, passes `maxTotalChargeUsd = scraperBudgetUsd` to `runScraper`, never calls the scraper or charges when `insufficient`, and the reduction note and summary field carry requested/applied; dataset mode never reads the listing, in `test/acquire/pipeline.test.ts` and `test/output/charging-pipeline.test.ts`
-- [ ] T012 [US2] Wire it in stage 1b of `src/pipeline.ts` (listing read in search mode, `userIsPaying` from the injected deps) and pass `maxTotalChargeUsd` through `runScraper` options to `Actor.call` in `src/acquire/gateway.ts`; log line when the fallback price is used
-- [ ] T013 [P] [US2] Test: telemetry record keeps the same `spendingCap` shape and the `spending-limit` failure code for the new insufficient case, in `test/telemetry/`
-- [ ] T014 [US2] Set `maxMemoryMbytes: 1024` in `.actor/actor.json` (FR-017) and add a test that reads it, in `test/fixtures.test.ts` or a new `test/actor-config.test.ts`
+- [x] T007 [P] [US2] Test: `readScraperPrice` returns the listing price of `place-scraped` for FREE (non-paying) and BRONZE (paying); falls back to the constants with `source: 'fallback'` on error, timeout, missing event or malformed listing (validated with Zod), in `test/acquire/pricing.test.ts`
+- [x] T008 [US2] Implement `src/acquire/pricing.ts` (`ScraperPrice`, `readScraperPrice(gateway, userIsPaying)`) and add `getScraperListing()` to the gateway interface, the real gateway (`Actor.apifyClient.actor(...).get()` with timeout) and `test/acquire/fake-gateway.ts`
+- [x] T009 [P] [US2] Test: `spendingCap` in search mode for SC-004's 10 combinations (limits from 0.05 $ to 5 $, 1–3 search terms, paying and non-paying prices, listing and fallback): `none`/`reduced`/`insufficient` as in contracts/budget.md, `terms × ⌈applied / terms⌉ × price + reserve + events ≤ limit − charged`, `scraperBudgetUsd` set only when a limit exists; dataset mode unchanged, in `test/output/budget.test.ts`
+- [x] T010 [US2] Extend `spendingCap` with the search-mode branch, `scraperPricePerPlace`, `scraperBudgetUsd`, `reserveUsd` (data-model.md SpendingCap) and the two English messages of contracts/budget.md, in `src/output/budget.ts`
+- [x] T011 [P] [US2] Test: in search mode the pipeline reads the scraper price only when a limit exists, passes `maxTotalChargeUsd = scraperBudgetUsd` to `runScraper`, never calls the scraper or charges when `insufficient`, and the reduction note and summary field carry requested/applied; dataset mode never reads the listing, in `test/acquire/pipeline.test.ts` and `test/output/charging-pipeline.test.ts`
+- [x] T012 [US2] Wire it in stage 1b of `src/pipeline.ts` (listing read in search mode, `userIsPaying` from the injected deps) and pass `maxTotalChargeUsd` through `runScraper` options to `Actor.call` in `src/acquire/gateway.ts`; log line when the fallback price is used
+- [x] T013 [P] [US2] Test: telemetry record keeps the same `spendingCap` shape and the `spending-limit` failure code for the new insufficient case, in `test/telemetry/`
+- [x] T014 [US2] Set `maxMemoryMbytes: 1024` in `.actor/actor.json` (FR-017) and add a test that reads it, in `test/fixtures.test.ts` or a new `test/actor-config.test.ts`
 
 **Checkpoint**: limite di spesa esteso, `npm run check` verde
 
@@ -68,8 +68,8 @@ description: 'Task list for 010 – Monetizzazione e lancio'
 
 **Independent Test**: T003 e T006 verdi; il documento cita fonte e data di ogni numero.
 
-- [ ] T015 [US1] Write `docs/prezzi.md` in Italian: who pays what (spec "Contesto"), measured costs with sources, approved prices per tier, generated tables (T005), cost of dropping `apify-actor-start` (research R5), minimum spending limit 0.06 $, rules for changing prices (14 days, once a month after the first paying customer), free-plan customers
-- [ ] T016 [P] [US1] Add to `docs/prezzi.md` the comparison with at least four Store actors (compass scraper and its competitor-analysis add-on, two Google Maps lead actors, one paid analysis actor) with price per 100 places and what our report adds or lacks, read from the public Store API with the date
+- [x] T015 [US1] Write `docs/prezzi.md` in Italian: who pays what (spec "Contesto"), measured costs with sources, approved prices per tier, generated tables (T005), cost of dropping `apify-actor-start` (research R5), minimum spending limit 0.06 $, rules for changing prices (14 days, once a month after the first paying customer), free-plan customers
+- [x] T016 [P] [US1] Add to `docs/prezzi.md` the comparison with at least four Store actors (compass scraper and its competitor-analysis add-on, two Google Maps lead actors, one paid analysis actor) with price per 100 places and what our report adds or lacks, read from the public Store API with the date
 
 ---
 
@@ -79,24 +79,24 @@ description: 'Task list for 010 – Monetizzazione e lancio'
 
 **Independent Test**: test dei nomi del README verdi; `docs/lancio.md` provato su una copia privata (T031).
 
-- [ ] T017 [US4] Move the developer sections of `README.md` (commands, map, telemetry variables, cleanup) to `docs/sviluppo.md` in Italian; point `CLAUDE.md` to it where it mentions the README
-- [ ] T018 [US4] Write the public `README.md` in English with the sections of contracts/store-launch.md (examples linked as placeholders until T032), the pricing block (T005), languages (FR-014a), limits, FAQ
-- [ ] T019 [US4] Extend the README Privacy section (FR-015): LLM inputs, untrusted scraped text, Geoapify only when on, the anonymous record as the only data kept outside the customer's storages; check it field by field against `src/telemetry/record.ts` and list the check in `docs/lancio.md`
-- [ ] T020 [P] [US4] Test: every input field name in `.actor/input_schema.json`, the two event names and the output names (`report.html`, `places.json`, summary) quoted in the README exist, and no other `REPORT_*` variable or input name is quoted, in `test/scripts/readme.test.ts`
-- [ ] T021 [P] [US4] Update the descriptions of `maxPlaces`, `datasetId` and the question field in `.actor/input_schema.json` with the cost per 100 places and the link to the Privacy section (FR-009, FR-012 of 013); keep `src/input.ts` in step if a description is mirrored there
-- [ ] T022 [US4] Write `docs/lancio.md` in Italian: ordered console steps of research R11 with the event titles and descriptions of contracts/store-launch.md, environment variables (FR-015a), checks (`REPORT_LAYOUT_DIAGNOSTICS` absent, cleanup schedule active, map variables absent), copy-first rule, the significant-change warning, and the post-publication checks
+- [x] T017 [US4] Move the developer sections of `README.md` (commands, map, telemetry variables, cleanup) to `docs/sviluppo.md` in Italian; point `CLAUDE.md` to it where it mentions the README
+- [x] T018 [US4] Write the public `README.md` in English with the sections of contracts/store-launch.md (examples linked as placeholders until T032), the pricing block (T005), languages (FR-014a), limits, FAQ
+- [x] T019 [US4] Extend the README Privacy section (FR-015): LLM inputs, untrusted scraped text, Geoapify only when on, the anonymous record as the only data kept outside the customer's storages; check it field by field against `src/telemetry/record.ts` and list the check in `docs/lancio.md`
+- [x] T020 [P] [US4] Test: every input field name in `.actor/input_schema.json`, the two event names and the output names (`report.html`, `places.json`, summary) quoted in the README exist, and no other `REPORT_*` variable or input name is quoted, in `test/scripts/readme.test.ts`
+- [x] T021 [P] [US4] Update the descriptions of `maxPlaces`, `datasetId` and the question field in `.actor/input_schema.json` with the cost per 100 places and the link to the Privacy section (FR-009, FR-012 of 013); keep `src/input.ts` in step if a description is mirrored there
+- [x] T022 [US4] Write `docs/lancio.md` in Italian: ordered console steps of research R11 with the event titles and descriptions of contracts/store-launch.md, environment variables (FR-015a), checks (`REPORT_LAYOUT_DIAGNOSTICS` absent, cleanup schedule active, map variables absent), copy-first rule, the significant-change warning, and the post-publication checks
 
 ---
 
 ## Phase 6: User Story 5 – Mappa solo con licenza (Priority: P2)
 
-- [ ] T023 [P] [US5] Write `docs/geoapify-richiesta.md`: the English request of FR-020 ready for Marco to send, and where to record the answer (O11)
+- [x] T023 [P] [US5] Write `docs/geoapify-richiesta.md`: the English request of FR-020 ready for Marco to send, and where to record the answer (O11)
 
 ---
 
 ## Phase 7: User Story 3 – Voci attese della verifica (Priority: P1, preparazione)
 
-- [ ] T024 [P] [US3] Write `docs/verifica-addebito.md` with the expected items of the three test runs per account (data-model.md BillingCheck, FR-010, FR-011a) and empty "observed" columns, plus the steps of research R9
+- [x] T024 [P] [US3] Write `docs/verifica-addebito.md` with the expected items of the three test runs per account (data-model.md BillingCheck, FR-010, FR-011a) and empty "observed" columns, plus the steps of research R9
 
 ---
 
@@ -110,8 +110,8 @@ description: 'Task list for 010 – Monetizzazione e lancio'
 
 ## Phase 9: Polish e chiusura
 
-- [ ] T033 [P] Update `docs/requisiti.md`: M1–M4, L1 (slug and title fixed), O11 (request prepared), T4 (expected items written, check after publication)
-- [ ] T034 [P] Update `docs/stato-progetto.md` (row 010, decisions on prices and spending limit)
+- [x] T033 [P] Update `docs/requisiti.md`: M1–M4, L1 (slug and title fixed), O11 (request prepared), T4 (expected items written, check after publication)
+- [x] T034 [P] Update `docs/stato-progetto.md` (row 010, decisions on prices and spending limit)
 - [ ] T035 Run `npm run check` and `npx tsx scripts/pricing/build-tables.ts --check`; open the PR to `main` with README, `docs/prezzi.md` and `docs/lancio.md` attached as previews in the thread; merge only with Marco's ok
 
 ---
@@ -125,6 +125,15 @@ description: 'Task list for 010 – Monetizzazione e lancio'
 - [ ] T044 [US6] Ask Marco's ok (at most 0.25 $); run the scraper's competitor-analysis add-on on 10 competitors and our actor on the same search; write `docs/confronto-compass.md` and the three-line README section
 
 ---
+
+## Scostamenti dall'implementazione (2026-12-19)
+
+- **Riserva divisa in due** (T002, T010): invece di un'unica `llmAndStartReserveUsd` da 0,01 $, `scraperStartReserveUsd` 0,005 $ (aggiunta al limite della run dello scraper, per il suo avvio) e `llmReserveUsd` 0,005 $ (per l'LLM). Il totale riservato resta 0,01 $ come nel data-model.
+- **Nota nel report** (FR-008): nuovo codice di nota `spending-limit-reduced` con i testi in italiano e inglese e i numeri "richieste → applicate"; vale anche in modalità dataset (prima la riduzione compariva solo nel log e nel riepilogo).
+- **Tabelle formattate con Prettier** (T005, T006): lo script e il test passano il file per Prettier, così le tabelle generate restano uguali dopo `prettier --write`.
+- **T013**: nessun test nuovo della telemetria: la forma di `limitReduced` e il codice `spending-limit` non cambiano, e i test esistenti della telemetria passano.
+- **T020**: i controlli del README e della memoria sono in `test/actor-config.test.ts` invece che in `test/scripts/readme.test.ts`.
+- **T030** (da fare con l'ok di Marco): le run del gestore sul proprio actor non sono a eventi, quindi il ramo del limite non scatta nelle sue run. La verifica utile (lo scraper accetta un limite sotto il suo minimo di 0,50 $?) si fa lanciando direttamente lo scraper dal conto di Marco con `maxTotalChargeUsd` 0,30 $ e 20 attività (circa 0,08 $).
 
 ## Dependencies & Execution Order
 

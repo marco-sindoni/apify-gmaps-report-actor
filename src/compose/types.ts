@@ -120,6 +120,8 @@ export const USER_NOTE_CODES = [
     // spec 011
     'run-params-invalid',
     'run-params-default',
+    // spec 010
+    'spending-limit-reduced',
 ] as const;
 export type UserNoteCode = (typeof USER_NOTE_CODES)[number];
 

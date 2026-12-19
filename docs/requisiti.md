@@ -70,7 +70,7 @@ Priorità: **MVP** = necessario al primo lancio · **Dopo** = successivo al lanc
 | O8 | Dati per riferimento tramite un unico strumento `get_report_data(key)` servito dai dati incorporati nella pagina (spike 001) | Deciso | MVP |
 | O9 | Controllo che le chiavi usate dalle `Query` e i campi letti esistano nei risultati dei moduli; istruzioni non raggiungibili rimosse | Fatto (004, 005) | MVP |
 | O10 | Numeri formattati in italiano/locale, tema grafico, altezza dei grafici con molte categorie, riduzione del peso del bundle | Fatto (005) | MVP |
-| O11 | Mappa con sfondo stradale vero (tessere Geoapify incorporate nella pagina), spenta per impostazione; interruttore `REPORT_MAP_TILES` e tetto giornaliero di crediti `REPORT_MAP_DAILY_CREDITS` (2.500) su tutte le run, oltre il tetto sfondo neutro; nessun costo finché il servizio non ha entrate stabili. Da confermare con Geoapify la licenza per le tessere incorporate prima di accenderla | Fatto (005), spento | MVP |
+| O11 | Mappa con sfondo stradale vero (tessere Geoapify incorporate nella pagina), spenta per impostazione; interruttore `REPORT_MAP_TILES` e tetto giornaliero di crediti `REPORT_MAP_DAILY_CREDITS` (2.500) su tutte le run, oltre il tetto sfondo neutro; nessun costo finché il servizio non ha entrate stabili. Da confermare con Geoapify la licenza per le tessere incorporate prima di accenderla: richiesta pronta in `docs/geoapify-richiesta.md` (010), da inviare da Marco; spenta al lancio senza risposta positiva | Fatto (005), spento | MVP |
 | O6 | Sicurezza: escape di tutti i valori (XSS), dati estratti trattati come dati (prompt injection), CSP senza rete, collegamenti solo http/https | Fatto (005) | MVP |
 | O7 | Esportazione CSV dalla tabella dei lead | Proposto | Dopo |
 
@@ -78,10 +78,10 @@ Priorità: **MVP** = necessario al primo lancio · **Dopo** = successivo al lanc
 
 | ID | Requisito | Stato | Priorità |
 |---|---|---|---|
-| M1 | Pay per event: evento `report` + evento `place-analyzed` per attività analizzata; con nessun modulo eseguito solo `report` (decisione di Marco, 2026-12-18). Il limite di spesa dell'utente riduce `maxPlaces` o ferma la run prima dell'acquisizione. Gli eventi automatici `apify-actor-start` e `apify-default-dataset-item` non vanno nei prezzi (scatterebbero prima della validazione o per il riepilogo) | Fatto (006), prezzi nella 010 | MVP |
+| M1 | Pay per event: evento `report` + evento `place-analyzed` per attività analizzata; con nessun modulo eseguito solo `report` (decisione di Marco, 2026-12-18). Il limite di spesa dell'utente riduce `maxPlaces` o ferma la run prima dell'acquisizione e, in modalità autonoma, copre anche lo scraper, lanciato con un limite suo (spec 010). Gli eventi automatici `apify-actor-start` e `apify-default-dataset-item` vanno tolti nella console (scatterebbero prima della validazione o per il riepilogo) | Fatto (006, 010) | MVP |
 | M2 | Addebito solo dopo il salvataggio di report, dettaglio e riepilogo; nessun doppio addebito se la piattaforma riavvia la run | Fatto (006) | MVP |
-| M3 | Prezzi calibrati sui costi reali misurati (scraper, LLM, calcolo). Misurati nella 006 (`docs/run-reali.md`): report da 100 attività ≈ 0,002 $ (calcolo + LLM), scraper ≈ 0,38 $ per 100 attività | Da decidere (010) | MVP |
-| M4 | README con costo totale stimato (scraping + report) e nota privacy | Proposto | MVP |
+| M3 | Prezzi calibrati sui costi reali misurati (scraper, LLM, calcolo). Livello "medio" scelto da Marco il 2026-12-19: `report` 0,05/0,05/0,04/0,03 $ e `place-analyzed` 0,001/0,001/0,0008/0,0006 $ (FREE/BRONZE/SILVER/GOLD); 100 attività in modalità autonoma ≈ 0,55 $ per un cliente gratuito, scraper compreso. Calcolo in `docs/prezzi.md`, listino in `scripts/pricing/prices.ts`. Da confermare con la verifica dell'addebito (T4) | Deciso (010), da verificare dopo la pubblicazione | MVP |
+| M4 | README con costo totale stimato (scraping + report) e nota privacy | Fatto (010): README dello Store in inglese con tabella generata dei costi e sezione Privacy | MVP |
 
 ## 6. Test
 
@@ -90,7 +90,7 @@ Priorità: **MVP** = necessario al primo lancio · **Dopo** = successivo al lanc
 | T1 | Fixture JSON della run di prova (`test/fixtures/milano-ristoranti-farmacie.json`) | Fatto | MVP |
 | T2 | Test unitari: parser orari, schema di validazione, moduli di analisi (questi ultimi con la spec 003) | Fatto | MVP |
 | T3 | Test end-to-end locali con LLM simulato e confronto dell'output | Proposto | MVP |
-| T4 | Run reali sul credito Creator con verifica della fatturazione (chi paga cosa) | Proposto | MVP |
+| T4 | Run reali con verifica della fatturazione (chi paga cosa) da un conto diverso da quello del gestore, dopo la pubblicazione | Voci attese pronte in `docs/verifica-addebito.md` (010); prova dopo la pubblicazione | MVP |
 | T5 | Verifica del report nell'iframe della console e del link pubblico | Fatto (006): link pubblico e scheda Output verificati (Marco, 2026-12-18) | MVP |
 | T6 | Seconda fixture in inglese e una con dataset non compatibile (fixture inglese sintetica: da sostituire con una run reale prima della spec 002) | Fatto | MVP |
 
@@ -98,7 +98,7 @@ Priorità: **MVP** = necessario al primo lancio · **Dopo** = successivo al lanc
 
 | ID | Requisito | Stato | Priorità |
 |---|---|---|---|
-| L1 | Slug e titolo per la ricerca nello Store (proposta: `google-maps-market-report`) | Proposto | MVP |
+| L1 | Slug e titolo per la ricerca nello Store: `google-maps-market-report`, "Google Maps Market Report: Gaps, Leads & Opening Hours"; categorie Lead generation, Business, AI; passi in `docs/lancio.md` | Deciso (010) | MVP |
 | L2 | Provare l'add-on di analisi concorrenza di compass per definire le differenze | Deciso | MVP |
 | L3 | Registrare le domande degli utenti e gli esiti delle run (anonime, storage con nome sul proprio account): un record per run senza identificativi del cliente né dati delle attività, email e telefoni oscurati, al massimo 6 mesi con cancellazione automatica su Apify, avviso privacy nel README. Analisi con LLM (classi di domande) dopo il lancio. Anticipato prima della 010 (decisione di Marco, 2026-12-19); spec in `specs/013-query-telemetry/` | Fatto (013) | MVP |
 | L4 | Change Radar: confronto fra run schedulate | Proposto | Dopo |

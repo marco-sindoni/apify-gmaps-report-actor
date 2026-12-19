@@ -9,10 +9,15 @@
  * A run of some questions only writes docs/run-reali-<date>-domande-<numbers>.md and keeps docs/run-reali.md.
  *
  * Needs api.apify.com reachable and APIFY_TOKEN. Writes the raw results to out/real-runs.json too.
+ *
+ * --layout-diagnostics (spec 012): sets REPORT_LAYOUT_DIAGNOSTICS=on on the private actor version and rebuilds, saves
+ * the rejected layout answers of every run (record LAYOUT_REJECTED) to test/fixtures/layout-rejected/, then removes
+ * the variable and rebuilds. Only on the project fixtures: the answers are texts written on our own data.
  */
 import { execFileSync } from 'node:child_process';
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { ApifyClient } from 'apify-client';
+import { LAYOUT_DIAGNOSTICS_ENV, LAYOUT_REJECTED_KEY } from '../src/compose/diagnostics.js';
 import { PRIMARY_MODEL } from '../src/compose/llm/pricing.js';
 import { QUESTIONS } from './compose-eval.js';
 
@@ -24,6 +29,8 @@ const FIXTURE_DATASETS = {
     milano: { name: 'gmaps-report-fixture-milano', file: 'milano-ristoranti-farmacie' },
     newYork: { name: 'gmaps-report-fixture-new-york', file: 'new-york-restaurants' },
 } as const;
+const ACTOR_VERSION = '0.1';
+const CORPUS_DIR = 'test/fixtures/layout-rejected';
 const SEARCH = { searchTerms: ['pizza'], location: 'Bergamo, Italy', maxPlaces: 20 };
 const RUN_OPTIONS = { memory: 1024, timeout: 1800 };
 
@@ -91,6 +98,7 @@ export function composeSecs(log: string): number {
 
 /** The summary fields the comparison needs (src/output/summary.ts). */
 export interface SummaryView {
+    language?: string;
     modules: { runId: string; module: string; params: Record<string, unknown> }[];
     layout: string;
     notes: { code: string }[];
@@ -165,6 +173,57 @@ export interface RealRunOutcome {
 
 const usd = (n: number) => `${n.toFixed(4)} $`;
 
+/** Layout written by the LLM, whole or in part (spec 012): every outcome but the standard layout. */
+export const isLlmLayout = (layout: string) =>
+    ['llm', 'llm-repaired', 'llm-corrected', 'llm-corrected-repaired', 'llm-partial'].includes(layout);
+
+/** Layout accepted without a correction call (spec 012 SC-002). */
+export const isFirstTryLayout = (layout: string) => layout === 'llm' || layout === 'llm-repaired';
+
+/** "llm 12, llm-repaired 5, fallback 1": layout outcomes counted, in a fixed order. */
+export function layoutCounts(rows: { layout: string }[]): string {
+    const counts = new Map<string, number>();
+    for (const r of rows) counts.set(r.layout, (counts.get(r.layout) ?? 0) + 1);
+    return [...counts.entries()]
+        .sort(([a], [b]) => a.localeCompare(b))
+        .map(([k, v]) => `${k} ${v}`)
+        .join(', ');
+}
+
+/** One rejected layout answer of the corpus (data-model.md "Risposta rifiutata salvata", spec 012). */
+export interface CorpusEntry {
+    question: string;
+    fixture: string;
+    language: string;
+    runs: { runId: string; module: string; params: Record<string, unknown> }[];
+    attempt: 1 | 2;
+    program: string;
+    errors: { code: string; message: string; statementId?: string; kind?: string }[];
+}
+
+/** File name of a corpus entry: question number (two digits) and attempt, e.g. "07-2.json". */
+export function corpusFileName(questionNumber: number, attempt: number): string {
+    return `${String(questionNumber).padStart(2, '0')}-${attempt}.json`;
+}
+
+/** Corpus entries of one run from its LAYOUT_REJECTED record and its summary. */
+export function corpusEntries(
+    record: unknown,
+    context: Omit<CorpusEntry, 'attempt' | 'program' | 'errors'>,
+): CorpusEntry[] {
+    if (!Array.isArray(record)) return [];
+    return record
+        .filter(
+            (r): r is { attempt: 1 | 2; program: string; errors: CorpusEntry['errors'] } =>
+                typeof r === 'object' &&
+                r !== null &&
+                (r.attempt === 1 || r.attempt === 2) &&
+                typeof r.program === 'string' &&
+                Array.isArray(r.errors),
+        )
+        .map((r) => ({ ...context, attempt: r.attempt, program: r.program, errors: r.errors }));
+}
+
 /** SC-005 of spec 004 asked 10 of 12: the same share, rounded up, of the questions run. */
 export function passThreshold(questions: number): number {
     return Math.ceil((questions * 10) / 12);
@@ -174,7 +233,8 @@ export function passThreshold(questions: number): number {
 export function resultsMarkdown(rows: RealRunOutcome[], date: string): string {
     const evalRows = rows.filter((r) => r.question !== undefined && r.label.startsWith('#'));
     const asExpected = evalRows.filter((r) => r.asExpected).length;
-    const noFallback = evalRows.filter((r) => r.layout === 'llm' || r.layout === 'llm-corrected').length;
+    const noFallback = evalRows.filter((r) => isLlmLayout(r.layout)).length;
+    const firstTry = evalRows.filter((r) => isFirstTryLayout(r.layout)).length;
     const avgLlm = evalRows.length > 0 ? evalRows.reduce((s, r) => s + r.llmCostUsd, 0) / evalRows.length : 0;
     const need = passThreshold(evalRows.length);
     const avgRun = evalRows.length > 0 ? evalRows.reduce((s, r) => s + r.runCostUsd, 0) / evalRows.length : 0;
@@ -202,6 +262,8 @@ export function resultsMarkdown(rows: RealRunOutcome[], date: string): string {
         '',
         `- Scelte attese: ${asExpected} su ${evalRows.length} (soglia ${need}) ${asExpected >= need ? '✅' : '❌'}`,
         `- Impaginazioni senza riserva: ${noFallback} su ${evalRows.length} (soglia ${need}) ${noFallback >= need ? '✅' : '❌'}`,
+        `- Impaginazioni accettate o riparate alla prima risposta: ${firstTry} su ${evalRows.length} (spec 012 SC-002: almeno l'80%) ${firstTry >= Math.ceil(evalRows.length * 0.8) ? '✅' : '❌'}`,
+        `- Esiti dell'impaginazione: ${layoutCounts(evalRows)}`,
         `- Costo medio della composizione: ${usd(avgLlm)} per report (soglia 0,05 $) ${avgLlm < 0.05 ? '✅' : '❌'}`,
         `- Chiamate di scelta risposte da Haiku: ${choiceByPrimary} su ${choiceCalls} (${Math.round(primaryShare * 100)}%, soglia 95%, spec 011 SC-001) ${primaryShare >= 0.95 ? '✅' : '❌'}`,
         `- Tempo medio della composizione: ${avgCompose.toFixed(1)} s (spec 011 SC-004: al più 5 s in più dell'ultimo giro completo)`,
@@ -252,6 +314,26 @@ async function main(argv: string[]): Promise<number> {
             env: { ...process.env, APIFY_TOKEN: token },
         });
     }
+    const diagnostics = argv.includes('--layout-diagnostics');
+    const envVars = client.actor(actorId).version(ACTOR_VERSION).envVars();
+    // Environment variables of a version reach the runs only after a new build.
+    const rebuild = async () => {
+        const build = await client.actor(actorId).build(ACTOR_VERSION);
+        const done = await client.build(build.id).waitForFinish();
+        if (done.status !== 'SUCCEEDED') throw new Error(`Build ${build.id} ended ${done.status}`);
+    };
+    if (diagnostics) {
+        console.log(`Turning ${LAYOUT_DIAGNOSTICS_ENV} on and rebuilding…`);
+        await client
+            .actor(actorId)
+            .version(ACTOR_VERSION)
+            .envVar(LAYOUT_DIAGNOSTICS_ENV)
+            .delete()
+            .catch(() => undefined);
+        await envVars.create({ name: LAYOUT_DIAGNOSTICS_ENV, value: 'on' });
+        await rebuild();
+        mkdirSync(CORPUS_DIR, { recursive: true });
+    }
 
     const datasetIds: Record<string, string> = {};
     for (const [key, { name, file }] of Object.entries(FIXTURE_DATASETS)) {
@@ -272,54 +354,84 @@ async function main(argv: string[]): Promise<number> {
     ];
 
     const results: RealRunOutcome[] = [];
-    for (const job of jobs) {
-        console.log(`Run ${job.label}…`);
-        const run = await client
-            .actor(actorId)
-            .call(job.input, { memory: RUN_OPTIONS.memory, runTimeoutSecs: RUN_OPTIONS.timeout, log: null });
-        const full = await client.run(run.id).get();
-        const log = (await client.log(run.id).get()) ?? '';
-        const { items } = await client.dataset(run.defaultDatasetId).listItems({ limit: 1 });
-        const summary = (items[0] ?? { modules: [], layout: '-', notes: [] }) as unknown as SummaryView & {
-            reportUrl?: string;
-        };
-        const composition = logData(log, 'Composition summary') as CompositionLog | undefined;
-        const acquired = logData(log, 'Data acquired');
-        let scraperCostUsd = 0;
-        if (typeof acquired?.scraperRunId === 'string') {
-            scraperCostUsd = (await client.run(acquired.scraperRunId).get())?.usageTotalUsd ?? 0;
+    try {
+        for (const job of jobs) {
+            console.log(`Run ${job.label}…`);
+            const run = await client
+                .actor(actorId)
+                .call(job.input, { memory: RUN_OPTIONS.memory, runTimeoutSecs: RUN_OPTIONS.timeout, log: null });
+            const full = await client.run(run.id).get();
+            const log = (await client.log(run.id).get()) ?? '';
+            const { items } = await client.dataset(run.defaultDatasetId).listItems({ limit: 1 });
+            const summary = (items[0] ?? { modules: [], layout: '-', notes: [] }) as unknown as SummaryView & {
+                reportUrl?: string;
+            };
+            const composition = logData(log, 'Composition summary') as CompositionLog | undefined;
+            const acquired = logData(log, 'Data acquired');
+            let scraperCostUsd = 0;
+            if (typeof acquired?.scraperRunId === 'string') {
+                scraperCostUsd = (await client.run(acquired.scraperRunId).get())?.usageTotalUsd ?? 0;
+            }
+            const q = job.n === undefined ? undefined : QUESTIONS[job.n];
+            if (diagnostics && job.n !== undefined && q) {
+                if (!log.includes(`${LAYOUT_DIAGNOSTICS_ENV} is on`))
+                    throw new Error('Diagnostics are not on in the run.');
+                const record = await client.keyValueStore(run.defaultKeyValueStoreId).getRecord(LAYOUT_REJECTED_KEY);
+                const entries = corpusEntries(record?.value, {
+                    question: q.question,
+                    fixture: q.fixture,
+                    language: summary.language ?? '',
+                    runs: summary.modules,
+                });
+                for (const entry of entries) {
+                    writeFileSync(
+                        `${CORPUS_DIR}/${corpusFileName(job.n + 1, entry.attempt)}`,
+                        JSON.stringify(entry, null, 2) + '\n',
+                    );
+                }
+                console.log(`  ${entries.length} rejected layout answers saved`);
+            }
+            const check = job.n === undefined ? undefined : EXPECTED_CHECKS[job.n];
+            const stats = (full?.stats ?? {}) as { durationMillis?: number; memMaxBytes?: number };
+            results.push({
+                label: job.label,
+                ...(q
+                    ? { question: q.question, expected: q.expected }
+                    : { question: `${SEARCH.searchTerms.join(', ')} @ ${SEARCH.location}` }),
+                ...(check
+                    ? { asExpected: run.status === 'SUCCEEDED' && check(summary, composition?.origin.selection ?? '') }
+                    : {}),
+                status: run.status,
+                modules: summary.modules.map((m) => `${m.module} ${JSON.stringify(m.params)}`).join('; '),
+                layout: summary.layout,
+                llmCalls: composition?.calls ?? 0,
+                ...(() => {
+                    const stats = choiceStats(log);
+                    return {
+                        choiceCalls: stats.calls,
+                        choiceByPrimary: stats.byPrimary,
+                        composeSecs: composeSecs(log),
+                    };
+                })(),
+                inputTokens: composition?.inputTokens ?? 0,
+                outputTokens: composition?.outputTokens ?? 0,
+                llmCostUsd: composition?.cost ?? 0,
+                runCostUsd: full?.usageTotalUsd ?? 0,
+                scraperCostUsd,
+                durationSecs: Math.round((stats.durationMillis ?? 0) / 1000),
+                memMaxMb: Math.round((stats.memMaxBytes ?? 0) / 1_048_576),
+                reportUrl: summary.reportUrl ?? '',
+            });
+            console.log(`  ${run.status}, ${results.at(-1)?.layout}, run ${usd(results.at(-1)?.runCostUsd ?? 0)}`);
         }
-        const q = job.n === undefined ? undefined : QUESTIONS[job.n];
-        const check = job.n === undefined ? undefined : EXPECTED_CHECKS[job.n];
-        const stats = (full?.stats ?? {}) as { durationMillis?: number; memMaxBytes?: number };
-        results.push({
-            label: job.label,
-            ...(q
-                ? { question: q.question, expected: q.expected }
-                : { question: `${SEARCH.searchTerms.join(', ')} @ ${SEARCH.location}` }),
-            ...(check
-                ? { asExpected: run.status === 'SUCCEEDED' && check(summary, composition?.origin.selection ?? '') }
-                : {}),
-            status: run.status,
-            modules: summary.modules.map((m) => `${m.module} ${JSON.stringify(m.params)}`).join('; '),
-            layout: summary.layout,
-            llmCalls: composition?.calls ?? 0,
-            ...(() => {
-                const stats = choiceStats(log);
-                return { choiceCalls: stats.calls, choiceByPrimary: stats.byPrimary, composeSecs: composeSecs(log) };
-            })(),
-            inputTokens: composition?.inputTokens ?? 0,
-            outputTokens: composition?.outputTokens ?? 0,
-            llmCostUsd: composition?.cost ?? 0,
-            runCostUsd: full?.usageTotalUsd ?? 0,
-            scraperCostUsd,
-            durationSecs: Math.round((stats.durationMillis ?? 0) / 1000),
-            memMaxMb: Math.round((stats.memMaxBytes ?? 0) / 1_048_576),
-            reportUrl: summary.reportUrl ?? '',
-        });
-        console.log(`  ${run.status}, ${results.at(-1)?.layout}, run ${usd(results.at(-1)?.runCostUsd ?? 0)}`);
+    } finally {
+        if (diagnostics) {
+            // Never leave the diagnostics on, also when a run or a download fails.
+            console.log(`Removing ${LAYOUT_DIAGNOSTICS_ENV} and rebuilding…`);
+            await client.actor(actorId).version(ACTOR_VERSION).envVar(LAYOUT_DIAGNOSTICS_ENV).delete();
+            await rebuild();
+        }
     }
-
     mkdirSync('out', { recursive: true });
     writeFileSync('out/real-runs.json', JSON.stringify(results, null, 2));
     const date = new Date().toISOString().slice(0, 10);

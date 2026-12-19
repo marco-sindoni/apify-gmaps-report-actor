@@ -2,7 +2,7 @@
 
 **Input**: documenti in `specs/012-layout-fallback-reduction/` (spec, plan, research, data-model, contracts/layout-repair.md, quickstart)
 
-**Status**: Draft
+**Status**: Approvato (2026-12-19)
 
 **Tests**: richiesti dalla spec (FR-017, SC-003, SC-005). LLM sempre simulato, nessuna rete; le prove reali sono task separati che partono solo con l'ok di Marco.
 
@@ -12,18 +12,18 @@
 
 ## Phase 1: Setup
 
-- [ ] T001 Aggiornare `docs/stato-progetto.md`, riga 012: "Task approvati, implementazione in corso" (dopo l'ok di Marco ai task)
-- [ ] T002 [P] Aggiungere `MAX_DROPPED_STATEMENTS = 2` in `src/compose/config.ts` con commento che rimanda a research R7
+- [x] T001 Aggiornare `docs/stato-progetto.md`, riga 012: "Task approvati, implementazione in corso" (dopo l'ok di Marco ai task)
+- [x] T002 [P] Aggiungere `MAX_DROPPED_STATEMENTS = 2` in `src/compose/config.ts` con commento che rimanda a research R7
 
 ---
 
 ## Phase 2: Foundational (blocca tutte le storie)
 
-- [ ] T003 Estendere `src/compose/types.ts`: `LayoutOrigin` con `llm-repaired`, `llm-corrected-repaired`, `llm-partial` (data-model.md LayoutOrigin); tipi `RepairKind` (data-model.md RepairKind) ed `ExpressionKind` (data-model.md ExpressionKind); `LayoutError.kind?` (data-model.md LayoutError.kind)
-- [ ] T004 Estendere il riepilogo in `src/output/summary.ts` e `.actor/dataset_schema.json`: enum `layout` con i tre valori nuovi e campo facoltativo `layoutRepairs` (data-model.md "Riepilogo v1 (aggiunte)"); `src/render/types.ts` accetta i nuovi esiti
-- [ ] T005 [P] Test del riepilogo in `test/output/` (file esistente del riepilogo): i nuovi valori passano lo schema, `layoutRepairs` assente quando non ci sono riparazioni, un riepilogo di oggi resta valido
-- [ ] T006 In `src/compose/layout/validate.ts` assegnare `kind` a ogni errore `forbidden-expression` (operatore, condizione, funzione con nome noto di lang-core altrimenti `function:other`, variabile, indice, numero, campo di qualcosa che non è una Query, riferimento, mutation, valori predefiniti, aggiornamento), senza cambiare i messaggi
-- [ ] T007 [P] Test in `test/compose/layout-validate.test.ts`: un caso per ogni `ExpressionKind`, e nessun testo del programma nel `kind`
+- [x] T003 Estendere `src/compose/types.ts`: `LayoutOrigin` con `llm-repaired`, `llm-corrected-repaired`, `llm-partial` (data-model.md LayoutOrigin); tipi `RepairKind` (data-model.md RepairKind) ed `ExpressionKind` (data-model.md ExpressionKind); `LayoutError.kind?` (data-model.md LayoutError.kind)
+- [x] T004 Estendere il riepilogo in `src/output/summary.ts` e `.actor/dataset_schema.json`: enum `layout` con i tre valori nuovi e campo facoltativo `layoutRepairs` (data-model.md "Riepilogo v1 (aggiunte)"); `src/render/types.ts` accetta i nuovi esiti
+- [x] T005 [P] Test del riepilogo in `test/output/` (file esistente del riepilogo): i nuovi valori passano lo schema, `layoutRepairs` assente quando non ci sono riparazioni, un riepilogo di oggi resta valido
+- [x] T006 In `src/compose/layout/validate.ts` assegnare `kind` a ogni errore `forbidden-expression` (operatore, condizione, funzione con nome noto di lang-core altrimenti `function:other`, variabile, indice, numero, campo di qualcosa che non è una Query, riferimento, mutation, valori predefiniti, aggiornamento), senza cambiare i messaggi
+- [x] T007 [P] Test in `test/compose/layout-validate.test.ts`: un caso per ogni `ExpressionKind`, e nessun testo del programma nel `kind`
 
 **Checkpoint**: tipi, riepilogo e validatore pronti; `npm run check` verde.
 
@@ -35,12 +35,12 @@
 
 **Independent Test**: con l'LLM simulato, con l'opzione accesa le risposte rifiutate finiscono in `LAYOUT_REJECTED`, con l'opzione spenta no; il log normale non contiene testo generato.
 
-- [ ] T008 [US3] In `src/compose/compose.ts` aggiungere `kinds` alla voce `Layout rejected` (data-model.md "Voce del log `Layout rejected`")
-- [ ] T009 [US3] Creare `src/compose/diagnostics.ts`: lettura di `REPORT_LAYOUT_DIAGNOSTICS` (solo `on` accende), raccolta delle risposte rifiutate (data-model.md "Risposta rifiutata salvata") e avviso nel log quando è accesa; iniettato nel compositore come le altre dipendenze (logger, store) da `src/pipeline.ts` e `src/main.ts`
-- [ ] T010 [US3] Salvare `LAYOUT_REJECTED` nello store della run in `src/output/` (accanto a `report.html`), solo se ci sono risposte raccolte e l'opzione è accesa; mai nel dataset
-- [ ] T011 [P] [US3] Test in `test/compose/compose.test.ts` e `test/compose/pipeline.test.ts`: opzione accesa e spenta, valore diverso da `on`, log senza testo generato (cercando una stringa marcatore scritta dal falso LLM)
-- [ ] T012 [US3] In `scripts/real-runs.ts` aggiungere `--layout-diagnostics`: imposta la variabile sulla versione dell'actor privato prima della build, scarica `LAYOUT_REJECTED` di ogni run in `test/fixtures/layout-rejected/<n>-<tentativo>.json` con domanda, fixture, lingua e impostazioni effettive dal riepilogo, alla fine toglie la variabile (con nuova build se serve). Contare i nuovi esiti come "senza riserva" e aggiungere la quota `llm` + `llm-repaired` (SC-002)
-- [ ] T013 [P] [US3] Test delle parti pure dello script in `test/scripts/` (o file esistente dei test di `real-runs`): nome dei file del corpus, conteggio dei nuovi esiti
+- [x] T008 [US3] In `src/compose/compose.ts` aggiungere `kinds` alla voce `Layout rejected` (data-model.md "Voce del log `Layout rejected`")
+- [x] T009 [US3] Creare `src/compose/diagnostics.ts`: lettura di `REPORT_LAYOUT_DIAGNOSTICS` (solo `on` accende), raccolta delle risposte rifiutate (data-model.md "Risposta rifiutata salvata") e avviso nel log quando è accesa; iniettato nel compositore come le altre dipendenze (logger, store) da `src/pipeline.ts` e `src/main.ts`
+- [x] T010 [US3] Salvare `LAYOUT_REJECTED` nello store della run in `src/output/` (accanto a `report.html`), solo se ci sono risposte raccolte e l'opzione è accesa; mai nel dataset
+- [x] T011 [P] [US3] Test in `test/compose/compose.test.ts` e `test/compose/pipeline.test.ts`: opzione accesa e spenta, valore diverso da `on`, log senza testo generato (cercando una stringa marcatore scritta dal falso LLM)
+- [x] T012 [US3] In `scripts/real-runs.ts` aggiungere `--layout-diagnostics`: imposta la variabile sulla versione dell'actor privato prima della build, scarica `LAYOUT_REJECTED` di ogni run in `test/fixtures/layout-rejected/<n>-<tentativo>.json` con domanda, fixture, lingua e impostazioni effettive dal riepilogo, alla fine toglie la variabile (con nuova build se serve). Contare i nuovi esiti come "senza riserva" e aggiungere la quota `llm` + `llm-repaired` (SC-002)
+- [x] T013 [P] [US3] Test delle parti pure dello script in `test/scripts/` (o file esistente dei test di `real-runs`): nome dei file del corpus, conteggio dei nuovi esiti
 - [ ] T014 [US3] **Prova diagnostica a pagamento, solo con l'ok di Marco** (circa 0,06 $): `NODE_USE_ENV_PROXY=1 npx tsx scripts/real-runs.ts --layout-diagnostics --confirm-paid-run 1 2 … 20` (solo le 20 domande, senza la ricerca a pagamento). Se escono meno di 8 risposte rifiutate, chiedere a Marco un secondo giro
 - [ ] T015 [US3] Analizzare il corpus e aggiornare `specs/012-layout-fallback-reduction/research.md` (R2 e R6): costrutti trovati con il loro numero, quali si riparano nel codice e quali vanno solo nel prompt; esito della prova in `docs/run-reali-012.md`
 

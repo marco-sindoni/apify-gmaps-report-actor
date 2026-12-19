@@ -12,6 +12,7 @@ import { validateLayout } from './layout/validate.js';
 import type { LlmClient } from './llm/types.js';
 import { dedupeNotes, note } from './notes.js';
 import { planRuns } from './select/plan.js';
+import type { RejectedLayout } from './diagnostics.js';
 import type { Composition, ExecutedRun, LayoutError, LayoutOrigin, UserNote } from './types.js';
 
 export interface ComposeInput {
@@ -25,6 +26,8 @@ export interface ComposeInput {
     llm: LlmClient;
     /** Default: the Apify logger. Receives no question and no scraped text. */
     logger?: CallLogger;
+    /** Operator diagnostics (spec 012): keep the rejected layout answers in the composition. Default: off. */
+    layoutDiagnostics?: boolean;
 }
 
 interface LayoutOutcome {
@@ -59,15 +62,20 @@ async function composeLayout(
     catalog: Catalog,
     budget: CallBudget,
     logger: CallLogger,
+    rejected?: RejectedLayout[],
 ): Promise<LayoutOutcome> {
     // Error codes and the component.prop they point at (closed vocabulary of the library): never the
     // generated program or its text (spec 006, first real runs; places added after the 008 real runs).
-    const logRejected = (attempt: 1 | 2, errors: readonly LayoutError[]) =>
+    const logRejected = (attempt: 1 | 2, program: string, errors: readonly LayoutError[]) => {
         logger.info('Layout rejected', {
             attempt,
             errors: [...new Set(errors.map((e) => e.code))],
             places: [...new Set(errors.map(errorPlace).filter((p): p is string => p !== undefined))],
+            kinds: [...new Set(errors.map((e) => e.kind).filter((k) => k !== undefined))],
         });
+        // Generated text only into the diagnostics record, never into the log (principle III).
+        rejected?.push({ attempt, program, errors: [...errors] });
+    };
     const fallback = (notes: UserNote[]): LayoutOutcome => {
         const program = buildFallbackLayout(runs, store, catalog, language);
         const checked = validateLayout(program, store, catalog);
@@ -95,7 +103,7 @@ async function composeLayout(
         budget.accept(first.index);
         return { layout: toLayout(firstCheck), origin: 'llm', notes: [] };
     }
-    logRejected(1, firstCheck.errors);
+    logRejected(1, first.content, firstCheck.errors);
 
     const second = await budget.call({
         ...spec,
@@ -108,7 +116,7 @@ async function composeLayout(
         budget.accept(second.index);
         return { layout: toLayout(secondCheck), origin: 'llm-corrected', notes: [] };
     }
-    logRejected(2, secondCheck.errors);
+    logRejected(2, second.content, secondCheck.errors);
     return fallback([note('layout-fallback')]);
 }
 
@@ -133,8 +141,9 @@ export async function compose(input: ComposeInput): Promise<Composition> {
     });
 
     let layout: LayoutOutcome | undefined;
+    const rejected: RejectedLayout[] | undefined = input.layoutDiagnostics ? [] : undefined;
     if (plan.origin !== 'none') {
-        layout = await composeLayout(question, plan.language, plan.runs, plan.store, catalog, budget, logger);
+        layout = await composeLayout(question, plan.language, plan.runs, plan.store, catalog, budget, logger, rejected);
     }
 
     const composition: Composition = {
@@ -146,6 +155,7 @@ export async function compose(input: ComposeInput): Promise<Composition> {
         origin: { selection: plan.origin, layout: layout?.origin ?? 'none' },
         notes: dedupeNotes([...plan.notes, ...(layout?.notes ?? [])]),
         usage: budget.usage(),
+        ...(rejected && rejected.length > 0 ? { rejectedLayouts: rejected } : {}),
     };
 
     budget.logCalls();

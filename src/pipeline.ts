@@ -1,5 +1,6 @@
 import { acquire, toAcquisitionRequest, type ApifyGateway } from './acquire/index.js';
 import { compose, type Composition, type LlmClient } from './compose/index.js';
+import { LAYOUT_REJECTED_KEY } from './compose/diagnostics.js';
 import { validateAndNormalize } from './data/index.js';
 import { parseInputOrError } from './input.js';
 import { createCatalog } from './modules/catalog.js';
@@ -32,6 +33,8 @@ export interface PipelineDeps {
     map?: MapDeps;
     /** Prices and spending limit for stage 1b (spec 006); absent = no limit check. */
     charger?: Pick<Charger, 'pricing'>;
+    /** Operator layout diagnostics (spec 012, REPORT_LAYOUT_DIAGNOSTICS); absent = off. */
+    layoutDiagnostics?: boolean;
 }
 
 /** Duration of each stage in milliseconds (spec 006 FR-018). */
@@ -151,6 +154,7 @@ export async function runPipeline(rawInput: unknown, deps: PipelineDeps): Promis
         catalog,
         llm,
         logger,
+        ...(deps.layoutDiagnostics ? { layoutDiagnostics: true } : {}),
     });
     logger.info('Composition summary', {
         runs: composition.runs.map((r) => ({ runId: r.runId, module: r.module, source: r.source })),
@@ -221,6 +225,7 @@ export async function runActor(rawInput: unknown, deps: ActorDeps): Promise<Acto
     const delivered = await deliverReport(rendered, deps);
     if (delivered.status === 'failed') return { status: 'failed', reason: 'deliver', message: delivered.message };
     const timings = { ...rendered.timings, deliver: Date.now() - started };
+    await saveRejectedLayouts(rendered.composition, deps);
     const events = Object.fromEntries(delivered.charged.map((c) => [c.event, c.charged]));
     deps.logger.info(
         `Run output saved: report ${delivered.outputs.reportBytes} bytes, places.json ${delivered.outputs.detailsBytes} ` +
@@ -228,4 +233,24 @@ export async function runActor(rawInput: unknown, deps: ActorDeps): Promise<Acto
         { events, timingsMs: timings },
     );
     return { status: 'delivered', summary: delivered.summary, charged: delivered.charged, timings };
+}
+
+/**
+ * Operator diagnostics (spec 012): the rejected layout answers go to the run's key-value store, after the outputs and
+ * the charges, never into the dataset or the log. Best effort: a failure here never fails the run.
+ */
+async function saveRejectedLayouts(composition: Composition, deps: ActorDeps): Promise<void> {
+    if (!deps.layoutDiagnostics || !composition.rejectedLayouts?.length) return;
+    try {
+        await deps.output.saveRecord(
+            LAYOUT_REJECTED_KEY,
+            JSON.stringify(composition.rejectedLayouts, null, 2),
+            'application/json; charset=utf-8',
+        );
+        deps.logger.info('Layout diagnostics saved', { answers: composition.rejectedLayouts.length });
+    } catch (err) {
+        deps.logger.warning('Layout diagnostics not saved', {
+            error: err instanceof Error ? err.message : String(err),
+        });
+    }
 }

@@ -208,3 +208,20 @@ describe('hours in the summary (spec 008)', () => {
         });
     });
 });
+
+describe('layout outcomes of spec 012 in the summary (FR-010)', () => {
+    it('accepts the new outcomes and layoutRepairs, and a summary without them stays valid', async () => {
+        const { summary } = await summaryOf({ datasetId: 'ny' });
+        expect(summary.layoutRepairs).toBeUndefined();
+        expect(RunSummarySchema.safeParse(summary).success).toBe(true);
+        for (const layout of ['llm-repaired', 'llm-corrected-repaired', 'llm-partial'] as const) {
+            const extended = {
+                ...summary,
+                layout,
+                layoutRepairs: { kinds: ['digits-to-placeholder'], droppedStatements: 0 },
+            };
+            expect(RunSummarySchema.safeParse(extended).success).toBe(true);
+        }
+        expect(RunSummarySchema.safeParse({ ...summary, layout: 'repaired' }).success).toBe(false);
+    });
+});

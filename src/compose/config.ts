@@ -21,6 +21,8 @@ export const COMPOSE_CONFIG = Object.freeze({
     /** Top-K sizes tried, in order, for every composer package when the layout input is over its cap. */
     SELECTION_REDUCTION: Object.freeze([5, 3]),
     MAX_STATEMENTS: 80,
+    /** Statements the partial fallback may drop from a corrected layout (spec 012, research R7). */
+    MAX_DROPPED_STATEMENTS: 2,
     MAX_ERRORS_PER_CORRECTION: 20,
     MAX_ERROR_CHARS: 300,
     MAX_GENERATED_CHARS: 300,

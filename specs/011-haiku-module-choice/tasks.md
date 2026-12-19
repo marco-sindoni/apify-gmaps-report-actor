@@ -2,7 +2,7 @@
 
 **Input**: documenti in `specs/011-haiku-module-choice/` (spec, plan, research, data-model, contracts/select.md, quickstart)
 
-**Status**: Approvato (2026-12-19); implementato; prova reale fatta (20 su 20, 100% Haiku), SC-004 non rispettato per `explore` (vedi `docs/run-reali-011.md`)
+**Status**: Approvato (2026-12-19); implementato; prova reale fatta (20 su 20, 100% Haiku), SC-004 rispettato dopo aver tolto i limiti numerici dagli schemi (vedi `docs/run-reali-011.md`)
 
 **Tests**: richiesti (spec FR-005, FR-018; costituzione IV). LLM sempre simulato; le prove a pagamento sono solo T036 e T037, con l'ok di Marco.
 

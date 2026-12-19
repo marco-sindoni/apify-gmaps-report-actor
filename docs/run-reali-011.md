@@ -82,3 +82,23 @@ Scelta di Marco: provare a snellire lo schema. `scripts/schema-probe.ts --latenc
 **Decisione applicata**: gli schemi delle impostazioni non portano più i limiti numerici e di lunghezza. Il catalogo li controlla comunque dopo la risposta, la descrizione del modulo nei messaggi li elenca ancora, e una risposta fuori limite riceve la correzione. Le soglie restano raggruppate (`rating: { atLeast, below }`): la forma piatta fa rifiutare lo schema, e spiega anche il rifiuto del giro 13 della 009.
 
 In due risposte su quattro con lo schema intero Haiku ha lasciato fuori "voto sotto 4,5": è il caso che il controllo dei numeri corregge (domanda 18 della prova reale).
+
+## Prova reale delle domande con explore dopo lo schema senza limiti, 2026-12-19
+
+`scripts/real-runs.ts --confirm-paid-run 11 17 18 19` con l'ok di Marco.
+
+| Run | Domanda | Attesa | Esito | Moduli | Impaginazione | Chiamate LLM | Scelta da Haiku | Composizione | Token (in/out) | Costo LLM | Costo run | Costo scraper | Durata | Memoria max |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| #11 | Which neighborhood has the fewest restaurants? | density (spec 007) or explore by neighborhood (spec 009) | ✅ | density {"categories":["Restaurant"],"topK":5} | fallback | 4 | 2/2 | 9.2 s | 22035/1223 | 0.0028 $ | 0.0004 $ | 0.0000 $ | 13 s | 191 MB |
+| #17 | quante farmacie ci sono per CAP? | explore, Farmacia, groupBy postalCode | ✅ | explore {"categories":["Farmacia"],"groupBy":"postalCode","sortBy":"count","order":"desc","minGroupSize":1,"topK":10} | llm-corrected | 4 | 2/2 | 9.4 s | 23407/1423 | 0.0031 $ | 0.0009 $ | 0.0000 $ | 13 s | 67 MB |
+| #18 | Restaurants with at least 1,000 reviews and a rating below 4.5, most reviewed first | explore, list, reviews.atLeast 1000, rating.below 4.5 | ✅ | explore {"categories":["Restaurant"],"rating":{"below":4.5},"reviews":{"atLeast":1000},"groupBy":"none","sortBy":"reviews","order":"desc","minGroupSize":1,"topK":10} | llm-corrected | 5 | 3/3 | 7.1 s | 25629/1440 | 0.0033 $ | 0.0006 $ | 0.0000 $ | 9 s | 70 MB |
+| #19 | farmacie senza sito web, e quante farmacie ci sono per CAP | leads (Farmacia, noWebsite) + explore (Farmacia, postalCode) | ✅ | leads {"categories":["Farmacia"],"gaps":["noWebsite"],"minReviews":0,"topK":10}; explore {"categories":["Farmacia"],"groupBy":"postalCode","sortBy":"count","order":"desc","minGroupSize":1,"topK":10} | llm-corrected | 5 | 3/3 | 7.9 s | 31734/1613 | 0.0040 $ | 0.0007 $ | 0.0000 $ | 9 s | 72 MB |
+
+- Scelte attese: 4 su 4 (soglia 4) ✅
+- Impaginazioni senza riserva: 3 su 4 (soglia 4) ❌
+- Costo medio della composizione: 0.0033 $ per report (soglia 0,05 $) ✅
+- Chiamate di scelta risposte da Haiku: 10 su 10 (100%, soglia 95%, spec 011 SC-001) ✅
+- Tempo medio della composizione: 8.4 s (spec 011 SC-004: al più 5 s in più dell'ultimo giro completo)
+- Modalità dataset (100 attività): costo medio della run 0.0006 $, di cui LLM 0.0033 $.
+
+Confronto della durata delle run sulle stesse quattro domande: giro 12 della 009 (DeepSeek, schema unico) in media 7 s; prova reale della 011 con i limiti 16,5 s; ora 11 s (+4 s, entro SC-004 ✅). La composizione della 17 scende da 19,2 a 9,4 s, quella della 18 da 22,5 a 7,1 s. Scelte giuste 4 su 4, tutte da Haiku. Nella 11 l'impaginazione è passata alla riserva (passo `layout`, non toccato da questa spec), come la 18 nel giro completo.

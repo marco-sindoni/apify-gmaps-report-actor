@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { REASON_LABELS as ZONE_REASONS } from '../../src/modules/density/score.js';
 import { REASON_LABELS as HOUR_REASONS } from '../../src/modules/hours/bands.js';
+import { FIELD_LABELS, GROUP_LABELS } from '../../src/modules/explore/schema.js';
 import { GAP_LABELS } from '../../src/modules/leads/gaps.js';
 import { createResultStore } from '../../src/modules/store.js';
 import { collectData } from '../../src/render/embed.js';
@@ -14,7 +15,15 @@ const en: ReportLocale = { language: 'en', numberLocale: 'en-US', texts: 'en' };
 
 describe('fixed module labels in the report language (008 review)', () => {
     it('keeps the English table equal to the module labels', () => {
-        expect(FIXED_LABELS.en).toEqual({ ...GAP_LABELS, ...ZONE_REASONS, ...HOUR_REASONS, other: 'Other categories' });
+        expect(FIXED_LABELS.en).toEqual({
+            ...GAP_LABELS,
+            ...ZONE_REASONS,
+            ...HOUR_REASONS,
+            other: 'Other categories',
+            ...GROUP_LABELS,
+            ...FIELD_LABELS,
+        });
+        expect(Object.keys(FIXED_LABELS.it).sort()).toEqual(Object.keys(FIXED_LABELS.en).sort());
     });
 
     it('translates reasons, gaps and aggregate rows by code, and rebuilds bands and days', () => {
@@ -62,6 +71,8 @@ describe('module notes in the report language (008 review)', () => {
         expect(Object.keys(it.leads).sort()).toEqual([...LEADS_NOTE_CODES].sort());
         expect(Object.keys(it.density).sort()).toEqual([...DENSITY_NOTE_CODES].sort());
         expect(Object.keys(it.hours).sort()).toEqual([...HOURS_NOTE_CODES].sort());
+        const { EXPLORE_NOTE_CODES } = await import('../../src/modules/explore/schema.js');
+        expect(Object.keys(it.explore).sort()).toEqual([...EXPLORE_NOTE_CODES].sort());
         const notes = [
             { code: 'hours-missing', message: '1234 places have no opening hours…', values: { count: 1234 } },
             { code: 'unknown', message: 'kept' },
@@ -83,6 +94,48 @@ describe('module notes in the report language (008 review)', () => {
         const messages = (data['hours.notes'] as { message: string }[]).map((n) => n.message);
         expect(messages.length).toBeGreaterThan(0);
         for (const m of messages) expect(m).not.toMatch(/\{\w+\}|places|hours/);
+    });
+});
+
+describe('explore labels and notes in the report language (spec 009, FR-013a)', () => {
+    it('translates fixed group labels with the decimal comma, keeps scraped group labels', () => {
+        const mi = milano();
+        const store = createResultStore();
+        catalog.run({ module: 'explore', params: { groupBy: 'ratingBand' } }, mi.places, mi.quality, store);
+        catalog.run(
+            { module: 'explore', params: { groupBy: 'postalCode' }, as: 'byCap' },
+            mi.places,
+            mi.quality,
+            store,
+        );
+        const data = collectData(['explore.groups', 'explore.byGroup', 'byCap.groups'], store, {
+            locale: it_,
+            moduleOf: () => 'explore',
+        });
+        const labels = (key: string) => (data[key] as { label: unknown }[]).map((r) => r.label);
+        expect(labels('explore.groups')).toEqual(expect.arrayContaining(['4,5–5', '4–4,4']));
+        expect(labels('explore.byGroup')).toEqual(expect.arrayContaining(['4,5–5']));
+        expect(labels('byCap.groups')).toContain('20124');
+        const en_ = collectData(['explore.groups'], store, { locale: en, moduleOf: () => 'explore' });
+        expect((en_['explore.groups'] as { label: string }[]).map((r) => r.label)).toContain('4.5–5');
+        expect(
+            localizeLabels('x.groups', [{ key: 'notGiven', code: 'notGiven', label: 'Not given', count: 2 }], it_),
+        ).toEqual([{ key: 'notGiven', code: 'notGiven', label: 'Non indicato', count: 2 }]);
+    });
+
+    it('writes explore notes in Italian with field names and numbers filled', () => {
+        const mi = milano();
+        const store = createResultStore();
+        catalog.run(
+            { module: 'explore', params: { groupBy: 'neighborhood', ratingAtLeast: 1, minGroupSize: 1 } },
+            mi.places,
+            mi.quality,
+            store,
+        );
+        const data = collectData(['explore.notes'], store, { locale: it_, moduleOf: () => 'explore' });
+        const messages = (data['explore.notes'] as { message: string }[]).map((n) => n.message);
+        expect(messages.join(' ')).toContain('quartiere');
+        for (const m of messages) expect(m).not.toMatch(/\{\w+\}|places|field\./);
     });
 });
 

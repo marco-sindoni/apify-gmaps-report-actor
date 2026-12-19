@@ -67,6 +67,24 @@ b = Query("get_report_data", {key: "hours.bands"}, [])
 weekCard = Card([CardHeader("The week"), WeekGrid(w, "offerShare", "Share of restaurants open")])
 bandCard = Card([CardHeader("Uncovered bands"), Table([Col("Band", b.band), Col("Score", b.score), Col("Open", b.openShare), Col("Best day", b.bestDayShare)])])`;
 
+/** Explore questions (spec 009): pharmacies per postal code, filtered list of restaurants. */
+const EXPLORE_GROUPS_IT = `root = Stack([head, intro, kpis, chartCard, tableCard])
+head = CardHeader("Farmacie per CAP")
+intro = TextContent("Le {{explore.metrics.matchedPlaces}} farmacie trovate stanno in {{explore.metrics.groupCount}} CAP diversi.")
+kA = Card([TextContent("Farmacie", "small"), TextContent("{{explore.metrics.matchedPlaces}}", "large-heavy")], "sunk")
+kB = Card([TextContent("Valutazione media", "small"), TextContent("{{explore.metrics.avgRating}}", "large-heavy")], "sunk")
+kpis = Stack([kA, kB], "row", "m", "stretch", "start", true)
+g = Query("get_report_data", {key: "explore.groups"}, [])
+chartCard = Card([CardHeader("Farmacie per CAP"), HorizontalBarChart(g.label, [Series("Farmacie", g.count)])])
+tableCard = Card([CardHeader("Dettaglio"), Table([Col("CAP", g.label), Col("Farmacie", g.count), Col("Quota", g.share), Col("Valutazione media", g.avgRating), Col("Recensioni", g.totalReviews), Col("Con sito web", g.websiteShare)])])`;
+
+const EXPLORE_LIST_EN = `root = Stack([head, intro, tableCard, mapCard])
+head = CardHeader("Busy restaurants with room to improve")
+intro = TextContent("{{explore.metrics.matchedPlaces}} restaurants have at least {{explore.params.reviewsAtLeast}} reviews and a rating below {{explore.params.ratingBelow}}.")
+q = Query("get_report_data", {key: "explore.places"}, [])
+tableCard = Card([CardHeader("Most reviewed first"), Table([Col("Name", q.name), Col("Category", q.category), Col("Rating", q.rating), Col("Reviews", q.reviewsCount), Col("Website", q.website), Col("Postal code", q.postalCode)])])
+mapCard = Card([CardHeader("Where they are"), PlaceMap(q, "Matching restaurants")])`;
+
 const args = process.argv.slice(2);
 const realTiles = args.indexOf('--real-tiles');
 
@@ -154,6 +172,25 @@ if (realTiles >= 0) {
                 question: 'When are restaurants closed late at night?',
                 language: 'en',
                 runs: [{ module: 'hours', params: { fromHour: 18 } }],
+            }),
+            nyMeta,
+        ],
+        [
+            'preview-milano-explore-it.html',
+            await composeWith(mi, {
+                layout: EXPLORE_GROUPS_IT,
+                question: 'quante farmacie ci sono per CAP?',
+                runs: [{ module: 'explore', params: { categories: ['Farmacia'], groupBy: 'postalCode' } }],
+            }),
+            metaFor(mi),
+        ],
+        [
+            'preview-newyork-explore-en.html',
+            await composeWith(ny, {
+                layout: EXPLORE_LIST_EN,
+                question: 'Restaurants with at least 1,000 reviews and a rating below 4.5, most reviewed first',
+                language: 'en',
+                runs: [{ module: 'explore', params: { groupBy: 'none', reviewsAtLeast: 1000, ratingBelow: 4.5 } }],
             }),
             nyMeta,
         ],

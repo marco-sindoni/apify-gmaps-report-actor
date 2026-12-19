@@ -128,6 +128,47 @@ describe('fallback layout with hours (spec 008)', () => {
     });
 });
 
+describe('fallback layout with explore (spec 009)', () => {
+    function withExplore(data: AcceptedResult, params: object) {
+        const store = createResultStore();
+        const outcome = catalog.run({ module: 'explore', params }, data.places, data.quality, store);
+        if (outcome.status !== 'ok') throw new Error(outcome.message);
+        const runs: ExecutedRun[] = [
+            { runId: outcome.runId, module: 'explore', params: store.params(outcome.runId), source: 'llm' },
+        ];
+        return { store, runs };
+    }
+
+    it('grouped: headline, bar chart of byGroup, groups table, no empty places table; valid', () => {
+        const { store, runs } = withExplore(milano(), { categories: ['Farmacia'], groupBy: 'postalCode' });
+        const program = buildFallbackLayout(runs, store, catalog);
+        expect(program).toContain('{{explore.metrics.matchedPlaces}}');
+        expect(program).toMatch(/HorizontalBarChart\(raAggAData\.label, \[Series\("Places", raAggAData\.count\)\]\)/);
+        expect(program).toContain('explore.groups');
+        expect(program).not.toContain('explore.places');
+        expect(program).not.toContain('PlaceMap');
+        const result = validateLayout(program, store);
+        expect(result.ok ? [] : result.errors).toEqual([]);
+    });
+
+    it('list: places table and its map, no empty groups table or chart; valid', () => {
+        const { store, runs } = withExplore(newYork(), { groupBy: 'none', reviewsAtLeast: 1000 });
+        const program = buildFallbackLayout(runs, store, catalog);
+        expect(program).toContain('explore.places');
+        expect(program).toMatch(/PlaceMap\(raTableBData\)/);
+        expect(program).not.toContain('explore.groups');
+        expect(program).not.toContain('HorizontalBarChart');
+        expect(program).not.toContain('explore.matches');
+        const result = validateLayout(program, store);
+        expect(result.ok ? [] : result.errors).toEqual([]);
+    });
+
+    it('keeps an empty table that is not declared emptyByDesign (leads)', () => {
+        const { store, runs } = runAll(milano(), [{ params: { minReviews: 100000 } }]);
+        expect(buildFallbackLayout(runs, store, catalog)).toContain('leads.all');
+    });
+});
+
 describe('fallback layout in the report language (008 review)', () => {
     const allModules = (data: AcceptedResult) => {
         const store = createResultStore();

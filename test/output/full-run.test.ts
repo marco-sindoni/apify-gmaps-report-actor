@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { runActor, runPipeline } from '../../src/pipeline.js';
 import { RunSummarySchema } from '../../src/output/index.js';
 import { selection } from '../compose/fake-llm.js';
-import { BAD_LAYOUT, GOOD_LAYOUT } from '../compose/layouts.js';
+import { BAD_LAYOUT, EXPLORE_GROUPS_LAYOUT, EXPLORE_LIST_LAYOUT, GOOD_LAYOUT } from '../compose/layouts.js';
 import { actorDeps } from './fakes.js';
 
 const cases = [
@@ -81,5 +81,78 @@ describe('layout rejections are logged with codes only (first real runs)', () =>
         expect(outcome.status).toBe('delivered');
         expect(lines.filter((l) => l === 'info Layout rejected')).toHaveLength(2);
         expect(lines.join('\n')).not.toContain('Le 5 migliori farmacie');
+    });
+});
+
+describe('whole run with explore (spec 009, US5)', () => {
+    const groupsChoice = selection(
+        [{ module: 'explore', params: { categories: ['Farmacia'], groupBy: 'postalCode' } }],
+        'it',
+    );
+    const listChoice = selection([
+        { module: 'explore', params: { groupBy: 'none', reviewsAtLeast: 1000, ratingBelow: 4.5 } },
+    ]);
+
+    it.each([
+        [
+            'milano grouped, LLM layout',
+            'milano',
+            'quante farmacie ci sono per CAP?',
+            [groupsChoice, EXPLORE_GROUPS_LAYOUT],
+            'llm',
+        ],
+        [
+            'milano grouped, fallback',
+            'milano',
+            'quante farmacie ci sono per CAP?',
+            [groupsChoice, BAD_LAYOUT, BAD_LAYOUT],
+            'fallback',
+        ],
+        [
+            'new york list, LLM layout',
+            'ny',
+            'Restaurants with 1,000+ reviews and a rating below 4.5',
+            [listChoice, EXPLORE_LIST_LAYOUT],
+            'llm',
+        ],
+        [
+            'new york list, fallback',
+            'ny',
+            'Restaurants with 1,000+ reviews and a rating below 4.5',
+            [listChoice, BAD_LAYOUT, BAD_LAYOUT],
+            'fallback',
+        ],
+    ] as const)('%s: report, summary, places.json, events', async (_name, datasetId, question, script, origin) => {
+        const { deps, output, charger } = actorDeps({ llm: [...script] });
+        const outcome = await runActor({ datasetId, question }, deps);
+        if (outcome.status !== 'delivered') throw new Error('not delivered');
+        const reference = await runPipeline({ datasetId, question }, actorDeps({ llm: [...script] }).deps);
+        if (reference.status !== 'rendered') throw new Error('not rendered');
+        expect(reference.composition.runs.map((r) => r.module)).toEqual(['explore']);
+        expect(reference.composition.origin.layout).toBe(origin);
+
+        const summary = RunSummarySchema.parse(output.items[0]);
+        expect(summary.keyFindings.map((k) => k.metric)).toEqual([
+            'matchedPlaces',
+            'matchedShare',
+            'avgRating',
+            'groupCount',
+        ]);
+        const grouped = datasetId === 'milano';
+        const top = summary.topRows.find((t) => t.table === (grouped ? 'groups' : 'places'));
+        expect(top?.rows.length).toBeGreaterThan(0);
+        expect(Object.keys(top?.rows[0] ?? {})).toEqual(
+            grouped ? ['rank', 'label', 'count', 'avgRating'] : ['rank', 'name', 'category', 'rating', 'reviewsCount'],
+        );
+        expect(Buffer.byteLength(JSON.stringify(summary))).toBeLessThan(20_000);
+
+        const detail = JSON.parse(output.records.get('places.json')?.value ?? '{}') as {
+            places: { results: Record<string, { matched?: boolean; rank?: number | null }> }[];
+        };
+        expect(detail.places.every((p) => typeof p.results.explore?.matched === 'boolean')).toBe(true);
+        expect(detail.places.filter((p) => p.results.explore?.matched)).toHaveLength(grouped ? 50 : 10);
+
+        expect(charger.total('report')).toBe(1);
+        expect(charger.total('place-analyzed')).toBe(reference.places.length);
     });
 });

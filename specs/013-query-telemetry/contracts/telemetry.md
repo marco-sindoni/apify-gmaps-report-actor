@@ -53,7 +53,7 @@ La telemetria parte dopo l'addebito e dopo `Actor.fail`, così non può cambiare
 
 - Privato, `actor.json` con nome `gmaps-report-telemetry-cleanup`, input vuoto o `{ prefix?, keepMonths? }` (default `gmaps-report-telemetry`, 6), Node 22, solo `apify`.
 - `selectExpired(names: string[], prefix: string, now: Date, keepMonths: number): string[]` pura, testata dal progetto principale.
-- Elenca i dataset con nome dell'account (`unnamed: false`, a pagine), cancella quelli scaduti, scrive nel log nomi cancellati e numero; fallisce (run rossa) se una cancellazione fallisce.
+- `expiredCandidates(prefix, now, keepMonths, span = 30)`: nomi dei mesi da M−keepMonths indietro per 30 mesi. Con il token di telemetria (variabile segreta `REPORT_TELEMETRY_TOKEN` anche su questo actor) apre ciascun nome e lo cancella se esiste; scrive nel log i nomi cancellati; fallisce (run rossa) se una cancellazione fallisce. Niente elenco dell'account e niente permessi pieni.
 - Pianificazione Apify: `0 3 1 * *`, Europe/Rome.
 
 ## Script `scripts/telemetry-report.ts`

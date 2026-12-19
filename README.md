@@ -47,4 +47,4 @@ Accesa solo con le variabili d'ambiente dell'actor; senza, nessuna scrittura. Un
 | `REPORT_TELEMETRY_DATASET_PREFIX`   | Prefisso dei dataset, predefinito `gmaps-report-telemetry`                         |
 | `REPORT_TELEMETRY_OPERATOR_USER_ID` | User id del gestore: le sue run sono marcate come "run dell'operatore" nei record  |
 
-Cancellazione dopo 6 mesi: actor privato `actors/telemetry-cleanup`, avviato da una pianificazione mensile. Lettura: `npx tsx scripts/telemetry-report.ts --from AAAA-MM`.
+Cancellazione dopo 6 mesi: actor privato `actors/telemetry-cleanup` (con lo stesso token segreto), avviato da una pianificazione mensile. Lettura: `npx tsx scripts/telemetry-report.ts --from AAAA-MM`.

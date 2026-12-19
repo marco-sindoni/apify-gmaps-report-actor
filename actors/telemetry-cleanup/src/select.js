@@ -24,3 +24,22 @@ export function selectExpired(names, prefix, now, keepMonths = 6) {
         .sort((a, b) => a.index - b.index)
         .map((d) => d.name);
 }
+
+/**
+ * Names of the monthly datasets that may be expired, newest first: months keepMonths … keepMonths + span − 1 before
+ * the current one. The cleanup actor deletes them by name with the telemetry token, which has full access to the
+ * datasets it created and to nothing else, so it needs neither listing nor full permissions (spec 013 T035).
+ *
+ * @param {string} prefix dataset prefix
+ * @param {Date} now current time (UTC months)
+ * @param {number} [keepMonths] months kept, current one included (default 6)
+ * @param {number} [span] how many expired months to try (default 30)
+ * @returns {string[]}
+ */
+export function expiredCandidates(prefix, now, keepMonths = 6, span = 30) {
+    const current = now.getUTCFullYear() * 12 + now.getUTCMonth();
+    return Array.from({ length: span }, (_, i) => {
+        const index = current - keepMonths - i;
+        return `${prefix}-${Math.floor(index / 12)}-${String((index % 12) + 1).padStart(2, '0')}`;
+    });
+}

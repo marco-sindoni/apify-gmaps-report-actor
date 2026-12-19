@@ -35,7 +35,7 @@ Approval gates: Marco reviews and explicitly approves each artifact before the n
 - `src/render/` — report rendering (spec 005): program preparation and placeholders in Node (`program.ts`, `format.ts`), document assembly and CSP (`document.ts`), page code bundled from `src/render/browser/` (React + OpenUI renderer + our components), map background (`map/`: Geoapify tiles, switch, daily credit counter)
 - `src/compose/` — LLM composition (spec 004): module choice (`select/`, two steps since spec 011: modules first, then the settings of each run with its own module's structured-output schema, in parallel), OpenUI layout and its validation (`layout/`), OpenRouter client (`llm/`), call budget
 - `src/telemetry/` — anonymous run record (spec 013): `RunTrace` filled by the pipeline, record schema v1 and redaction, sink to the operator's monthly dataset `gmaps-report-telemetry-AAAA-MM` written in `main.ts` after charging (5 s cap, never changes the run)
-- `actors/telemetry-cleanup/` — private actor, started by a monthly Apify schedule, deletes telemetry datasets older than 6 months (logic in `src/select.js`, tested from `test/telemetry/`)
+- `actors/telemetry-cleanup/` — private actor `gmaps-report-telemetry-cleanup` (needs the same secret `REPORT_TELEMETRY_TOKEN`), started by the monthly Apify schedule of the same name, deletes by name the telemetry datasets older than 6 months (logic in `src/select.js`, tested from `test/telemetry/`)
 - `src/input.ts` — actor input schema (mirrors `.actor/input_schema.json`)
 - `.actor/` — actor.json, input/output/dataset schemas
 - `test/fixtures/milano-ristoranti-farmacie.json` — real scraper output (100 places, Milan, Italian locale, 106 opening-hour formats)

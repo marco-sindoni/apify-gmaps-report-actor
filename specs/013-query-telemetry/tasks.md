@@ -2,7 +2,7 @@
 
 **Input**: documenti in `specs/013-query-telemetry/` (spec, plan, research, data-model, contracts/telemetry.md, quickstart)
 
-**Status**: Approvato (2026-12-19)
+**Status**: Approvato (2026-12-19); implementato; prova reale fatta (`docs/run-reali-013.md`)
 
 **Tests**: richiesti (spec SC-002–SC-004, costituzione IV). Nessun test usa la rete; il sink è sempre simulato. Le uniche azioni su Apify sono T034–T036: la configurazione e la prova a pagamento (circa 0,05 $), solo con l'ok di Marco.
 
@@ -84,13 +84,13 @@
 ## Phase 7: Documenti e chiusura
 
 - [x] T032 [P] `CLAUDE.md`: comando `telemetry-report`, variabili `REPORT_TELEMETRY*`, cartella `actors/telemetry-cleanup/`, regola "il record non contiene identificativi né dati delle attività"
-- [ ] T033 `npm run check` verde; `docs/requisiti.md` L3 "Fatto (013)" dopo la prova reale; `docs/stato-progetto.md` (vedi T001)
+- [x] T033 `npm run check` verde; `docs/requisiti.md` L3 "Fatto (013)" dopo la prova reale; `docs/stato-progetto.md` (vedi T001)
 
 ## Phase 8: Configurazione e prova reale (con Marco)
 
-- [ ] T034 **Marco** crea il token con permessi limitati (solo Create sui dataset) e me lo comunica in modo sicuro, oppure lo inserisce lui come variabile segreta `REPORT_TELEMETRY_TOKEN` dell'actor privato (quickstart, passo 1–2). Io imposto `REPORT_TELEMETRY=on` e `REPORT_TELEMETRY_OPERATOR_USER_ID` via API
-- [ ] T035 Pubblicare `actors/telemetry-cleanup` (privato) e creare la pianificazione mensile `0 3 1 * *` Europe/Rome; un avvio a mano che finisce verde senza cancellare niente
-- [ ] T036 Prova reale a pagamento (circa 0,05 $, solo con l'ok di Marco): poche domande di `real-runs.ts` più un dataset incompatibile; verifica di un record per run, `operatorRun: true`, esiti e codici giusti, `getOrCreate` del token limitato su un dataset già esistente (rischio del plan); risultati in `docs/run-reali-013.md`
+- [x] T034 **Marco** crea il token con permessi limitati (solo Create sui dataset) e me lo comunica in modo sicuro, oppure lo inserisce lui come variabile segreta `REPORT_TELEMETRY_TOKEN` dell'actor privato (quickstart, passo 1–2). Io imposto `REPORT_TELEMETRY=on` e `REPORT_TELEMETRY_OPERATOR_USER_ID` via API
+- [x] T035 Pubblicare `actors/telemetry-cleanup` (privato) e creare la pianificazione mensile `0 3 1 * *` Europe/Rome; un avvio a mano che finisce verde senza cancellare niente
+- [x] T036 Prova reale a pagamento (circa 0,05 $, solo con l'ok di Marco): poche domande di `real-runs.ts` più un dataset incompatibile; verifica di un record per run, `operatorRun: true`, esiti e codici giusti, `getOrCreate` del token limitato su un dataset già esistente (rischio del plan); risultati in `docs/run-reali-013.md`
 
 ## Dipendenze
 

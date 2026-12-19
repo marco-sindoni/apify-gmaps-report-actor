@@ -16,7 +16,7 @@ Cosa controllare: un record per ciascuna delle 8 uscite della tabella in `data-m
 
 1. **Marco** crea nella console un token con permessi limitati: Settings → API & Integrations → Create a new token → Limit token permissions → a livello di account solo **Create** sui dataset. Nome suggerito `gmaps-report-telemetry`.
 2. Nelle variabili d'ambiente dell'actor (Source → Environment variables): `REPORT_TELEMETRY=on`, `REPORT_TELEMETRY_TOKEN` (segreta), `REPORT_TELEMETRY_OPERATOR_USER_ID` (lo user id di Marco, in Settings → Account). Si possono impostare anche dal cloud con l'API e il token di Marco, ma il token limitato lo crea solo lui.
-3. Pubblicare l'actor di pulizia: `cd actors/telemetry-cleanup && npx -y apify-cli@latest push` (privato), poi una pianificazione `0 3 1 * *` Europe/Rome che lo avvia (console → Schedules, o API).
+3. Pubblicare l'actor di pulizia: `cd actors/telemetry-cleanup && npx -y apify-cli@latest push` (privato), variabile segreta `REPORT_TELEMETRY_TOKEN` (lo stesso token), poi una pianificazione `0 3 1 * *` Europe/Rome che lo avvia (console → Schedules, o API). Fatto il 2026-12-19 (`docs/run-reali-013.md`).
 
 ## Prova reale (a pagamento, solo con l'ok di Marco)
 

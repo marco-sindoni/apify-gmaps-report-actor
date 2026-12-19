@@ -1,34 +1,29 @@
 import { Actor, log } from 'apify';
-import { selectExpired } from './select.js';
+import { expiredCandidates } from './select.js';
 
 /**
- * Monthly cleanup of the telemetry datasets (spec 013 FR-011): started by an Apify schedule on the operator's
- * account, so the run token is the owner's and can list and delete the datasets the scoped token created.
+ * Monthly cleanup of the telemetry datasets (spec 013 FR-011), started by an Apify schedule. It uses the telemetry
+ * token (secret env REPORT_TELEMETRY_TOKEN), which has full access to the datasets it created and to nothing else:
+ * no listing, no full permissions. Datasets of months already deleted or never created are skipped.
  */
 await Actor.init();
 
 const input = (await Actor.getInput()) ?? {};
 const prefix = typeof input.prefix === 'string' && input.prefix ? input.prefix : 'gmaps-report-telemetry';
 const keepMonths = Number.isInteger(input.keepMonths) && input.keepMonths > 0 ? input.keepMonths : 6;
+const token = globalThis.process?.env?.REPORT_TELEMETRY_TOKEN;
+if (!token) await Actor.fail('REPORT_TELEMETRY_TOKEN is missing.');
 
-const client = Actor.newClient();
-const names = [];
-for (let offset = 0; ; offset += 1000) {
-    const page = await client.datasets().list({ unnamed: false, offset, limit: 1000 });
-    for (const item of page.items) if (item.name) names.push(item.name);
-    if (page.items.length < 1000) break;
-}
-
-const expired = selectExpired(names, prefix, new Date(), keepMonths);
-log.info(`Telemetry datasets: ${names.filter((n) => n.startsWith(`${prefix}-`)).length}, expired: ${expired.length}`, {
-    expired,
-});
-
+const client = Actor.newClient({ token, maxRetries: 2 });
+const deleted = [];
 const failures = [];
-for (const name of expired) {
+for (const name of expiredCandidates(prefix, new Date(), keepMonths)) {
     try {
-        await client.dataset(`~${name}`).delete();
-        log.info(`Deleted ${name}`);
+        const dataset = await client.dataset(`~${name}`).get();
+        if (!dataset) continue;
+        await client.dataset(dataset.id).delete();
+        deleted.push(name);
+        log.info(`Deleted ${name} (${dataset.itemCount} records)`);
     } catch (err) {
         failures.push(name);
         log.error(`Could not delete ${name}: ${err instanceof Error ? err.message : String(err)}`);
@@ -36,4 +31,4 @@ for (const name of expired) {
 }
 
 if (failures.length > 0) await Actor.fail(`Could not delete ${failures.length} expired telemetry dataset(s).`);
-await Actor.exit(`Deleted ${expired.length} expired telemetry dataset(s).`);
+await Actor.exit(`Deleted ${deleted.length} expired telemetry dataset(s).`);

@@ -45,7 +45,7 @@ Actor Apify "Google Maps Market Report": dai dati del Google Maps Scraper (compa
 | 010 | Monetizzazione e lancio | Da fare |
 | 011 | Scelta dei moduli con Haiku, in due passi (requisito A12; fatta prima della 010) | Fatta, su `main` (PR 13; prove reali in `docs/run-reali-011.md`) |
 | 012 | Meno impaginazioni standard: diagnosi, esempi nel prompt, riparazione nel codice (requisito A13; prima della 010) | Fatta, su `main` (PR 15) |
-| 013 | Registrazione anonima delle domande e degli esiti (requisito L3; anticipata prima della 010, decisione di Marco del 2026-12-19) | In corso |
+| 013 | Registrazione anonima delle domande e degli esiti (requisito L3; anticipata prima della 010, decisione di Marco del 2026-12-19) | PR 16 in revisione (prova reale fatta: `docs/run-reali-013.md`) |
 
 Dopo il lancio (numeri spostati per la 011 e la 012; la 013, registrazione domande, è stata anticipata prima della 010): 014 modulo `quality`, 015 esportazione CSV, 016 traduzioni e dati ISTAT, 017 Change Radar, 018 MCP App.
 

@@ -2,7 +2,7 @@
 
 Documento di passaggio: chi riprende il lavoro (anche una nuova sessione di Claude) parte da qui, dopo `CLAUDE.md`.
 
-Ultimo aggiornamento: 2026-12-18
+Ultimo aggiornamento: 2026-12-19
 
 ## Il prodotto
 
@@ -39,8 +39,8 @@ Actor Apify "Google Maps Market Report": dai dati del Google Maps Scraper (compa
 | 004 | Composizione con LLM | Fatta, su `main` (PR 5) |
 | 005 | Rendering del report | Fatta, su `main` (PR 6) |
 | 006 | Output e pipeline completa | Fatta, su `main` (PR 8; run reali in `docs/run-reali.md`) |
-| 007 | Modulo `density` (zone poco servite) | Fatta, PR in revisione |
-| 008 | Modulo `hours` | Da fare |
+| 007 | Modulo `density` (zone poco servite) | Fatta, su `main` (PR 9) |
+| 008 | Modulo `hours` (fasce orarie scoperte) | Specifica in revisione |
 | 009 | Modulo generico | Da fare |
 | 010 | Monetizzazione e lancio | Da fare |
 

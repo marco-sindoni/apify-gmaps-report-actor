@@ -1,6 +1,6 @@
 # Run reali della 009 (modulo `explore`)
 
-Data: 2026-12-19, con l'ok di Marco. Actor privato sull'account del gestore, scritto con `scripts/real-runs.ts`. Spesa totale circa 0,03 $ (LLM e calcolo).
+Data: 2026-12-19, con l'ok di Marco. Actor privato sull'account del gestore, scritto con `scripts/real-runs.ts`. Spesa totale circa 0,04 $ (LLM e calcolo), in nove giri.
 
 ## Esito
 
@@ -8,7 +8,8 @@ Data: 2026-12-19, con l'ok di Marco. Actor privato sull'account del gestore, scr
 - Domanda 17 (farmacie per CAP): `explore` per CAP, impaginazione accettata al primo colpo.
 - Domanda 19 (farmacie senza sito e quante per CAP): al primo giro `leads` + `explore` ma impaginazione di riserva; al secondo giro l'LLM ha chiesto due esecuzioni di `explore` senza nome e la correzione ripeteva la stessa risposta (report di riserva con i moduli predefiniti). Corretto: la seconda esecuzione senza nome prende da sola il nome `explore2`. Al terzo giro scelta attesa e impaginazione accettata.
 - Domanda 20 (chi chiamare per vendere un sito): `leads`, non `explore`, come atteso.
-- Domanda 18 (almeno 1.000 recensioni e voto sotto 4,5): **ancora aperta**. Il modello di scelta mette il "sotto 4,5" in `reviewsBelow` (rifiutato) oppure lo omette; nella correzione perde il filtro. Corretti lungo la strada: messaggi di rifiuto con le due scale, descrizioni delle soglie, lista come raggruppamento predefinito quando si ordina per voto o recensioni (prima l'ordinamento per recensioni senza raggruppamento veniva rifiutato). Dopo cinque giri la scelta non contiene ancora `ratingBelow`: il report mostra i ristoranti con almeno 1.000 recensioni, senza il filtro sul voto.
+- Domanda 18 (almeno 1.000 recensioni e voto sotto 4,5): **ancora aperta**. Il modello di scelta prima metteva il "sotto 4,5" in `reviewsBelow` (rifiutato) e nella correzione perdeva il filtro; con le soglie raggruppate (`rating: { below }`, scelta di Marco) lo metteva fra le parti non coperte, scrivendo che le soglie accettano solo numeri interi; detto che il voto accetta decimali, lo omette senza dirlo. Il report mostra i ristoranti con almeno 1.000 recensioni, ordinati per recensioni, senza il filtro sul voto.
+- La scelta dei moduli risponde sempre il modello di riserva (`deepseek/deepseek-v4.1-flash`), mai quello principale (`anthropic/claude-haiku-5.5`), che invece fa l'impaginazione. Togliere i limiti numerici dallo schema dell'uscita strutturata non cambia nulla (provato e tolto). Da capire a parte.
 
 ## Correzioni (PR dopo la 009)
 
@@ -17,6 +18,7 @@ Data: 2026-12-19, con l'ok di Marco. Actor privato sull'account del gestore, scr
 3. Seconda esecuzione di un modulo senza nome: nome automatico (`explore2`).
 4. Rifiuti delle soglie con il promemoria delle due scale; descrizioni brevi di `ratingBelow` e `reviewsBelow`.
 5. `groupBy` non dato: lista se `sortBy` è `rating` o `reviews`, altrimenti categoria.
+6. Soglie raggruppate per campo: `rating: { atLeast, below }` e `reviews: { atLeast, below }` (scelta di Marco), con segnaposto `explore.params.rating.below`; il voto dice che accetta decimali.
 
 ## Giro 1 (codice di `main`)
 
@@ -48,3 +50,17 @@ Data: 2026-12-19, con l'ok di Marco. Actor privato sull'account del gestore, scr
 
 | Run | Domanda | Attesa | Esito | Moduli | Impaginazione | Chiamate LLM | Token (in/out) | Costo LLM | Costo run | Costo scraper | Durata | Memoria max |
 | #18 | Restaurants with at least 1,000 reviews and a rating below 4.5, most reviewed first | explore, list, reviewsAtLeast 1000, ratingBelow 4.5 | ❌ | explore {"categories":["Restaurant"],"reviewsAtLeast":1000,"reviewsBelow":100000,"sortBy":"reviews","order":"desc","minGroupSize":1,"topK":25,"groupBy":"none"} | llm | 2 | 10763/703 | 0.0013 $ | 0.0006 $ | 0.0000 $ | 8 s | 70 MB |
+
+## Giro 6 (soglie raggruppate)
+
+| Run | Domanda | Attesa | Esito | Moduli | Impaginazione | Chiamate LLM | Token (in/out) | Costo LLM | Costo run | Costo scraper | Durata | Memoria max |
+| #18 | Restaurants with at least 1,000 reviews and a rating below 4.5, most reviewed first | explore, list, reviews.atLeast 1000, rating.below 4.5 | ❌ | explore {"categories":["Restaurant"],"reviews":{"atLeast":1000},"sortBy":"reviews","order":"desc","minGroupSize":1,"topK":10,"groupBy":"none"} | llm | 2 | 10666/689 | 0.0018 $ | 0.0006 $ | 0.0000 $ | 9 s | 69 MB |
+
+## Giro 7 (voto con decimali)
+
+| Run | Domanda | Attesa | Esito | Moduli | Impaginazione | Chiamate LLM | Token (in/out) | Costo LLM | Costo run | Costo scraper | Durata | Memoria max |
+| #18 | Restaurants with at least 1,000 reviews and a rating below 4.5, most reviewed first | explore, list, reviews.atLeast 1000, rating.below 4.5 | ❌ | explore {"categories":["Restaurant"],"reviews":{"atLeast":1000},"groupBy":"none","sortBy":"reviews","order":"desc","minGroupSize":1,"topK":10} | fallback | 3 | 20030/1746 | 0.0026 $ | 0.0010 $ | 0.0000 $ | 15 s | 71 MB |
+
+## Giro 8 (schema dell'uscita strutturata senza limiti numerici, poi tolto)
+
+| #18 | stesso esito: scelta senza filtro sul voto, risposta ancora dal modello di riserva | 0,0017 $ |

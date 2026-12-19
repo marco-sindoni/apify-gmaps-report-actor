@@ -60,7 +60,7 @@ Verifica del margine (FR-003, test `test/scripts/pricing.test.ts`): con il costo
 ## Scelte
 
 - **Eventi automatici tolti** (`apify-actor-start`, `apify-default-dataset-item`): scatterebbero prima della validazione o per il riepilogo, contro il principio II. L'evento di avvio regalerebbe i primi 5 secondi di calcolo, cioè circa metà del calcolo misurato: meno di 0,0007 $ per run a cui si rinuncia.
-- **Importo minimo del limite di spesa**: 0,06 $, cioè un report da 10 attività al livello FREE. In modalità autonoma il limite deve coprire anche lo scraper: il messaggio di errore dice il minimo da impostare.
+- **Importo minimo del limite di spesa**: 0,06 $, cioè un report da 10 attività al livello FREE. In modalità autonoma il limite deve coprire anche lo scraper, che rifiuta di partire con un limite sotto 0,50 $ (`minimalMaxTotalChargeUsd`, provato il 2026-12-19): il minimo per una ricerca nuova è quindi circa 0,57 $ (0,05 + 10 × 0,001 + 0,50 + 0,005 per l'LLM), e il messaggio di errore lo dice.
 - **Costi della piattaforma a carico del gestore**, non passati ai clienti: passarli sarebbe meno trasparente e abbasserebbe il punteggio di qualità nello Store, e sono già trascurabili.
 - **Sconti dello Store attivi**: prezzi più bassi per SILVER e GOLD, come fa lo scraper.
 

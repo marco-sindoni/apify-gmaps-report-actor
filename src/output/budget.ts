@@ -32,6 +32,8 @@ export interface SearchCost {
     scraperPricePerPlace: number;
     /** Added to the scraper run's own limit (its start). */
     scraperStartReserveUsd: number;
+    /** Lowest limit the scraper accepts for its run: its share is never below it (research R3, verified 2026-12-19). */
+    scraperMinimumUsd: number;
     /** Kept aside for the LLM calls. */
     llmReserveUsd: number;
 }
@@ -79,7 +81,10 @@ function searchCap(
 ): SpendingCap {
     const reserveUsd = search.scraperStartReserveUsd + search.llmReserveUsd;
     const scraperCost = (n: number) => scraperPlaces(n, search.terms) * search.scraperPricePerPlace;
-    const total = (n: number) => c.reportPrice + n * c.placePrice + scraperCost(n) + reserveUsd;
+    // The scraper refuses a run limit under its minimum, so its share is at least that minimum.
+    const scraperBudget = (n: number) =>
+        Math.max(floorMills(scraperCost(n) + search.scraperStartReserveUsd), search.scraperMinimumUsd);
+    const total = (n: number) => c.reportPrice + n * c.placePrice + scraperBudget(n) + search.llmReserveUsd;
     const fits = (n: number) => total(n) <= c.left + 1e-9;
     const perPlace = c.placePrice + search.scraperPricePerPlace;
     let n =
@@ -99,7 +104,7 @@ function searchCap(
     }
     const share: ScraperShare = {
         scraperPricePerPlace: search.scraperPricePerPlace,
-        scraperBudgetUsd: floorMills(scraperCost(n) + search.scraperStartReserveUsd),
+        scraperBudgetUsd: scraperBudget(n),
         reserveUsd,
     };
     if (n < c.maxPlaces) return { kind: 'reduced', requested: c.maxPlaces, applied: n, limitUsd: c.limitUsd, ...share };

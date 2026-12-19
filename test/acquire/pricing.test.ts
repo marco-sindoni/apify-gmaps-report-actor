@@ -33,15 +33,19 @@ describe('scraper price for the spending limit (spec 010, research R4)', () => {
     it('reads the FREE price for free-plan customers and BRONZE for paying ones', async () => {
         expect(await readScraperPrice(createFakeGateway({ scraperListing: listing(tiered) }))).toEqual({
             pricePerPlace: 0.004,
+            minimumChargeUsd: 0.5,
             source: 'listing',
         });
         expect(
             await readScraperPrice(createFakeGateway({ scraperListing: listing(tiered), userIsPaying: true })),
-        ).toEqual({ pricePerPlace: 0.003, source: 'listing' });
+        ).toEqual({ pricePerPlace: 0.003, minimumChargeUsd: 0.5, source: 'listing' });
     });
 
     it('accepts a flat event price', () => {
-        expect(priceFromListing(listing({ eventPriceUsd: 0.005 }), true)).toBe(0.005);
+        expect(priceFromListing(listing({ eventPriceUsd: 0.005 }), true)).toEqual({
+            pricePerPlace: 0.005,
+            minimumChargeUsd: 0.5,
+        });
     });
 
     it('falls back to the highest known price when the listing cannot be read or has another shape', async () => {
@@ -56,10 +60,12 @@ describe('scraper price for the spending limit (spec 010, research R4)', () => {
         ]) {
             expect(await readScraperPrice(createFakeGateway({ scraperListing }))).toEqual({
                 pricePerPlace: 0.004,
+                minimumChargeUsd: 0.5,
                 source: 'fallback',
             });
             expect(await readScraperPrice(createFakeGateway({ scraperListing, userIsPaying: true }))).toEqual({
                 pricePerPlace: 0.003,
+                minimumChargeUsd: 0.5,
                 source: 'fallback',
             });
         }

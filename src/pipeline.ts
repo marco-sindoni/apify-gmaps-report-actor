@@ -155,6 +155,7 @@ export async function runPipeline(rawInput: unknown, deps: PipelineDeps): Promis
             terms: Math.max(parsed.input.searchTerms?.length ?? 1, 1),
             scraperPricePerPlace: price.pricePerPlace,
             scraperStartReserveUsd: ACQUIRE.scraperStartReserveUsd,
+            scraperMinimumUsd: price.minimumChargeUsd,
             llmReserveUsd: ACQUIRE.llmReserveUsd,
         };
     }

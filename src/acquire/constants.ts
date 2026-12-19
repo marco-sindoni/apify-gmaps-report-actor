@@ -26,6 +26,11 @@ export const ACQUIRE = Object.freeze({
     scraperFallbackPriceFree: 0.004,
     scraperFallbackPricePaid: 0.003,
     /**
+     * Lowest maximum cost the scraper accepts for its run, used when its listing cannot be read. A lower limit is
+     * refused at start ("max-total-charge-usd-below-minimum", checked on a real call on 2026-12-19).
+     */
+    scraperFallbackMinimumUsd: 0.5,
+    /**
      * Kept aside in the spending limit, in USD (research R3): the first half is added to the scraper run's own limit
      * (its start event), the second half covers the LLM calls.
      */

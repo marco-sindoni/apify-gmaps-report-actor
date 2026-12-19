@@ -97,9 +97,27 @@ describe('selection check (FR-008, research R4)', () => {
         expect(error?.message).toContain('topK');
     });
 
-    it('rejects two runs with the same name', () => {
-        const errors = errorsOf(selection([{ module: 'leads' }, { module: 'leads' }]));
+    it('rejects two runs with the same explicit name', () => {
+        const errors = errorsOf(selection([{ module: 'leads' }, { module: 'leads', as: 'leads' }]));
         expect(errors.map((e) => e.code)).toContain('duplicate-run-id');
+    });
+
+    it('names a second unnamed run of a module itself (009 real runs)', () => {
+        const result = checkSelection(
+            selection([
+                { module: 'explore' },
+                { module: 'explore', params: { groupBy: 'postalCode' } },
+                { module: 'explore', as: 'explore2' },
+            ]),
+            ctxMi,
+        );
+        // explore2 is taken by the second run, so the explicit third name now collides.
+        expect(result.ok).toBe(false);
+        const two = checkSelection(
+            selection([{ module: 'explore' }, { module: 'explore', params: { groupBy: 'postalCode' } }]),
+            ctxMi,
+        );
+        expect(two.ok && two.selection.runs.map((r) => r.as ?? r.module)).toEqual(['explore', 'explore2']);
     });
 
     it('rejects a category that is not in the data (US1.4)', () => {

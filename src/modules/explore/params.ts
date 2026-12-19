@@ -41,6 +41,10 @@ const texts = (max: number) => z.array(z.string().trim().min(1).max(max)).max(10
 const lower = (s: string) => s.trim().toLowerCase();
 
 /** Settings of the explore module (data-model.md ExploreParams); `{}` gives places per primary category. */
+/** Reminder in the refusals of a threshold pair: the composer mixed the two scales in the 009 real runs. */
+const SCALES =
+    'ratingAtLeast and ratingBelow are the star rating (1 to 5); reviewsAtLeast and reviewsBelow count reviews.';
+
 export const ExploreParamsSchema = z
     .strictObject({
         categories: CategoriesParamSchema,
@@ -77,10 +81,10 @@ export const ExploreParamsSchema = z
     .superRefine((p, ctx) => {
         const issue = (path: string, message: string) => ctx.addIssue({ code: 'custom', path: [path], message });
         if (p.ratingAtLeast !== undefined && p.ratingBelow !== undefined && p.ratingAtLeast >= p.ratingBelow) {
-            issue('ratingBelow', 'ratingAtLeast must be lower than ratingBelow');
+            issue('ratingBelow', `ratingAtLeast must be lower than ratingBelow. ${SCALES}`);
         }
         if (p.reviewsAtLeast !== undefined && p.reviewsBelow !== undefined && p.reviewsAtLeast >= p.reviewsBelow) {
-            issue('reviewsBelow', 'reviewsAtLeast must be lower than reviewsBelow');
+            issue('reviewsBelow', `reviewsAtLeast must be lower than reviewsBelow. ${SCALES}`);
         }
         const has = p.has ?? [];
         const lacks = p.lacks ?? [];

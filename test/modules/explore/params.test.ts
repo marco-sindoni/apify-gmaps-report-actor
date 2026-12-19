@@ -19,7 +19,10 @@ describe('explore settings refused by the catalog (US4, SC-003)', () => {
     it.each([
         [{ groupBy: 'city' }, /groupBy/],
         [{ ratingAtLeast: 4.5, ratingBelow: 4 }, /ratingAtLeast must be lower than ratingBelow/],
-        [{ reviewsAtLeast: 100, reviewsBelow: 100 }, /reviewsAtLeast must be lower than reviewsBelow/],
+        [
+            { reviewsAtLeast: 100, reviewsBelow: 100 },
+            /reviewsAtLeast must be lower than reviewsBelow\. .*count reviews/,
+        ],
         [{ has: ['website'], lacks: ['website'] }, /both has and lacks/],
         [{ categories: ['Bar'], excludeCategories: ['bar'] }, /both included and excluded/],
         [{ groupBy: 'none', sortBy: 'avgRating' }, /needs a grouping; for a list use rating, reviews, name/],

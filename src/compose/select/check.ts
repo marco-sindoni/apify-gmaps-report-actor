@@ -118,7 +118,13 @@ export function checkSelection(content: string, ctx: SelectionContext): Selectio
             errors.push({ code: refusal.code, module: run.module, message: refusal.message });
             continue;
         }
-        const runId = run.as ?? run.module;
+        // A second run of a module without a name gets the first free one ("explore2"): the 009 real runs
+        // showed the composer repeating the same answer when asked to name it.
+        let as = run.as;
+        if (as === undefined && names.has(run.module)) {
+            for (let n = 2; as === undefined; n++) if (!names.has(`${run.module}${n}`)) as = `${run.module}${n}`;
+        }
+        const runId = as ?? run.module;
         if (names.has(runId)) {
             errors.push({
                 code: 'duplicate-run-id',
@@ -128,7 +134,7 @@ export function checkSelection(content: string, ctx: SelectionContext): Selectio
             continue;
         }
         names.add(runId);
-        planned.push({ module: run.module as ModuleId, params, ...(run.as ? { as: run.as } : {}), source: 'llm' });
+        planned.push({ module: run.module as ModuleId, params, ...(as ? { as } : {}), source: 'llm' });
     }
 
     if (errors.length > 0) return { ok: false, errors };

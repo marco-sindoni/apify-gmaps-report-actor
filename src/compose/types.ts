@@ -102,6 +102,8 @@ export interface UserNote {
     code: UserNoteCode;
     message: string;
     details?: GeneratedText[];
+    /** The analysis the note is about (spec 011): the page names it with its title in the report language. */
+    module?: ModuleId;
 }
 
 export type SelectionOrigin = 'none' | 'default' | 'llm' | 'llm-corrected' | 'fallback';

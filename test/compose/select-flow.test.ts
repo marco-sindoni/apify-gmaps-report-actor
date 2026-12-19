@@ -320,6 +320,11 @@ describe('two-step choice: corrections and fallbacks (spec 011, US3)', () => {
         expect(result.origin).toBe('llm');
         expect(result.runs.map((r) => r.module)).toEqual(['leads']);
         expect(result.notes.map((n) => n.code)).toEqual(['run-params-invalid']);
+        // The note names the skipped analysis: English title in the summary message, module for the page.
+        expect(result.notes[0]).toMatchObject({
+            module: 'explore',
+            message: 'This requested analysis could not be set up and is not shown: Explore: filter, group, sort',
+        });
     });
 
     it('a settings request without an answer drops that run only', async () => {
@@ -362,7 +367,10 @@ describe('two-step choice: corrections and fallbacks (spec 011, US3)', () => {
         expect(budget.remaining()).toBe(2);
         expect(result.runs.map((r) => r.module)).toEqual(['leads', 'density', 'hours', 'explore']);
         expect(result.runs.slice(2).every((r) => Object.keys(r.params).length > 0)).toBe(true);
-        expect(result.notes.map((n) => n.code)).toEqual(['run-params-default', 'run-params-default']);
+        expect(result.notes.map((n) => [n.code, n.module])).toEqual([
+            ['run-params-default', 'hours'],
+            ['run-params-default', 'explore'],
+        ]);
     });
 
     it('sends each settings request the part of its run and the other runs', async () => {

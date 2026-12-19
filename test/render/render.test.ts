@@ -51,6 +51,22 @@ describe('renderReport (contracts/render.md)', () => {
         expect(config(report.html).notes[0].message).toBe('No analysis can run on this dataset.');
     });
 
+    it('names a skipped analysis with its title in the report language (spec 011)', async () => {
+        const { note } = await import('../../src/compose/notes.js');
+        const skipped = { ...note('run-params-invalid', 'Explore: filter, group, sort'), module: 'explore' as const };
+        const it = await composeWith(mi, { layout: RICH_LAYOUT_IT, question: 'chi contattare' });
+        const itNotes = config((await render({ ...it, notes: [skipped] }, metaFor(mi))).html).notes;
+        expect(itNotes[0].message).toBe(
+            'Questa analisi richiesta non si è potuta impostare e non viene mostrata: Esplora i dati',
+        );
+        expect(itNotes[0].message).not.toContain('Explore');
+        const en = await composeWith(ny, { layout: SIMPLE_LAYOUT_EN });
+        const enNotes = config((await render({ ...en, notes: [skipped] }, metaFor(ny, 'New York'))).html).notes;
+        expect(enNotes[0].message).toBe(
+            'This requested analysis could not be set up and is not shown: Explore: filter, group, sort',
+        );
+    });
+
     it('falls back to the standard layout when the custom one cannot be rendered (FR-009)', async () => {
         const composition = await composeWith(mi, { layout: RICH_LAYOUT_IT, question: 'chi contattare' });
         const spy = vi.spyOn(program, 'prepareProgram');

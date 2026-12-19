@@ -127,8 +127,8 @@ export const NOTE_TEXTS: Record<TextsLanguage, Record<UserNoteCode, string>> = {
         'render-fallback': 'The custom layout could not be displayed; a standard layout is shown.',
         'map-basemap-unavailable': 'The street map could not be loaded; places are shown on a plain background.',
         'question-number-unused': 'Some numbers in the question were not applied as filters; check the settings used:',
-        'run-params-invalid': 'One of the requested analyses could not be set up and is not shown.',
-        'run-params-default': 'One analysis uses its default settings because the request limit was reached.',
+        'run-params-invalid': 'This requested analysis could not be set up and is not shown:',
+        'run-params-default': 'This analysis uses its default settings because the request limit was reached:',
     },
     it: {
         'no-module-available': 'Su questo dataset non si può eseguire nessuna analisi.',
@@ -150,9 +150,9 @@ export const NOTE_TEXTS: Record<TextsLanguage, Record<UserNoteCode, string>> = {
             'Non è stato possibile caricare la mappa stradale; le attività sono su sfondo neutro.',
         'question-number-unused':
             'Alcuni numeri della domanda non sono stati applicati come filtri; controlla le impostazioni usate:',
-        'run-params-invalid': 'Una delle analisi richieste non si è potuta impostare e non viene mostrata.',
+        'run-params-invalid': 'Questa analisi richiesta non si è potuta impostare e non viene mostrata:',
         'run-params-default':
-            "Un'analisi usa le impostazioni predefinite perché è stato raggiunto il limite di richieste.",
+            'Questa analisi usa le impostazioni predefinite perché è stato raggiunto il limite di richieste:',
     },
 };
 

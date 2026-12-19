@@ -250,14 +250,22 @@ async function chooseRuns(input: PlanInput, question: string): Promise<ChosenRun
             choice.language,
         );
     }
-    for (const outcome of outcomes) {
-        if (outcome.status === 'default') notes.push(note('run-params-default'));
+    /** A note about one run: the English title for the summary, the module for the page (spec 011). */
+    const runNote = (code: 'run-params-invalid' | 'run-params-default', module: ModuleId): UserNote => ({
+        ...note(code, catalog.declaration(module).title),
+        module,
+    });
+    for (const [i, outcome] of outcomes.entries()) {
+        const module = choice.runs[i]!.module;
+        if (outcome.status === 'default') notes.push(runNote('run-params-default', module));
         if (outcome.status === 'failed') {
             const categories = outcome.errors
                 .filter((e) => e.code === 'category-not-found')
                 .map((e) => String(e.category));
             notes.push(
-                categories.length > 0 ? note('category-not-found', undefined, categories) : note('run-params-invalid'),
+                categories.length > 0
+                    ? note('category-not-found', undefined, categories)
+                    : runNote('run-params-invalid', module),
             );
         }
     }

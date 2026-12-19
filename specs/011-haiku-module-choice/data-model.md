@@ -44,10 +44,10 @@ Campi di oggi più:
 
 | Codice | Quando | Testo inglese |
 |---|---|---|
-| `run-params-invalid` | un'esecuzione salta perché le impostazioni restano non valide dopo la correzione | "One of the requested analyses could not be set up and is not shown." + nome del modulo (dal codice) |
-| `run-params-default` | le chiamate rimaste non bastano: un'esecuzione gira con le impostazioni predefinite | "One analysis uses its default settings because the request limit was reached." + nome del modulo |
+| `run-params-invalid` | un'esecuzione salta perché le impostazioni restano non valide dopo la correzione | "This requested analysis could not be set up and is not shown:" + titolo del modulo |
+| `run-params-default` | le chiamate rimaste non bastano: un'esecuzione gira con le impostazioni predefinite | "This analysis uses its default settings because the request limit was reached:" + titolo del modulo |
 
-Il nome del modulo nel testo è il titolo tradotto del modulo, non l'id.
+La nota porta il campo `module`: nella pagina il titolo è quello tradotto nella lingua del report, nel riepilogo JSON quello inglese.
 
 ## Configurazione (`COMPOSE_CONFIG`)
 

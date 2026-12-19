@@ -46,6 +46,7 @@ describe('stage 8: saving the report (US1, FR-001, FR-006)', () => {
         expect(outcome).toEqual({
             status: 'failed',
             reason: 'deliver',
+            code: 'deliver-failed',
             message: expect.stringContaining(key === 'summary' ? 'summary' : key),
         });
         expect(charger.charges).toEqual([]);

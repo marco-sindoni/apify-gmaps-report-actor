@@ -9,6 +9,7 @@ import type { DataProvenance } from './acquire/types.js';
 import type { Place, QualityReport } from './data/types.js';
 import type { Catalog } from './modules/catalog.js';
 import type { CollectionInfo } from './modules/types.js';
+import { rawQuestionOf, type RunTrace } from './telemetry/index.js';
 import {
     deliverReport,
     spendingCap,
@@ -33,6 +34,8 @@ export interface PipelineDeps {
     map?: MapDeps;
     /** Prices and spending limit for stage 1b (spec 006); absent = no limit check. */
     charger?: Pick<Charger, 'pricing'>;
+    /** Run record for telemetry (spec 013); the stages fill it as they go. */
+    trace?: RunTrace;
     /** Operator layout diagnostics (spec 012, REPORT_LAYOUT_DIAGNOSTICS); absent = off. */
     layoutDiagnostics?: boolean;
 }
@@ -42,9 +45,12 @@ export type StageTimings = Partial<Record<'input' | 'acquire' | 'validate' | 'co
 
 export type FailureReason = 'input' | 'spending-limit' | 'acquire' | 'validate' | 'deliver';
 
+/** Reason code of a failure, for telemetry (spec 013 data-model.md, "Esito e codice"). */
+export type FailureCode = string;
+
 /** Outcome of stages 1–7. `failed` ends the run with Actor.fail and no charge. */
 export type PipelineOutcome =
-    | { status: 'failed'; reason: FailureReason; message: string }
+    | { status: 'failed'; reason: FailureReason; code: FailureCode; message: string }
     | {
           status: 'rendered';
           question?: string;
@@ -58,7 +64,13 @@ export type PipelineOutcome =
           timings: StageTimings;
       };
 
-/** Header data of the report, from the acquisition (data-model.md RunMetadata). */
+/** Acquisition failures caused by the customer's search or dataset, not by a fault (spec 013 data-model.md). */
+const CUSTOMER_ACQUISITION_FAILURES: ReadonlySet<string> = new Set([
+    'no-results',
+    'dataset-not-found',
+    'dataset-empty',
+]);
+
 /**
  * How complete the analyzed data may be (spec 007, research R9): places cut by maxPlaces after validation,
  * and in search mode whether the scraper returned at least maxPlaces rows (so it probably stopped early).
@@ -70,6 +82,7 @@ export function collectionInfo(provenance: DataProvenance, quality: QualityRepor
     };
 }
 
+/** Header data of the report, from the acquisition (data-model.md RunMetadata). */
 export function runMetadata(provenance: DataProvenance, placeCount: number): RunMetadata {
     return {
         source:
@@ -87,7 +100,7 @@ export function runMetadata(provenance: DataProvenance, placeCount: number): Run
  * here charges or stores output: output and charge are stage 8 (`runActor`, spec 006).
  */
 export async function runPipeline(rawInput: unknown, deps: PipelineDeps): Promise<PipelineOutcome> {
-    const { gateway, llm, logger } = deps;
+    const { gateway, llm, logger, trace } = deps;
     const timings: StageTimings = {};
     let started = Date.now();
     const lap = (stage: keyof StageTimings) => {
@@ -96,8 +109,26 @@ export async function runPipeline(rawInput: unknown, deps: PipelineDeps): Promis
         started = now;
     };
     const catalog = createCatalog();
+    if (trace) {
+        trace.timings = timings;
+        trace.enter('input');
+        const raw = rawQuestionOf(rawInput);
+        if (raw) trace.rawQuestion = raw;
+    }
+    const failed = (
+        reason: FailureReason,
+        code: FailureCode,
+        message: string,
+        kind: 'rejected' | 'failed' = 'rejected',
+    ): PipelineOutcome => {
+        trace?.fail(kind, code);
+        return { status: 'failed', reason, code, message };
+    };
     const parsed = parseInputOrError(rawInput);
-    if (!parsed.ok) return { status: 'failed', reason: 'input', message: parsed.message };
+    if (!parsed.ok) return failed('input', 'input-invalid', parsed.message);
+    if (trace) trace.input = parsed.input;
+
+    trace?.enter('spending-limit');
 
     // Stage 1b (spec 006 FR-012): the user's spending limit, before any paid work.
     const cap = deps.charger
@@ -108,8 +139,9 @@ export async function runPipeline(rawInput: unknown, deps: PipelineDeps): Promis
           );
     if (cap.kind === 'insufficient') {
         logger.error('Spending limit too low for a report', { limitUsd: cap.limitUsd, requiredUsd: cap.requiredUsd });
-        return { status: 'failed', reason: 'spending-limit', message: spendingLimitMessage(cap) };
+        return failed('spending-limit', 'spending-limit', spendingLimitMessage(cap));
     }
+    if (trace) trace.cap = cap;
     if (cap.kind === 'reduced') {
         logger.warning(
             `Maximum places reduced from ${cap.requested} to ${cap.applied} to stay within your maximum cost per run.`,
@@ -117,6 +149,7 @@ export async function runPipeline(rawInput: unknown, deps: PipelineDeps): Promis
     }
     const input = { ...parsed.input, maxPlaces: cap.applied };
     lap('input');
+    trace?.enter('acquire');
 
     const request = toAcquisitionRequest(input);
     if (request.mode === 'dataset' && request.ignoredSearch) {
@@ -127,15 +160,22 @@ export async function runPipeline(rawInput: unknown, deps: PipelineDeps): Promis
     const acquired = await acquire(request, gateway);
     if (acquired.status === 'failed') {
         logger.error('Data acquisition failed', { reason: acquired.reason, ...acquired.details });
-        return { status: 'failed', reason: 'acquire', message: acquired.message };
+        const kind = CUSTOMER_ACQUISITION_FAILURES.has(acquired.reason) ? 'rejected' : 'failed';
+        return failed('acquire', acquired.reason, acquired.message, kind);
     }
     logger.info('Data acquired', { ...acquired.provenance });
+    if (trace) trace.provenance = acquired.provenance;
     lap('acquire');
+    trace?.enter('validate');
 
     const validation = validateAndNormalize(acquired.rows, { maxPlaces: request.maxPlaces });
     if (validation.status === 'rejected') {
         logger.error('Dataset rejected', { reason: validation.reason, ...validation.details });
-        return { status: 'failed', reason: 'validate', message: validation.message };
+        return failed('validate', validation.reason, validation.message);
+    }
+    if (trace) {
+        trace.quality = validation.quality;
+        trace.placesAnalyzed = validation.places.length;
     }
     logger.info('Dataset accepted', {
         places: validation.places.length,
@@ -144,6 +184,7 @@ export async function runPipeline(rawInput: unknown, deps: PipelineDeps): Promis
     });
 
     lap('validate');
+    trace?.enter('compose');
 
     // Stages 5–6: module choice from the question, module runs and layout (spec 004).
     const composition = await compose({
@@ -167,7 +208,9 @@ export async function runPipeline(rawInput: unknown, deps: PipelineDeps): Promis
         cost: composition.usage.totalCost,
     });
 
+    if (trace) trace.composition = composition;
     lap('compose');
+    trace?.enter('render');
 
     // Stage 7: self-contained HTML report (spec 005).
     const report = await renderReport(composition, runMetadata(acquired.provenance, validation.places.length), {
@@ -182,6 +225,7 @@ export async function runPipeline(rawInput: unknown, deps: PipelineDeps): Promis
         `Report rendered: ${report.bytes} bytes, layout ${report.layoutOrigin}, language ${report.locale.language}, ` +
             `basemap ${basemap}, ${placeholders} placeholders missing, ${pruned} statements pruned.`,
     );
+    if (trace) trace.report = report;
     lap('render');
     return {
         status: 'rendered',
@@ -206,7 +250,7 @@ export interface ActorDeps extends PipelineDeps {
 
 /** Outcome of the whole run (stages 1–8). */
 export type ActorOutcome =
-    | { status: 'failed'; reason: FailureReason; message: string }
+    | { status: 'failed'; reason: FailureReason; code: FailureCode; message: string }
     | {
           status: 'delivered';
           summary: RunSummary;
@@ -222,11 +266,20 @@ export async function runActor(rawInput: unknown, deps: ActorDeps): Promise<Acto
     const rendered = await runPipeline(rawInput, deps);
     if (rendered.status === 'failed') return rendered;
     const started = Date.now();
+    deps.trace?.enter('deliver');
     const delivered = await deliverReport(rendered, deps);
-    if (delivered.status === 'failed') return { status: 'failed', reason: 'deliver', message: delivered.message };
+    if (delivered.status === 'failed') {
+        deps.trace?.fail('failed', 'deliver-failed');
+        return { status: 'failed', reason: 'deliver', code: 'deliver-failed', message: delivered.message };
+    }
     const timings = { ...rendered.timings, deliver: Date.now() - started };
     await saveRejectedLayouts(rendered.composition, deps);
     const events = Object.fromEntries(delivered.charged.map((c) => [c.event, c.charged]));
+    if (deps.trace) {
+        deps.trace.timings = timings;
+        deps.trace.charged = events;
+        deps.trace.enter('done');
+    }
     deps.logger.info(
         `Run output saved: report ${delivered.outputs.reportBytes} bytes, places.json ${delivered.outputs.detailsBytes} ` +
             `bytes, summary ${delivered.outputs.summaryBytes} bytes.`,

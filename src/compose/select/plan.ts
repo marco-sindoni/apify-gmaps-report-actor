@@ -55,6 +55,8 @@ export interface PlanResult {
     language: string;
     origin: SelectionOrigin;
     notes: UserNote[];
+    /** Parts of the question no module covers, as quoted by the LLM (no reasons): telemetry only (spec 013). */
+    uncoveredParts: string[];
 }
 
 const DEFAULT_LANGUAGE = 'en';
@@ -117,7 +119,13 @@ type RunOutcome =
     /** `llm`: no answer (error or exhausted); `too-large`: the request was over its cap even reduced. */
     | { status: 'failed'; reason: 'invalid' | 'llm' | 'too-large'; errors: SelectionError[] };
 
-type ChosenRuns = { runs: PlannedRun[]; language: string; origin: SelectionOrigin; notes: UserNote[] };
+type ChosenRuns = {
+    runs: PlannedRun[];
+    language: string;
+    origin: SelectionOrigin;
+    notes: UserNote[];
+    uncoveredParts?: string[];
+};
 
 /**
  * Choice of the modules from the question in two steps (spec 011, contracts/select.md): step 1 chooses the
@@ -130,11 +138,13 @@ async function chooseRuns(input: PlanInput, question: string): Promise<ChosenRun
     const sizes = [COMPOSE_CONFIG.CATEGORY_LIST_LIMIT, ...COMPOSE_CONFIG.CATEGORY_REDUCTION];
     const lists = sizes.map((size) => buildCategoryList(places, size));
     const ctx = { catalog, quality, categories: countCategories(places) };
+    let uncoveredParts: string[] = [];
     const fallback = (notes: UserNote[], language = DEFAULT_LANGUAGE): ChosenRuns => ({
         runs: defaultRuns(catalog, quality),
         language,
         origin: 'fallback',
         notes,
+        uncoveredParts,
     });
 
     // Step 1: the modules.
@@ -180,6 +190,7 @@ async function chooseRuns(input: PlanInput, question: string): Promise<ChosenRun
     budget.accept(choiceIndex);
     // The whole report in one language: the choice's question language mapped to a report language.
     const choice = { ...choiceCheck.choice, language: reportLanguageOf(choiceCheck.choice.language) };
+    uncoveredParts = choice.uncovered.map((u) => u.part);
     // The part is the user's own words; a reason the LLM wrote in another language is left out (spec 012).
     const uncoveredTexts = choice.uncovered.map((u) =>
         u.reason.trim() === '' || foreignLanguage(u.reason, choice.language) ? u.part : `${u.part}: ${u.reason}`,
@@ -326,7 +337,13 @@ async function chooseRuns(input: PlanInput, question: string): Promise<ChosenRun
         }
     }
 
-    return { runs: planned, language: choice.language, origin: corrected ? 'llm-corrected' : 'llm', notes };
+    return {
+        runs: planned,
+        language: choice.language,
+        origin: corrected ? 'llm-corrected' : 'llm',
+        notes,
+        uncoveredParts,
+    };
 }
 
 /** Plans the runs (from the question or by default) and executes them into a new store. */
@@ -348,6 +365,7 @@ export async function planRuns(input: PlanInput): Promise<PlanResult> {
             language: DEFAULT_LANGUAGE,
             origin: 'none',
             notes: [note('no-module-available', reasons)],
+            uncoveredParts: [],
         };
     }
 
@@ -371,5 +389,13 @@ export async function planRuns(input: PlanInput): Promise<PlanResult> {
             refusedRuns.push({ module: planned.module, code: outcome.code, message: outcome.message });
         }
     }
-    return { store, runs, refusedRuns, language: chosen.language, origin: chosen.origin, notes: chosen.notes };
+    return {
+        store,
+        runs,
+        refusedRuns,
+        language: chosen.language,
+        origin: chosen.origin,
+        notes: chosen.notes,
+        uncoveredParts: chosen.uncoveredParts ?? [],
+    };
 }

@@ -74,10 +74,12 @@ async function composeLayout(
     budget: CallBudget,
     logger: CallLogger,
     rejected?: RejectedLayout[],
+    rejections: NonNullable<Composition['layoutRejections']> = [],
 ): Promise<LayoutOutcome> {
     // Error codes and the component.prop they point at (closed vocabulary of the library): never the
     // generated program or its text (spec 006, first real runs; places added after the 008 real runs).
     const logRejected = (attempt: 1 | 2, program: string, errors: readonly LayoutError[]) => {
+        rejections.push({ attempt, codes: [...new Set(errors.map((e) => e.code))] });
         logger.info('Layout rejected', {
             attempt,
             errors: [...new Set(errors.map((e) => e.code))],
@@ -230,8 +232,19 @@ export async function compose(input: ComposeInput): Promise<Composition> {
 
     let layout: LayoutOutcome | undefined;
     const rejected: RejectedLayout[] | undefined = input.layoutDiagnostics ? [] : undefined;
+    const layoutRejections: NonNullable<Composition['layoutRejections']> = [];
     if (plan.origin !== 'none') {
-        layout = await composeLayout(question, plan.language, plan.runs, plan.store, catalog, budget, logger, rejected);
+        layout = await composeLayout(
+            question,
+            plan.language,
+            plan.runs,
+            plan.store,
+            catalog,
+            budget,
+            logger,
+            rejected,
+            layoutRejections,
+        );
     }
 
     const composition: Composition = {
@@ -245,6 +258,8 @@ export async function compose(input: ComposeInput): Promise<Composition> {
         usage: budget.usage(),
         ...(rejected && rejected.length > 0 ? { rejectedLayouts: rejected } : {}),
         ...(layout?.repairs ? { layoutRepairs: layout.repairs } : {}),
+        uncoveredParts: plan.uncoveredParts,
+        layoutRejections,
     };
 
     budget.logCalls();

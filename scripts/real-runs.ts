@@ -13,6 +13,7 @@
 import { execFileSync } from 'node:child_process';
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { ApifyClient } from 'apify-client';
+import { PRIMARY_MODEL } from '../src/compose/llm/pricing.js';
 import { QUESTIONS } from './compose-eval.js';
 
 process.env.DO_NOT_TRACK = '1';
@@ -49,6 +50,43 @@ export function logData(log: string, message: string): Record<string, unknown> |
         }
     }
     return undefined;
+}
+
+/** JSON data of every log line whose message is `message`. */
+export function logDataAll(log: string, message: string): Record<string, unknown>[] {
+    const found: Record<string, unknown>[] = [];
+    for (const line of log.split('\n')) {
+        const at = line.indexOf(`${message} {`);
+        if (at < 0) continue;
+        try {
+            found.push(JSON.parse(line.slice(at + message.length + 1)) as Record<string, unknown>);
+        } catch {
+            continue;
+        }
+    }
+    return found;
+}
+
+/** Choice calls (spec 011: steps select and params) sent, and how many the primary model answered (SC-001). */
+export function choiceStats(log: string): { calls: number; byPrimary: number } {
+    const calls = logDataAll(log, 'LLM call').filter(
+        (c) => (c.step === 'select' || c.step === 'params') && c.outcome !== 'skipped-too-large',
+    );
+    const byPrimary = calls.filter((c) => typeof c.model === 'string' && c.model.startsWith(PRIMARY_MODEL)).length;
+    return { calls: calls.length, byPrimary };
+}
+
+/** Seconds of the compose stage, from the `Run output saved` line (src/pipeline.ts). */
+export function composeSecs(log: string): number {
+    const line = log.split('\n').find((l) => l.includes('Run output saved'));
+    const at = line?.indexOf(' {"events"') ?? -1;
+    if (!line || at < 0) return 0;
+    try {
+        const data = JSON.parse(line.slice(at + 1)) as { timingsMs?: { compose?: number } };
+        return Math.round((data.timingsMs?.compose ?? 0) / 100) / 10;
+    } catch {
+        return 0;
+    }
 }
 
 /** The summary fields the comparison needs (src/output/summary.ts). */
@@ -111,6 +149,10 @@ export interface RealRunOutcome {
     modules: string;
     layout: string;
     llmCalls: number;
+    /** Spec 011: choice calls answered by the primary model, of those sent. */
+    choiceByPrimary?: number;
+    choiceCalls?: number;
+    composeSecs?: number;
     inputTokens: number;
     outputTokens: number;
     llmCostUsd: number;
@@ -136,17 +178,23 @@ export function resultsMarkdown(rows: RealRunOutcome[], date: string): string {
     const avgLlm = evalRows.length > 0 ? evalRows.reduce((s, r) => s + r.llmCostUsd, 0) / evalRows.length : 0;
     const need = passThreshold(evalRows.length);
     const avgRun = evalRows.length > 0 ? evalRows.reduce((s, r) => s + r.runCostUsd, 0) / evalRows.length : 0;
+    const choiceCalls = evalRows.reduce((s, r) => s + (r.choiceCalls ?? 0), 0);
+    const choiceByPrimary = evalRows.reduce((s, r) => s + (r.choiceByPrimary ?? 0), 0);
+    const primaryShare = choiceCalls > 0 ? choiceByPrimary / choiceCalls : 0;
+    const avgCompose =
+        evalRows.length > 0 ? evalRows.reduce((s, r) => s + (r.composeSecs ?? 0), 0) / evalRows.length : 0;
     const lines = [
         '# Run reali sulla piattaforma Apify',
         '',
         `Data: ${date}. Actor privato sull'account del gestore, memoria ${RUN_OPTIONS.memory} MB, scritto da \`scripts/real-runs.ts\` (spec 006, US5).`,
         '',
-        '| Run | Domanda | Attesa | Esito | Moduli | Impaginazione | Chiamate LLM | Token (in/out) | Costo LLM | Costo run | Costo scraper | Durata | Memoria max |',
-        '|---|---|---|---|---|---|---|---|---|---|---|---|---|',
+        '| Run | Domanda | Attesa | Esito | Moduli | Impaginazione | Chiamate LLM | Scelta da Haiku | Composizione | Token (in/out) | Costo LLM | Costo run | Costo scraper | Durata | Memoria max |',
+        '|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|',
         ...rows.map(
             (r) =>
                 `| ${r.label} | ${r.question ?? ''} | ${r.expected ?? ''} | ${r.asExpected === undefined ? r.status : r.asExpected ? '✅' : '❌'} | ` +
-                `${r.modules} | ${r.layout} | ${r.llmCalls} | ${r.inputTokens}/${r.outputTokens} | ${usd(r.llmCostUsd)} | ` +
+                `${r.modules} | ${r.layout} | ${r.llmCalls} | ${r.choiceByPrimary ?? 0}/${r.choiceCalls ?? 0} | ` +
+                `${r.composeSecs ?? 0} s | ${r.inputTokens}/${r.outputTokens} | ${usd(r.llmCostUsd)} | ` +
                 `${usd(r.runCostUsd)} | ${usd(r.scraperCostUsd)} | ${r.durationSecs} s | ${r.memMaxMb} MB |`,
         ),
         '',
@@ -155,6 +203,8 @@ export function resultsMarkdown(rows: RealRunOutcome[], date: string): string {
         `- Scelte attese: ${asExpected} su ${evalRows.length} (soglia ${need}) ${asExpected >= need ? '✅' : '❌'}`,
         `- Impaginazioni senza riserva: ${noFallback} su ${evalRows.length} (soglia ${need}) ${noFallback >= need ? '✅' : '❌'}`,
         `- Costo medio della composizione: ${usd(avgLlm)} per report (soglia 0,05 $) ${avgLlm < 0.05 ? '✅' : '❌'}`,
+        `- Chiamate di scelta risposte da Haiku: ${choiceByPrimary} su ${choiceCalls} (${Math.round(primaryShare * 100)}%, soglia 95%, spec 011 SC-001) ${primaryShare >= 0.95 ? '✅' : '❌'}`,
+        `- Tempo medio della composizione: ${avgCompose.toFixed(1)} s (spec 011 SC-004: al più 5 s in più dell'ultimo giro completo)`,
         '',
         '## Costo per report',
         '',
@@ -254,6 +304,10 @@ async function main(argv: string[]): Promise<number> {
             modules: summary.modules.map((m) => `${m.module} ${JSON.stringify(m.params)}`).join('; '),
             layout: summary.layout,
             llmCalls: composition?.calls ?? 0,
+            ...(() => {
+                const stats = choiceStats(log);
+                return { choiceCalls: stats.calls, choiceByPrimary: stats.byPrimary, composeSecs: composeSecs(log) };
+            })(),
             inputTokens: composition?.inputTokens ?? 0,
             outputTokens: composition?.outputTokens ?? 0,
             llmCostUsd: composition?.cost ?? 0,

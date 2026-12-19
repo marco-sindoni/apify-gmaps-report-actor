@@ -1,10 +1,9 @@
 import { describe, expect, it, vi } from 'vitest';
 import { createOpenRouterClient } from '../../src/compose/llm/openrouter.js';
 import { FALLBACK_MODEL, PRIMARY_MODEL } from '../../src/compose/llm/pricing.js';
-import { selectionJsonSchema } from '../../src/compose/select/schema.js';
-import { leadsModule } from '../../src/modules/index.js';
+import { moduleChoiceJsonSchema } from '../../src/compose/select/schema.js';
 
-const SELECTION_JSON_SCHEMA = selectionJsonSchema([leadsModule.paramsSchema]);
+const SELECTION_JSON_SCHEMA = moduleChoiceJsonSchema(['leads']);
 import type { LlmRequest } from '../../src/compose/llm/types.js';
 
 const request: LlmRequest = {

@@ -3,6 +3,7 @@
  * (009 real runs: a filter left out by the composer must be visible to the reader). Built by code from
  * the executed params; values differing from the module defaults only, never `topK` (a composer setting).
  */
+import type { ModuleId } from '../data/types.js';
 import type { ExecutedRun } from '../compose/types.js';
 import { FALLBACK_TEXTS } from '../compose/layout/fallback-texts.js';
 import type { Catalog } from '../modules/catalog.js';
@@ -119,6 +120,11 @@ const ALWAYS = new Set(['groupBy']);
 const same = (a: unknown, b: unknown) => JSON.stringify(a) === JSON.stringify(b);
 const isEmpty = (v: unknown) => v === undefined || v === null || (Array.isArray(v) && v.length === 0);
 
+/** Title of a module in the report language (the English title of its declaration when none is translated). */
+export function moduleTitle(module: ModuleId, lang: TextsLanguage, catalog: Catalog): string {
+    return FALLBACK_TEXTS[lang].modules?.[module]?.title ?? catalog.declaration(module).title;
+}
+
 /** Settings of every executed run, in the report language. */
 export function pageFilters(runs: readonly ExecutedRun[], catalog: Catalog, locale: ReportLocale): PageFilters[] {
     const lang = locale.texts;
@@ -165,7 +171,6 @@ export function pageFilters(runs: readonly ExecutedRun[], catalog: Catalog, loca
             .filter(([name, v]) => !HIDDEN.has(name) && !isEmpty(v) && (ALWAYS.has(name) || !same(v, defaults[name])))
             .map(([name, v]) => ({ label: SETTINGS[lang][name] ?? name, value: value(name, v) }))
             .filter((item) => item.value !== '');
-        const title = FALLBACK_TEXTS[lang].modules?.[run.module]?.title ?? declaration.title;
-        return { title, items };
+        return { title: moduleTitle(run.module, lang, catalog), items };
     });
 }

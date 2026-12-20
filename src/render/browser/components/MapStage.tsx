@@ -1,9 +1,9 @@
 /**
- * Frame, zoom, drag and street background shared by PlaceMap and ZoneMap (spec 005 FR-023, spec 007 R7).
+ * Frame, zoom, drag and street background shared by PlaceMap and ZoneMap (spec 005 FR-023, spec 007 R7, spec 014).
  * The content is drawn by the caller in frame coordinates.
  */
 import { useMemo, useRef, useState, type PointerEvent, type ReactNode } from 'react';
-import { fitZoom, pixelBounds, project, TILE_SIZE, type Point } from '../../map/projection.js';
+import { fitZoom, pixelBounds, project, type Point } from '../../map/projection.js';
 import { useReport } from '../context.js';
 
 const FRAME_W = 1024;
@@ -24,15 +24,13 @@ export function useFrame(points: readonly Point[], deps: readonly unknown[]): Fr
     const { basemap } = useReport();
     return useMemo(() => {
         if (points.length === 0) return undefined;
-        if (basemap?.kind === 'tiles' && basemap.tiles.length > 0) {
-            const xs = basemap.tiles.map((t) => t.x);
-            const ys = basemap.tiles.map((t) => t.y);
+        if (basemap?.kind === 'tiles') {
             return {
                 zoom: basemap.zoom,
                 originX: basemap.origin.x,
                 originY: basemap.origin.y,
-                width: (Math.max(...xs) - Math.min(...xs) + 1) * TILE_SIZE,
-                height: (Math.max(...ys) - Math.min(...ys) + 1) * TILE_SIZE,
+                width: basemap.width,
+                height: basemap.height,
             };
         }
         const zoom = fitZoom(points, FRAME_W, FRAME_H, PADDING, 17);
@@ -119,18 +117,16 @@ export function MapStage(props: {
                     style={{ aspectRatio: `${frame.width} / ${frame.height}` }}
                 >
                     <rect x="0" y="0" width={frame.width} height={frame.height} className="r-map-bg" />
-                    {basemap?.kind === 'tiles'
-                        ? basemap.tiles.map((t) => (
-                              <image
-                                  key={`${t.x}:${t.y}`}
-                                  href={t.dataUri}
-                                  x={t.x * TILE_SIZE - frame.originX}
-                                  y={t.y * TILE_SIZE - frame.originY}
-                                  width={TILE_SIZE}
-                                  height={TILE_SIZE}
-                              />
-                          ))
-                        : null}
+                    {basemap?.kind === 'tiles' ? (
+                        <image
+                            className="r-map-basemap"
+                            href={basemap.image}
+                            x={basemap.origin.x - frame.originX}
+                            y={basemap.origin.y - frame.originY}
+                            width={basemap.width}
+                            height={basemap.height}
+                        />
+                    ) : null}
                     {props.draw({ frame, factor, dragging: () => drag.current?.moved ?? false })}
                 </svg>
                 <div className="r-map-controls">
@@ -156,7 +152,7 @@ export function MapStage(props: {
                         −
                     </button>
                 </div>
-                {basemap?.kind === 'tiles' ? <div className="r-map-attribution">{basemap.attribution}</div> : null}
+                {basemap?.kind === 'tiles' ? <div className="r-map-attribution">{texts['map.attribution']}</div> : null}
             </div>
             <figcaption className="r-map-caption">{props.caption}</figcaption>
         </figure>

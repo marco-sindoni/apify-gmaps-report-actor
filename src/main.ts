@@ -41,12 +41,10 @@ let error: unknown;
 let failMessage: string | undefined;
 
 try {
-    // Street map background: off unless the operator turned it on (spec 005 FR-023c). Never logs secrets.
+    // Street map background from OpenFreeMap: on unless the operator wrote REPORT_MAP_TILES=off (spec 014 FR-006).
     const map = readMapConfig(process.env);
-    if (map.problems.length > 0) {
-        log.warning(`Map background (${MAP_ENV.switch}) left off: ${map.problems.join('; ')}`);
-    }
-    const mapDeps = createMapDeps(map.config);
+    if (map.problems.length > 0) log.warning(`Map background (${MAP_ENV.switch}): ${map.problems.join('; ')}`);
+    const mapDeps = createMapDeps(map.config, process.env.ACTOR_BUILD_NUMBER?.trim() || 'local');
     // Operator layout diagnostics (spec 012): saves rejected layout answers; only for tests on the project fixtures.
     const layoutDiagnostics = layoutDiagnosticsOn(process.env);
     if (layoutDiagnostics) log.warning(`${LAYOUT_DIAGNOSTICS_ENV} is on: rejected layout answers are saved.`);

@@ -102,35 +102,34 @@ describe('renderReport (contracts/render.md)', () => {
 });
 
 describe('renderReport with the map background (US5)', () => {
-    it('embeds the tiles and logs the credits', async () => {
+    it('embeds the drawn street map and logs it', async () => {
         const { fakeMapDeps } = await import('./map/fakes.js');
         const composition = await composeWith(mi, { layout: RICH_LAYOUT_IT, question: 'chi contattare' });
         const rec = recordingLogger();
         const map = fakeMapDeps();
         const report = await render(composition, metaFor(mi), { map, logger: rec.logger });
-        expect(report.basemap.kind).toBe('tiles');
-        expect(report.basemap.credits).toBeGreaterThan(0);
+        expect(report.basemap).toEqual({ kind: 'tiles' });
         const cfg = config(report.html);
         expect(cfg.basemap.kind).toBe('tiles');
-        expect(cfg.basemap.tiles[0].dataUri).toMatch(/^data:image\/png;base64,/);
+        expect(cfg.basemap.image).toMatch(/^data:image\/svg\+xml;base64,/);
         expect(report.notes.map((n) => n.code)).not.toContain('map-basemap-unavailable');
         expect(rec.infos).toContain('Map background prepared');
     });
 
-    it('over the daily cap: neutral background and a note for the reader', async () => {
-        const { fakeMapDeps, memoryBackend } = await import('./map/fakes.js');
+    it('OpenFreeMap not answering: neutral background and a note for the reader, same report otherwise', async () => {
+        const { fakeMapDeps } = await import('./map/fakes.js');
         const composition = await composeWith(mi, { layout: RICH_LAYOUT_IT, question: 'chi contattare' });
-        const map = fakeMapDeps({}, memoryBackend({ 'map-credits-2026-12-15': { credits: 2500, runs: 1 } }));
+        const map = fakeMapDeps({ fetch: () => Promise.reject(new Error('request failed')) });
         const report = await render(composition, metaFor(mi), { map });
-        expect(report.basemap).toEqual({ kind: 'neutral', reason: 'daily-cap', credits: 0 });
+        expect(report.basemap).toEqual({ kind: 'neutral', reason: 'provider-error' });
         expect(report.notes.map((n) => n.code)).toContain('map-basemap-unavailable');
-        expect(map.requests).toEqual([]);
+        expect(report.layoutOrigin).toBe(composition.origin.layout);
     });
 
     it('switch off: neutral background without a note', async () => {
         const composition = await composeWith(mi, { layout: RICH_LAYOUT_IT, question: 'chi contattare' });
         const report = await render(composition, metaFor(mi));
-        expect(report.basemap).toEqual({ kind: 'neutral', reason: 'disabled', credits: 0 });
+        expect(report.basemap).toEqual({ kind: 'neutral', reason: 'disabled' });
         expect(report.notes.map((n) => n.code)).not.toContain('map-basemap-unavailable');
     });
 });

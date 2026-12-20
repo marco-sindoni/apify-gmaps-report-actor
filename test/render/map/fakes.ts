@@ -1,79 +1,60 @@
-/** Fake map dependencies: solid-colour PNG tiles, in-memory usage store (no network). */
-import { crc32, deflateSync } from 'node:zlib';
-import { createUsageCounter, type UsageBackend } from '../../../src/render/map/usage.js';
-import type { MapConfig, MapDeps, MapUsage } from '../../../src/render/types.js';
+/** Fake map dependencies (spec 014): the real OpenFreeMap tiles saved in test/fixtures/map-tiles, no network. */
+import { existsSync, readdirSync, readFileSync } from 'node:fs';
+import { join } from 'node:path';
+import { gunzipSync } from 'node:zlib';
+import { OPENFREEMAP_TILEJSON_URL } from '../../../src/render/map/openfreemap.js';
+import type { MapConfig, MapDeps } from '../../../src/render/types.js';
 
-function chunk(type: string, data: Buffer): Buffer {
-    const len = Buffer.alloc(4);
-    len.writeUInt32BE(data.length);
-    const body = Buffer.concat([Buffer.from(type, 'ascii'), data]);
-    const crc = Buffer.alloc(4);
-    crc.writeUInt32BE(crc32(body));
-    return Buffer.concat([len, body, crc]);
+export const TILES_DIR = 'test/fixtures/map-tiles';
+export const ENABLED_CONFIG: MapConfig = { enabled: true };
+
+/** TileJSON of the saved tiles. */
+export const TILEJSON = readFileSync(join(TILES_DIR, 'milano', 'tilejson.json'));
+const TEMPLATE = (JSON.parse(TILEJSON.toString('utf8')) as { tiles: string[] }).tiles[0]!;
+const PREFIX = TEMPLATE.slice(0, TEMPLATE.indexOf('{z}'));
+
+/** Saved tile `z-x-y` from either fixture, or undefined. */
+export function savedTile(z: number, x: number, y: number): Uint8Array | undefined {
+    for (const fixture of readdirSync(TILES_DIR)) {
+        const path = join(TILES_DIR, fixture, `${z}-${x}-${y}.pbf.gz`);
+        if (existsSync(path)) return new Uint8Array(gunzipSync(readFileSync(path)));
+    }
+    return undefined;
 }
 
-/** A 256×256 PNG of one colour. */
-export function solidPng(r: number, g: number, b: number, size = 256): Uint8Array {
-    const ihdr = Buffer.alloc(13);
-    ihdr.writeUInt32BE(size, 0);
-    ihdr.writeUInt32BE(size, 4);
-    ihdr[8] = 8; // bit depth
-    ihdr[9] = 2; // RGB
-    const row = Buffer.alloc(1 + size * 3);
-    for (let i = 0; i < size; i++) row.set([r, g, b], 1 + i * 3);
-    const raw = Buffer.concat(Array.from({ length: size }, () => row));
-    return new Uint8Array(
-        Buffer.concat([
-            Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]),
-            chunk('IHDR', ihdr),
-            chunk('IDAT', deflateSync(raw)),
-            chunk('IEND', Buffer.alloc(0)),
-        ]),
-    );
-}
-
-export function memoryBackend(initial: Record<string, unknown> = {}) {
-    const data = new Map<string, unknown>(Object.entries(initial));
-    let writes = 0;
-    const backend: UsageBackend & { data: Map<string, unknown>; writes: () => number } = {
-        data,
-        writes: () => writes,
-        get: (key) => Promise.resolve(data.get(key)),
-        set: (key, value: MapUsage) => {
-            writes++;
-            data.set(key, { ...value });
-            return Promise.resolve();
-        },
-    };
-    return backend;
-}
-
-export const ENABLED_CONFIG: MapConfig = {
-    requested: true,
-    enabled: true,
-    apiKey: 'test-key',
-    usageToken: 'test-token',
-    dailyCredits: 2500,
+export const tilePath = (url: string): [number, number, number] | undefined => {
+    if (!url.startsWith(PREFIX)) return undefined;
+    const m = /^(\d+)\/(\d+)\/(\d+)\.pbf$/.exec(url.slice(PREFIX.length));
+    return m ? [Number(m[1]), Number(m[2]), Number(m[3])] : undefined;
 };
 
 export interface FakeMapDeps extends MapDeps {
-    requests: { z: number; x: number; y: number }[];
+    /** Every URL requested, in order. */
+    requests: string[];
+    /** Tiles requested that are not saved (answered with an empty tile). */
+    missing: string[];
 }
 
-/** Map deps whose tiles alternate two light colours, like a chequerboard. */
-export function fakeMapDeps(overrides: Partial<MapDeps> = {}, backend = memoryBackend()): FakeMapDeps {
-    const requests: { z: number; x: number; y: number }[] = [];
-    const light = solidPng(232, 236, 240);
-    const dark = solidPng(210, 216, 224);
+/**
+ * Serves the saved TileJSON and tiles. A tile that is not saved is answered with an empty tile (valid, no layers),
+ * so tests about other things keep a real background; `missing` lists them.
+ */
+export function fakeMapDeps(overrides: Partial<MapDeps> = {}): FakeMapDeps {
+    const requests: string[] = [];
+    const missing: string[] = [];
     return {
         config: ENABLED_CONFIG,
-        fetchTile: (z, x, y) => {
-            requests.push({ z, x, y });
-            return Promise.resolve((x + y) % 2 === 0 ? light : dark);
+        fetch: (url) => {
+            requests.push(url);
+            if (url === OPENFREEMAP_TILEJSON_URL) return Promise.resolve(new Uint8Array(TILEJSON));
+            const zxy = tilePath(url);
+            if (!zxy) return Promise.reject(new Error('HTTP 404'));
+            const tile = savedTile(...zxy);
+            if (!tile) missing.push(zxy.join('-'));
+            return Promise.resolve(tile ?? new Uint8Array(0));
         },
-        usage: createUsageCounter(backend),
-        today: () => '2026-12-15',
         requests,
+        missing,
         ...overrides,
     };
 }

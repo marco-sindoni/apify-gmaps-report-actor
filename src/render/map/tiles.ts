@@ -57,5 +57,34 @@ export function planTiles(points: readonly Point[], maxTiles = MAP_MAX_TILES): T
     return { ok: false, reason: 'area-too-large' };
 }
 
-/** Credits of a plan: 0.25 per tile (Geoapify pricing, research R7). */
-export const tileCredits = (tiles: number): number => Math.ceil(tiles / 4);
+/** Pixel frame of a plan at its zoom: the area drawn under the map. */
+export interface MapFrame {
+    zoom: number;
+    origin: { x: number; y: number };
+    width: number;
+    height: number;
+}
+
+export function planFrame(plan: TilePlan): MapFrame {
+    const xs = plan.tiles.map((t) => t.x);
+    const ys = plan.tiles.map((t) => t.y);
+    return {
+        zoom: plan.zoom,
+        origin: plan.origin,
+        width: (Math.max(...xs) - Math.min(...xs) + 1) * TILE_SIZE,
+        height: (Math.max(...ys) - Math.min(...ys) + 1) * TILE_SIZE,
+    };
+}
+
+/** Vector tiles that cover the frame, at min(frame zoom, maxDataZoom) (spec 014 research R3). */
+export function sourceTiles(frame: MapFrame, maxDataZoom: number): { zoom: number; tiles: { x: number; y: number }[] } {
+    const zoom = Math.min(frame.zoom, maxDataZoom);
+    const size = TILE_SIZE * 2 ** (frame.zoom - zoom);
+    const x0 = Math.floor(frame.origin.x / size);
+    const y0 = Math.floor(frame.origin.y / size);
+    const x1 = Math.floor((frame.origin.x + frame.width - 1) / size);
+    const y1 = Math.floor((frame.origin.y + frame.height - 1) / size);
+    const tiles: { x: number; y: number }[] = [];
+    for (let x = x0; x <= x1; x++) for (let y = y0; y <= y1; y++) tiles.push({ x, y });
+    return { zoom, tiles };
+}

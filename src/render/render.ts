@@ -155,14 +155,13 @@ export async function renderReport(
         deps.logger.info('Map background prepared', {
             kind: result.basemap.kind,
             ...(result.basemap.kind === 'neutral' ? { reason: result.basemap.reason } : {}),
-            credits: result.basemap.credits,
         });
     }
     const basemap = result.basemap
         ? result.basemap.kind === 'neutral'
-            ? { kind: 'neutral' as const, reason: result.basemap.reason, credits: result.basemap.credits }
-            : { kind: 'tiles' as const, credits: result.basemap.credits }
-        : { kind: 'neutral' as const, reason: 'no-map' as const, credits: 0 };
+            ? { kind: 'neutral' as const, reason: result.basemap.reason }
+            : { kind: 'tiles' as const }
+        : { kind: 'neutral' as const, reason: 'no-map' as const };
     return {
         html: result.html,
         bytes: Buffer.byteLength(result.html, 'utf8'),

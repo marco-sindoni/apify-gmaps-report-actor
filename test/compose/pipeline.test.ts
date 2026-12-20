@@ -70,7 +70,7 @@ describe('pipeline: input → acquire → validate → compose (spec 004 T044)',
         );
         expect(outcome.status).toBe('rendered');
         if (outcome.status !== 'rendered') return;
-        expect(outcome.report.basemap).toEqual({ kind: 'tiles', credits: expect.any(Number) });
+        expect(outcome.report.basemap).toEqual({ kind: 'tiles' });
         expect(map.requests.length).toBeGreaterThan(0);
         expect(lines.some((l) => /basemap tiles,/.test(l))).toBe(true);
     });

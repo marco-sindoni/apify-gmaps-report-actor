@@ -1,39 +1,30 @@
-/** Background of the report map (research R7–R9, data-model.md Basemap). */
+/** Background of the report maps (spec 014 contracts/basemap.md): OpenFreeMap tiles drawn into one SVG. */
+import { VectorTile } from '@mapbox/vector-tile';
+import { PbfReader } from 'pbf';
 import type { ResultStore } from '../../modules/store.js';
 import { unwrapUntrusted } from '../embed.js';
 import type { Basemap, BasemapNeutralReason, MapConfig, MapDeps, PreparedProgram } from '../types.js';
-import { fetchTiles, GEOAPIFY_ATTRIBUTION, geoapifyFetcher } from './geoapify.js';
-import { mapPoints, planTiles, tileCredits } from './tiles.js';
-import { apifyUsageBackend, createUsageCounter, utcDay } from './usage.js';
+import { drawBasemap, type DecodedTile } from './draw.js';
+import { DEFAULT_LIMITS, downloadTiles, httpFetcher, OPENFREEMAP_MAX_ZOOM } from './openfreemap.js';
+import { DETAILS, MAX_SVG_BYTES } from './style.js';
+import { mapPoints, planFrame, planTiles, sourceTiles } from './tiles.js';
 
-const neutral = (reason: BasemapNeutralReason, credits = 0): Basemap => ({ kind: 'neutral', reason, credits });
+const neutral = (reason: BasemapNeutralReason): Basemap => ({ kind: 'neutral', reason });
 
-/** Real dependencies for the actor; `undefined` when the background is off. */
-export function createMapDeps(config: MapConfig): MapDeps | undefined {
-    if (!config.requested) return undefined;
-    if (!config.enabled || !config.apiKey || !config.usageToken) {
-        return {
-            config,
-            fetchTile: () => Promise.reject(new Error('Map background not configured')),
-            usage: { reserve: () => Promise.resolve('unavailable') },
-        };
-    }
-    return {
-        config,
-        fetchTile: geoapifyFetcher(config.apiKey),
-        usage: createUsageCounter(apifyUsageBackend(config.usageToken)),
-    };
+/** Real dependencies for the actor; `undefined` when the operator turned the background off. */
+export function createMapDeps(config: MapConfig, version: string): MapDeps | undefined {
+    if (!config.enabled) return undefined;
+    return { config, fetch: httpFetcher(version) };
 }
 
-/** One background for all the maps of the document, from the union of their points. */
+/** One background for all the maps of the document, from the union of their points. Never throws. */
 export async function prepareBasemap(
     maps: PreparedProgram['maps'],
     store: ResultStore,
     deps: MapDeps | undefined,
 ): Promise<Basemap | undefined> {
     if (maps.length === 0) return undefined;
-    if (!deps || !deps.config.requested) return neutral('disabled');
-    if (!deps.config.enabled) return neutral('not-configured');
+    if (!deps || !deps.config.enabled) return neutral('disabled');
 
     const keys = [...new Set(maps.map((m) => m.dataKey))].sort();
     const rows = keys.flatMap((key) => {
@@ -42,26 +33,43 @@ export async function prepareBasemap(
     });
     const planned = planTiles(mapPoints(rows));
     if (!planned.ok) return neutral(planned.reason);
+    const frame = planFrame(planned.plan);
+    const { zoom, tiles } = sourceTiles(frame, OPENFREEMAP_MAX_ZOOM);
 
-    const { plan } = planned;
-    const credits = tileCredits(plan.tiles.length);
-    const day = (deps.today ?? (() => utcDay()))();
-    const reserved = await deps.usage.reserve(day, credits, deps.config.dailyCredits);
-    if (reserved === 'over-cap') return neutral('daily-cap');
-    if (reserved === 'unavailable') return neutral('usage-unavailable');
-
+    let decoded: DecodedTile[];
     try {
-        const tiles = await fetchTiles(plan.zoom, plan.tiles, deps.fetchTile, deps.limits);
-        return {
-            kind: 'tiles',
-            zoom: plan.zoom,
-            origin: plan.origin,
-            tiles,
-            attribution: GEOAPIFY_ATTRIBUTION,
-            credits,
-        };
+        const downloaded = await downloadTiles(zoom, tiles, deps.fetch, deps.limits ?? DEFAULT_LIMITS);
+        decoded = downloaded.tiles.map((t) => ({
+            z: t.z,
+            x: t.x,
+            y: t.y,
+            tile: new VectorTile(new PbfReader(t.bytes)),
+        }));
+        // Reading every layer once here turns a corrupt tile into the neutral background, not a broken drawing.
+        for (const d of decoded)
+            for (const layer of Object.values(d.tile.layers))
+                for (let i = 0; i < layer.length; i++) layer.feature(i).loadGeometry();
     } catch {
-        // The provider may have charged the credits anyway: they stay counted.
-        return neutral('provider-error', credits);
+        return neutral('provider-error');
     }
+
+    const cap = deps.maxSvgBytes ?? MAX_SVG_BYTES;
+    try {
+        for (const detail of DETAILS) {
+            const drawing = drawBasemap(decoded, frame, detail);
+            if (drawing.bytes <= cap) {
+                return {
+                    kind: 'tiles',
+                    zoom: frame.zoom,
+                    origin: frame.origin,
+                    width: frame.width,
+                    height: frame.height,
+                    image: `data:image/svg+xml;base64,${Buffer.from(drawing.svg).toString('base64')}`,
+                };
+            }
+        }
+    } catch {
+        return neutral('provider-error');
+    }
+    return neutral('too-heavy');
 }

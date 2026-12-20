@@ -2,7 +2,7 @@
 
 **Input**: documenti in `specs/014-free-map-openfreemap/` (spec, plan, research, data-model, contracts/basemap.md, quickstart)
 
-**Status**: Bozza, in attesa dell'ok di Marco
+**Status**: Approvato (2026-12-20); implementazione in corso
 
 **Tests**: richiesti (spec FR-013, SC-003, SC-006, SC-007; costituzione IV). Nessun test usa la rete: le tessere vere sono salvate nel repository. Le uniche azioni a pagamento sono T003 (run temporanea su Apify per le tessere, < 0,01 $, ok di Marco del 2026-12-20) e T040 (run reale con 2 domande, < 0,02 $, serve un nuovo ok).
 

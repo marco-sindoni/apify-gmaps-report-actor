@@ -4,7 +4,7 @@
 
 **Created**: 2026-12-20
 
-**Status**: Draft (in attesa dell'ok di Marco)
+**Status**: Approved (2026-12-20)
 
 **Input**: User description: "014 Mappa del report gratuita: sostituire Geoapify (tessere raster a crediti, chiave, contatore giornaliero) con le tessere vettoriali di OpenFreeMap (gratuite anche per uso commerciale, senza chiave né limiti), disegnate dall'actor durante la run (strade, acqua, parchi, nomi) e incorporate nel report che resta senza rete; sfondo neutro come riserva; attribuzione OpenFreeMap © OpenMapTiles, dati © OpenStreetMap contributors."
 
@@ -55,7 +55,7 @@ Marco vuole che la mappa sia accesa per tutti i clienti dal lancio, senza accoun
 
 **Acceptance Scenarios**:
 
-1. **Given** l'actor senza variabili della mappa, **When** un cliente lancia una run con una mappa nel report, **Then** lo sfondo vero viene scaricato e incorporato [NEEDS CLARIFICATION: accesa per impostazione o, come oggi, spenta finché Marco non la accende sull'actor? Proposta: accesa per impostazione, spegnibile con `REPORT_MAP_TILES=off`].
+1. **Given** l'actor senza variabili della mappa, **When** un cliente lancia una run con una mappa nel report, **Then** lo sfondo vero viene scaricato e incorporato.
 2. **Given** l'interruttore spento dall'operatore, **When** la run genera una mappa, **Then** nessuna richiesta parte verso il servizio di tessere, la mappa usa lo sfondo neutro e il report non lo segnala come errore.
 3. **Given** il codice dopo questa spec, **When** si cercano chiave Geoapify, contatore giornaliero dei crediti e token del gestore per la mappa, **Then** non ci sono più, e la documentazione per lo sviluppatore e i passi di lancio non li chiedono.
 
@@ -108,7 +108,7 @@ I nomi di strade e luoghi arrivano da OpenStreetMap, che chiunque può modificar
 - **FR-003**: Lo sfondo DEVE restare nitido ai livelli di ingrandimento già offerti dalla mappa (fino a 2×) e allineato ai punti e alle celle con lo stesso errore massimo di oggi.
 - **FR-004**: La mappa DEVE mostrare l'attribuzione richiesta: "© OpenFreeMap · © OpenMapTiles · © OpenStreetMap contributors" (testo esatto fissato nel piano secondo le indicazioni correnti di OpenFreeMap), visibile vicino a ogni mappa con sfondo vero.
 - **FR-005**: Al servizio di tessere si inviano solo livello di dettaglio e numeri delle tessere, mai dati delle attività, della domanda o del cliente; le richieste non portano chiavi né identificativi del cliente o della run.
-- **FR-006**: L'operatore DEVE poter spegnere lo sfondo con una configurazione dell'actor (non con l'input del cliente), con la variabile già esistente `REPORT_MAP_TILES`. Con lo sfondo spento non parte nessuna richiesta al servizio e la mappa usa lo sfondo neutro senza nota d'errore. Valore predefinito: vedi User Story 2, scenario 1.
+- **FR-006**: L'operatore DEVE poter spegnere lo sfondo con una configurazione dell'actor (non con l'input del cliente), con la variabile già esistente `REPORT_MAP_TILES`. Con lo sfondo spento non parte nessuna richiesta al servizio e la mappa usa lo sfondo neutro senza nota d'errore. Valore predefinito: **accesa** (decisione di Marco, 2026-12-20); la variabile assente vale come accesa, `REPORT_MAP_TILES=off` la spegne.
 - **FR-007**: Il codice e la documentazione NON DEVONO più usare chiave Geoapify, contatore giornaliero dei crediti, token del gestore per la mappa e tetto giornaliero (`GEOAPIFY_API_KEY`, `REPORT_MAP_USAGE_TOKEN`, `REPORT_MAP_DAILY_CREDITS`, store `gmaps-report-usage`). Se sull'actor sono ancora impostate, vengono ignorate senza errori.
 - **FR-008**: Se il servizio non risponde, risponde con un errore, supera il tempo massimo complessivo fissato nel piano, manda tessere non leggibili o versioni diverse dei dati, o se lo sfondo supererebbe il peso massimo, la mappa DEVE usare lo sfondo neutro con la nota già esistente nella lingua del report, senza far fallire né allungare la run oltre quel tempo massimo, e senza cambiare gli addebiti.
 - **FR-009**: Per rispetto di un servizio gratuito, ogni run DEVE scaricare al massimo un numero di tessere fissato nel piano (dello stesso ordine di oggi), ciascuna una sola volta anche se più mappe del report coprono la stessa area, con poche richieste in parallelo.
@@ -135,6 +135,12 @@ I nomi di strade e luoghi arrivano da OpenStreetMap, che chiunque può modificar
 - **SC-005**: Su un report di Milano e uno di New York, Marco riconosce a colpo d'occhio la zona (strade principali, acqua, parchi, nomi dei quartieri) aprendo l'anteprima dal telefono, e lo conferma.
 - **SC-006**: Con le tessere ostili dei test, zero script eseguiti e zero elementi aggiunti alla pagina; ogni nome ostile si legge identico all'originale.
 - **SC-007**: Aprendo il report non parte nessuna richiesta di rete (controllo già presente nei test del browser).
+
+## Clarifications
+
+### Session 2026-12-20
+
+- Q: Mappa accesa o spenta per impostazione? → A: accesa, spegnibile dall'operatore con `REPORT_MAP_TILES=off` (Marco, opzione consigliata).
 
 ## Assumptions
 

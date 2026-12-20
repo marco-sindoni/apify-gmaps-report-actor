@@ -13,7 +13,7 @@
 
 ## Requirement Completeness
 
-- [ ] No [NEEDS CLARIFICATION] markers remain (1: mappa accesa o spenta per impostazione, chiesta a Marco)
+- [x] No [NEEDS CLARIFICATION] markers remain (mappa accesa per impostazione, decisa da Marco)
 - [x] Requirements are testable and unambiguous
 - [x] Success criteria are measurable
 - [x] Success criteria are technology-agnostic (no implementation details)

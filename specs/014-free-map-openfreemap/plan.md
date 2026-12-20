@@ -2,7 +2,7 @@
 
 **Branch**: `claude/project-thread-2esa6d` (cartella `specs/014-free-map-openfreemap`) | **Date**: 2026-12-20 | **Spec**: [spec.md](./spec.md)
 
-**Status**: Bozza, in attesa dell'ok di Marco
+**Status**: Approvato (2026-12-20)
 
 ## Summary
 

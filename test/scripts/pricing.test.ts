@@ -15,18 +15,18 @@ import {
 describe('pricing tables (spec 010 SC-001, SC-002)', () => {
     it('matches hand-computed totals for 100 places on the free plan', () => {
         const search = costEstimate(100, 'search', 'FREE');
-        // 0.05 + 100 × 0.001 = 0.15 events; 100 × 0.004 = 0.40 scraper; 0.0033 LLM.
-        expect(search.eventsUsd).toBeCloseTo(0.15, 6);
+        // 0.05 + 100 × 0.002 = 0.25 events; 100 × 0.004 = 0.40 scraper; 0.0033 LLM.
+        expect(search.eventsUsd).toBeCloseTo(0.25, 6);
         expect(search.scraperUsd).toBeCloseTo(0.4, 6);
-        expect(search.customerTotalUsd).toBeCloseTo(0.5533, 6);
-        expect(costEstimate(100, 'dataset', 'FREE').customerTotalUsd).toBeCloseTo(0.1533, 6);
+        expect(search.customerTotalUsd).toBeCloseTo(0.6533, 6);
+        expect(costEstimate(100, 'dataset', 'FREE').customerTotalUsd).toBeCloseTo(0.2533, 6);
     });
 
     it('matches hand-computed developer margins', () => {
-        // GOLD, 10 places, search: 0.8 × (0.03 + 0.006) − (0.0014 + 0.0001) = 0.0273.
-        expect(costEstimate(10, 'search', 'GOLD').operatorNetUsd).toBeCloseTo(0.0273, 6);
-        // BRONZE, 1000 places, dataset: 0.8 × 1.05 − 0.0009 = 0.8391.
-        expect(costEstimate(1000, 'dataset', 'BRONZE').operatorNetUsd).toBeCloseTo(0.8391, 6);
+        // GOLD, 10 places, search: 0.8 × (0.03 + 0.016) − (0.0014 + 0.0001) = 0.0353.
+        expect(costEstimate(10, 'search', 'GOLD').operatorNetUsd).toBeCloseTo(0.0353, 6);
+        // BRONZE, 1000 places, dataset: 0.8 × 2.05 − 0.0009 = 1.6391.
+        expect(costEstimate(1000, 'dataset', 'BRONZE').operatorNetUsd).toBeCloseTo(1.6391, 6);
         expect(costEstimate(100, 'search', 'FREE').operatorNetUsd).toBe(0);
     });
 
@@ -43,7 +43,7 @@ describe('pricing tables (spec 010 SC-001, SC-002)', () => {
     });
 
     it('sets the minimum spending limit to a 10-place report (FR-005)', () => {
-        expect(MINIMAL_MAX_TOTAL_CHARGE_USD).toBe(0.06);
+        expect(MINIMAL_MAX_TOTAL_CHARGE_USD).toBe(0.07);
     });
 
     it('replaces only the marked block', () => {

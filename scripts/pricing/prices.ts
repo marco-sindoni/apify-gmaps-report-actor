@@ -25,13 +25,25 @@ export const SCRAPER = Object.freeze({
     placeScraped: Object.freeze({ FREE: 0.004, BRONZE: 0.003, SILVER: 0.002, GOLD: 0.0015 }) as TierPrices,
 });
 
+/**
+ * Apify's OpenRouter Actor (apify/openrouter), billed on the customer's account (checked on 2026-12-20 from a
+ * second account, docs/verifica-addebito.md). Event `openrouter-api-usage` counts the real model cost in units of
+ * 0.00001 USD but charges 0.0001 USD per unit on the FREE tier: free-plan customers pay 10× the token cost.
+ */
+export const OPENROUTER = Object.freeze({
+    readAt: '2026-12-20',
+    tokenCostMultiplier: Object.freeze({ FREE: 10, BRONZE: 1, SILVER: 1, GOLD: 1 }) as TierPrices,
+    /** `apify-actor-start` of its standby run (256 MB), at most one per report. */
+    actorStartUsd: Object.freeze({ FREE: 0.001, BRONZE: 0.00001, SILVER: 0.00001, GOLD: 0.00001 }) as TierPrices,
+});
+
 /** Highest costs measured on real runs, in USD per report (source files in `source`). */
 export const MEASURED = Object.freeze({
     /** Platform usage of our run in dataset mode (100 places). */
     computeDatasetUsd: 0.0008,
     /** Platform usage of our run in search mode (the run waits for the scraper). */
     computeSearchUsd: 0.0014,
-    /** LLM through Apify's OpenRouter proxy, whole composition. */
+    /** LLM through Apify's OpenRouter proxy, whole composition, model token cost (paid-tier rate). */
     llmUsd: 0.0033,
     /** Anonymous run record (spec 013), paid by the developer. */
     telemetryUsd: 0.0001,

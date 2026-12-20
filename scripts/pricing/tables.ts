@@ -1,5 +1,5 @@
 import { format, resolveConfig } from 'prettier';
-import { MEASURED, PRICES, SCRAPER, TIERS, type Tier } from './prices.js';
+import { MEASURED, OPENROUTER, PRICES, SCRAPER, TIERS, type Tier } from './prices.js';
 
 export type Mode = 'search' | 'dataset';
 export const PLACE_COUNTS = [10, 100, 1000] as const;
@@ -26,7 +26,7 @@ export function operatorCostUsd(mode: Mode, computeFactor = 1): number {
 export function costEstimate(places: number, mode: Mode, tier: Tier, computeFactor = 1): CostEstimate {
     const eventsUsd = PRICES.events.report[tier] + places * PRICES.events.placeAnalyzed[tier];
     const scraperUsd = mode === 'search' ? places * SCRAPER.placeScraped[tier] : 0;
-    const llmUsd = MEASURED.llmUsd;
+    const llmUsd = MEASURED.llmUsd * OPENROUTER.tokenCostMultiplier[tier] + OPENROUTER.actorStartUsd[tier];
     const operatorNetUsd =
         tier === 'FREE' ? 0 : PRICES.developerShare * eventsUsd - operatorCostUsd(mode, computeFactor);
     return {
@@ -110,7 +110,7 @@ export function englishTable(): string {
         `Prices on the Apify free plan. Paid plans get Store discounts: report ${usd('en', e.report.GOLD, 2)}–${usd('en', e.report.BRONZE, 2)}, ` +
             `${usd('en', e.placeAnalyzed.GOLD, 4)}–${usd('en', e.placeAnalyzed.BRONZE, 4)} per place, ` +
             `scraper ${usd('en', SCRAPER.placeScraped.GOLD, 4)}–${usd('en', SCRAPER.placeScraped.BRONZE, 4)} per place. ` +
-            `Scraper prices as listed by its developer on ${SCRAPER.readAt}; AI cost is the highest measured on real runs.`,
+            `Scraper prices as listed by its developer on ${SCRAPER.readAt}; AI cost is the highest measured on real runs, at the free-plan rate of Apify's OpenRouter Actor (10× its paid-plan rate).`,
     );
     return lines.join('\n');
 }

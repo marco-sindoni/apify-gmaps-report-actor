@@ -1,6 +1,13 @@
 import { describe, expect, it } from 'vitest';
 import { isValidPoint, project, TILE_SIZE } from '../../../src/render/map/projection.js';
-import { mapPoints, MAP_MAX_TILES, MAP_MAX_ZOOM, planTiles, tileCredits } from '../../../src/render/map/tiles.js';
+import {
+    mapPoints,
+    MAP_MAX_TILES,
+    MAP_MAX_ZOOM,
+    planFrame,
+    planTiles,
+    sourceTiles,
+} from '../../../src/render/map/tiles.js';
 import { milano, newYork } from '../../modules/helpers.js';
 
 describe('Web Mercator projection', () => {
@@ -68,13 +75,39 @@ describe('planTiles (research R7)', () => {
         expect(planTiles(mapPoints([{ lat: null, lng: 9 }, 'x', null]))).toEqual({ ok: false, reason: 'no-points' });
     });
 
-    it('sorts tiles by (x, y) and counts credits at 0.25 per tile', () => {
+    it('sorts tiles by (x, y)', () => {
         const result = planTiles(pointsOf(milano().places));
         if (!result.ok) throw new Error('expected a plan');
         const sorted = [...result.plan.tiles].sort((a, b) => a.x - b.x || a.y - b.y);
         expect(result.plan.tiles).toEqual(sorted);
-        expect(tileCredits(24)).toBe(6);
-        expect(tileCredits(5)).toBe(2);
+    });
+});
+
+describe('source tiles (spec 014 research R3)', () => {
+    it('frame at zoom 16 → the zoom-14 tiles that cover it', () => {
+        const frame = {
+            zoom: 16,
+            origin: { x: 4 * 256 * 8609 + 100, y: 4 * 256 * 5863 + 40 },
+            width: 1280,
+            height: 1024,
+        };
+        const { zoom, tiles } = sourceTiles(frame, 14);
+        expect(zoom).toBe(14);
+        expect(tiles).toEqual([
+            { x: 8609, y: 5863 },
+            { x: 8609, y: 5864 },
+            { x: 8610, y: 5863 },
+            { x: 8610, y: 5864 },
+        ]);
+    });
+
+    it('frame at zoom 13 → the same tiles as the frame', () => {
+        const result = planTiles(mapPoints(milano().places.map((p) => p.location)));
+        if (!result.ok) throw new Error('expected a plan');
+        const frame = planFrame(result.plan);
+        expect(frame.zoom).toBeLessThanOrEqual(14);
+        expect(sourceTiles(frame, 14)).toEqual({ zoom: frame.zoom, tiles: result.plan.tiles });
+        expect(frame.width).toBe(new Set(result.plan.tiles.map((t) => t.x)).size * 256);
     });
 });
 

@@ -1,53 +1,28 @@
-/** Map background configuration from the actor environment (research R8, data-model.md MapConfig). */
+/** Map background switch from the actor environment (spec 014 FR-006, FR-007, research R9). */
 import type { MapConfig } from '../types.js';
 
-export const MAP_ENV = {
-    switch: 'REPORT_MAP_TILES',
-    apiKey: 'GEOAPIFY_API_KEY',
-    dailyCredits: 'REPORT_MAP_DAILY_CREDITS',
-    usageToken: 'REPORT_MAP_USAGE_TOKEN',
-} as const;
+export const MAP_ENV = { switch: 'REPORT_MAP_TILES' } as const;
 
-export const DEFAULT_DAILY_CREDITS = 2500;
+/** Variables of the former Geoapify background (spec 005): ignored, named in the log only. */
+export const RETIRED_MAP_ENV = ['GEOAPIFY_API_KEY', 'REPORT_MAP_USAGE_TOKEN', 'REPORT_MAP_DAILY_CREDITS'] as const;
 
 export interface MapConfigResult {
     config: MapConfig;
-    /** Why the background is off, for the log (never secrets). */
+    /** Notes for the log: names only, never values. */
     problems: string[];
 }
 
-/** Off unless every variable is present and valid (FR-023c). */
+/** On unless the operator wrote `off`; any other value turns it off, so a typo never turns on something unexpected. */
 export function readMapConfig(env: Record<string, string | undefined>): MapConfigResult {
     const problems: string[] = [];
-    const switchValue = (env[MAP_ENV.switch] ?? 'off').trim().toLowerCase();
-    const wanted = switchValue === 'on';
-    if (!['on', 'off', ''].includes(switchValue)) problems.push(`${MAP_ENV.switch} must be "on" or "off"`);
-
-    const apiKey = env[MAP_ENV.apiKey]?.trim() || undefined;
-    const usageToken = env[MAP_ENV.usageToken]?.trim() || undefined;
-    const rawCredits = env[MAP_ENV.dailyCredits]?.trim();
-    let dailyCredits = DEFAULT_DAILY_CREDITS;
-    let creditsValid = true;
-    if (rawCredits) {
-        const n = Number(rawCredits);
-        if (Number.isInteger(n) && n >= 0) dailyCredits = n;
-        else {
-            creditsValid = false;
-            problems.push(`${MAP_ENV.dailyCredits} must be a whole number`);
-        }
+    const value = (env[MAP_ENV.switch] ?? '').trim().toLowerCase();
+    let enabled = value === '' || value === 'on';
+    if (!['', 'on', 'off'].includes(value)) {
+        enabled = false;
+        problems.push(`${MAP_ENV.switch} must be "on" or "off": map background off`);
     }
-    if (wanted && !apiKey) problems.push(`${MAP_ENV.apiKey} is missing`);
-    if (wanted && !usageToken) problems.push(`${MAP_ENV.usageToken} is missing`);
-
-    const enabled = wanted && !!apiKey && !!usageToken && creditsValid;
-    return {
-        config: {
-            requested: wanted,
-            enabled,
-            dailyCredits,
-            ...(apiKey ? { apiKey } : {}),
-            ...(usageToken ? { usageToken } : {}),
-        },
-        problems,
-    };
+    for (const name of RETIRED_MAP_ENV) {
+        if (env[name] !== undefined) problems.push(`${name} is no longer used and is ignored`);
+    }
+    return { config: { enabled }, problems };
 }

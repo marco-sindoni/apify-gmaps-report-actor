@@ -12,18 +12,17 @@ npm run start:dev
 
 Il progetto segue [spec-kit](https://github.com/github/spec-kit): principi in `.specify/memory/constitution.md`, requisiti in `docs/requisiti.md`, specifiche in `specs/`.
 
-## Mappa con sfondo stradale (facoltativa)
+## Mappa con sfondo stradale (spec 014)
 
-Spenta per impostazione: i report mostrano le attività su sfondo neutro. Per accenderla, variabili d'ambiente dell'actor (segrete dove indicato):
+Accesa per impostazione, gratis e senza account: durante la run l'actor scarica da OpenFreeMap (`tiles.openfreemap.org`) le tessere vettoriali dell'area delle mappe (di solito 2–6, al massimo 24, 4 richieste in parallelo, User-Agent `gmaps-market-report/<build> (Apify Actor)`), le disegna in un unico SVG (stile chiaro Positron: strade, acqua, verde, nomi) e lo incorpora nel report. A OpenFreeMap vanno solo livello e numeri delle tessere, mai dati delle attività.
 
-| Variabile                  | Valore                                                                                                |
-| -------------------------- | ----------------------------------------------------------------------------------------------------- |
-| `REPORT_MAP_TILES`         | `on` per accendere, `off` (predefinito) per spegnere                                                  |
-| `GEOAPIFY_API_KEY`         | Chiave Geoapify (segreta)                                                                             |
-| `REPORT_MAP_USAGE_TOKEN`   | Token Apify del gestore, per il contatore giornaliero dei crediti (segreto)                           |
-| `REPORT_MAP_DAILY_CREDITS` | Tetto giornaliero di crediti su tutte le run, predefinito 2500; oltre il tetto lo sfondo torna neutro |
+| Variabile          | Valore                                                                 |
+| ------------------ | ---------------------------------------------------------------------- |
+| `REPORT_MAP_TILES` | `on` o assente (predefinito): accesa; `off`: spenta, nessuna richiesta |
 
-Ogni report usa al massimo 6 crediti; a Geoapify vanno solo zoom e numeri delle tessere, mai i dati delle attività.
+Se OpenFreeMap non risponde entro 20 s, risponde in modo inatteso o il disegno supera 700 KB anche col dettaglio ridotto, la mappa usa lo sfondo neutro con una nota al lettore. Le vecchie variabili di Geoapify (`GEOAPIFY_API_KEY`, `REPORT_MAP_USAGE_TOKEN`, `REPORT_MAP_DAILY_CREDITS`) sono ignorate e si possono togliere dall'actor.
+
+Tessere dei test: `test/fixtures/map-tiles/` (Milano e New York, versione dei dati in `tilejson.json`), rigenerabili con `npx tsx scripts/fetch-map-fixtures.ts` (dal cloud: `--on-apify --confirm-paid-run`, meno di 0,001 $). Anteprime con la mappa: `npx tsx scripts/render-preview.ts --map-fixtures`.
 
 ## Registrazione anonima (spec 013)
 

@@ -31,70 +31,44 @@ export type EmbeddedData = Record<string, unknown>;
 export const BASEMAP_NEUTRAL_REASONS = [
     'no-map',
     'disabled',
-    'not-configured',
     'no-points',
     'area-too-large',
-    'daily-cap',
-    'usage-unavailable',
+    'too-heavy',
     'provider-error',
 ] as const;
 export type BasemapNeutralReason = (typeof BASEMAP_NEUTRAL_REASONS)[number];
 
-/** Reasons that the reader is told about (data-model.md Basemap). */
-export const BASEMAP_NOTED_REASONS: ReadonlySet<BasemapNeutralReason> = new Set([
-    'provider-error',
-    'daily-cap',
-    'usage-unavailable',
-]);
+/** Reasons that the reader is told about (spec 014 data-model.md Basemap). */
+export const BASEMAP_NOTED_REASONS: ReadonlySet<BasemapNeutralReason> = new Set(['provider-error', 'too-heavy']);
 
-export interface BasemapTile {
-    x: number;
-    y: number;
-    dataUri: string;
-}
-
-/** data-model.md Basemap. */
+/** Spec 014 data-model.md Basemap. `tiles` = a real street map (name kept for the telemetry record v1). */
 export type Basemap =
     | {
           kind: 'tiles';
+          /** Zoom of the frame (9–16). */
           zoom: number;
-          /** Global pixel of the top-left corner of the first tile at `zoom`. */
+          /** Global pixel of the top-left corner of the frame at `zoom`. */
           origin: { x: number; y: number };
-          /** Sorted by (x, y), at most MAP_MAX_TILES. */
-          tiles: BasemapTile[];
-          attribution: string;
-          credits: number;
+          width: number;
+          height: number;
+          /** The drawing, `data:image/svg+xml;base64,...`. */
+          image: string;
       }
-    | { kind: 'neutral'; reason: BasemapNeutralReason; credits: number };
+    | { kind: 'neutral'; reason: BasemapNeutralReason };
 
-/** data-model.md MapConfig. */
+/** Spec 014 data-model.md MapConfig. */
 export interface MapConfig {
-    /** The operator turned the switch on (REPORT_MAP_TILES=on), even if something else is missing. */
-    requested: boolean;
     enabled: boolean;
-    apiKey?: string;
-    dailyCredits: number;
-    usageToken?: string;
 }
 
-/** data-model.md MapUsage. */
-export interface MapUsage {
-    credits: number;
-    runs: number;
-}
-
-/** Outcome of a credit reservation (research R9). */
-export type ReserveResult = 'reserved' | 'over-cap' | 'unavailable';
-
-/** contracts/render.md MapDeps. */
+/** Spec 014 contracts/basemap.md MapDeps. */
 export interface MapDeps {
     config: MapConfig;
-    fetchTile(z: number, x: number, y: number, signal: AbortSignal): Promise<Uint8Array>;
-    usage: { reserve(day: string, credits: number, cap: number): Promise<ReserveResult> };
-    /** UTC day of the reservation, `YYYY-MM-DD`; defaults to today. */
-    today?: () => string;
-    /** Tests only: shorter download limits. */
-    limits?: { perTileMs: number; totalMs: number };
+    /** The only network access of the map: TileJSON and tiles. */
+    fetch(url: string, signal: AbortSignal): Promise<Uint8Array>;
+    /** Tests only: shorter download limits, smaller drawing cap. */
+    limits?: { perRequestMs: number; totalMs: number };
+    maxSvgBytes?: number;
 }
 
 /** data-model.md RenderedReport. */
@@ -103,7 +77,7 @@ export interface RenderedReport {
     bytes: number;
     layoutOrigin: LayoutOrigin | 'render-fallback';
     locale: ReportLocale;
-    basemap: { kind: 'tiles' | 'neutral'; reason?: BasemapNeutralReason; credits: number };
+    basemap: { kind: 'tiles' | 'neutral'; reason?: BasemapNeutralReason };
     notes: UserNote[];
     warnings: string[];
 }

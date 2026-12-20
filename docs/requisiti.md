@@ -70,7 +70,7 @@ Priorità: **MVP** = necessario al primo lancio · **Dopo** = successivo al lanc
 | O8 | Dati per riferimento tramite un unico strumento `get_report_data(key)` servito dai dati incorporati nella pagina (spike 001) | Deciso | MVP |
 | O9 | Controllo che le chiavi usate dalle `Query` e i campi letti esistano nei risultati dei moduli; istruzioni non raggiungibili rimosse | Fatto (004, 005) | MVP |
 | O10 | Numeri formattati in italiano/locale, tema grafico, altezza dei grafici con molte categorie, riduzione del peso del bundle | Fatto (005) | MVP |
-| O11 | Mappa con sfondo stradale vero (tessere Geoapify incorporate nella pagina), spenta per impostazione; interruttore `REPORT_MAP_TILES` e tetto giornaliero di crediti `REPORT_MAP_DAILY_CREDITS` (2.500) su tutte le run, oltre il tetto sfondo neutro; nessun costo finché il servizio non ha entrate stabili. Da confermare con Geoapify la licenza per le tessere incorporate prima di accenderla: richiesta pronta in `docs/geoapify-richiesta.md` (010), da inviare da Marco; spenta al lancio senza risposta positiva | Fatto (005), spento | MVP |
+| O11 | Mappa con sfondo stradale vero, gratis: tessere vettoriali di OpenFreeMap scaricate durante la run e disegnate dall'actor in un SVG incorporato nella pagina (strade, acqua, verde, nomi); accesa per impostazione, interruttore `REPORT_MAP_TILES=off`; sfondo neutro con nota se il servizio non risponde. Sostituisce Geoapify (spec 005), decisione di Marco del 2026-12-20 | Fatto (005, 014) | MVP |
 | O6 | Sicurezza: escape di tutti i valori (XSS), dati estratti trattati come dati (prompt injection), CSP senza rete, collegamenti solo http/https | Fatto (005) | MVP |
 | O7 | Esportazione CSV dalla tabella dei lead | Proposto | Dopo |
 

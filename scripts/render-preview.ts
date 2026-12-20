@@ -1,20 +1,20 @@
 /**
  * Preview pages of the report (quickstart.md §2), with the LLM simulated: no network, no cost.
  *
- *   npx tsx scripts/render-preview.ts                    # previews in out/, neutral map background
- *   npx tsx scripts/render-preview.ts --real-tiles milano  # one Milan preview with real Geoapify tiles
+ *   npx tsx scripts/render-preview.ts                 # previews in out/, neutral map background
+ *   npx tsx scripts/render-preview.ts --map-fixtures  # street map drawn from the OpenFreeMap tiles saved for the tests
  *
- * `--real-tiles` reads REPORT_MAP_TILES, GEOAPIFY_API_KEY, REPORT_MAP_USAGE_TOKEN and REPORT_MAP_DAILY_CREDITS,
- * downloads at most 24 tiles (6 free-plan credits) and reserves them on the daily counter. Never run it in CI,
- * and only with Marco's ok.
+ * `--map-fixtures` (spec 014) uses the tiles in test/fixtures/map-tiles: still no network. Areas outside the saved
+ * tiles get an empty street map; the output line says how many tiles were missing.
  */
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
-import { createMapDeps, readMapConfig, type RunMetadata } from '../src/render/index.js';
+import type { RunMetadata } from '../src/render/index.js';
 import type { Composition } from '../src/compose/types.js';
 import { milano, newYork } from '../test/modules/helpers.js';
 import { composeWith, metaFor, render, RICH_LAYOUT_IT, SIMPLE_LAYOUT_EN } from '../test/render/helpers.js';
 import { HOSTILE_LAYOUT, hostileData } from '../test/render/hostile.js';
+import { fakeMapDeps } from '../test/render/map/fakes.js';
 
 process.env.DO_NOT_TRACK = '1';
 process.env.OPENUI_TELEMETRY_DISABLED = '1';
@@ -99,28 +99,9 @@ tableCard = Card([CardHeader("Most reviewed first"), Table([Col("Name", q.name),
 mapCard = Card([CardHeader("Where they are"), PlaceMap(q, "Matching restaurants")])`;
 
 const args = process.argv.slice(2);
-const realTiles = args.indexOf('--real-tiles');
+const mapFixtures = args.includes('--map-fixtures');
 
-if (realTiles >= 0) {
-    const fixture = args[realTiles + 1] ?? 'milano';
-    if (fixture !== 'milano' && fixture !== 'newyork') throw new Error('--real-tiles takes "milano" or "newyork"');
-    const { config, problems } = readMapConfig(process.env);
-    const map = createMapDeps(config);
-    if (!config.enabled || !map)
-        throw new Error(`Map background is off: ${problems.join('; ') || 'REPORT_MAP_TILES is not "on"'}`);
-    const data = fixture === 'milano' ? milano() : newYork();
-    const composition =
-        fixture === 'milano'
-            ? await composeWith(data, { layout: RICH_LAYOUT_IT, question: 'chi contattare' })
-            : await composeWith(data);
-    const report = await render(composition, metaFor(data, fixture === 'milano' ? 'Milano' : 'New York'), { map });
-    write(
-        `preview-${fixture}-real-tiles.html`,
-        report.html,
-        report.bytes,
-        `, basemap ${report.basemap.kind}${report.basemap.reason ? ` (${report.basemap.reason})` : ''}, ${report.basemap.credits} credits`,
-    );
-} else {
+{
     const mi = milano();
     const ny = newYork();
     const hostile = hostileData();
@@ -236,7 +217,15 @@ if (realTiles >= 0) {
         ['preview-hostile.html', await composeWith(hostile, { layout: HOSTILE_LAYOUT }), metaFor(hostile)],
     ];
     for (const [name, composition, meta] of previews) {
-        const report = await render(composition, meta);
-        write(name, report.html, report.bytes, `, layout ${report.layoutOrigin}, language ${report.locale.language}`);
+        const map = mapFixtures ? fakeMapDeps() : undefined;
+        const report = await render(composition, meta, map ? { map } : {});
+        const basemap = `${report.basemap.kind}${report.basemap.reason ? ` (${report.basemap.reason})` : ''}`;
+        const missing = map && map.missing.length > 0 ? `, map tiles not saved: ${map.missing.join(" ")}` : "";
+        write(
+            name,
+            report.html,
+            report.bytes,
+            `, layout ${report.layoutOrigin}, language ${report.locale.language}, basemap ${basemap}${missing}`,
+        );
     }
 }

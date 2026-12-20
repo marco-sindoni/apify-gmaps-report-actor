@@ -2,7 +2,7 @@
 
 **Branch**: `claude/project-thread-c6n698` (cartella `specs/015-on-demand-business-report`) | **Date**: 2026-12-20 | **Spec**: [spec.md](./spec.md)
 
-**Status**: Bozza, in attesa dell'ok di Marco
+**Status**: Approvato (2026-12-20)
 
 ## Summary
 

@@ -66,7 +66,11 @@ export function fixtureTiles(): Record<'milano' | 'newyork', string[]> {
             const planned = planTiles(set);
             if (!planned.ok) throw new Error(`${name}: ${planned.reason}`);
             const { zoom, tiles } = sourceTiles(planFrame(planned.plan), OPENFREEMAP_MAX_ZOOM);
+            // One more column on each side: the zone grid of spec 007 can reach a little past the places.
+            const xs = tiles.map((t) => t.x);
+            const ys = [...new Set(tiles.map((t) => t.y))];
             for (const t of tiles) keys.add(`${zoom}-${t.x}-${t.y}`);
+            for (const y of ys) for (const x of [Math.min(...xs) - 1, Math.max(...xs) + 1]) keys.add(`${zoom}-${x}-${y}`);
         }
         out[name] = [...keys].sort();
     }

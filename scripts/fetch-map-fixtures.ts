@@ -70,8 +70,7 @@ export function fixtureTiles(): Record<'milano' | 'newyork', string[]> {
             const xs = tiles.map((t) => t.x);
             const ys = [...new Set(tiles.map((t) => t.y))];
             for (const t of tiles) keys.add(`${zoom}-${t.x}-${t.y}`);
-            for (const y of ys)
-                for (const x of [Math.min(...xs) - 1, Math.max(...xs) + 1]) keys.add(`${zoom}-${x}-${y}`);
+            for (const y of ys) for (const x of [Math.min(...xs) - 1, Math.max(...xs) + 1]) keys.add(`${zoom}-${x}-${y}`);
         }
         out[name] = [...keys].sort();
     }

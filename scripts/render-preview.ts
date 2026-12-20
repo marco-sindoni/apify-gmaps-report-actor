@@ -220,7 +220,7 @@ const mapFixtures = args.includes('--map-fixtures');
         const map = mapFixtures ? fakeMapDeps() : undefined;
         const report = await render(composition, meta, map ? { map } : {});
         const basemap = `${report.basemap.kind}${report.basemap.reason ? ` (${report.basemap.reason})` : ''}`;
-        const missing = map && map.missing.length > 0 ? `, map tiles not saved: ${map.missing.join(' ')}` : '';
+        const missing = map && map.missing.length > 0 ? `, map tiles not saved: ${map.missing.join(" ")}` : "";
         write(
             name,
             report.html,

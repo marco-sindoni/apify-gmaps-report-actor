@@ -47,7 +47,7 @@ Actor Apify "Google Maps Market Report": dai dati del Google Maps Scraper (compa
 | 011 | Scelta dei moduli con Haiku, in due passi (requisito A12; fatta prima della 010) | Fatta, su `main` (PR 13; prove reali in `docs/run-reali-011.md`) |
 | 012 | Meno impaginazioni standard: diagnosi, esempi nel prompt, riparazione nel codice (requisito A13; prima della 010) | Fatta, su `main` (PR 15) |
 | 013 | Registrazione anonima delle domande e degli esiti (requisito L3; anticipata prima della 010, decisione di Marco del 2026-12-19) | Fatta, su `main` (PR 16; prova reale in `docs/run-reali-013.md`) |
-| 014 | Mappa gratuita: sfondo disegnato dalle tessere vettoriali di OpenFreeMap al posto di Geoapify (decisione di Marco del 2026-12-20, prima della pubblicazione) | Implementata, PR in revisione (anteprime con tessere vere; run reale fatta, mappa scaricata davvero) |
+| 014 | Mappa gratuita: sfondo disegnato dalle tessere vettoriali di OpenFreeMap al posto di Geoapify (decisione di Marco del 2026-12-20, prima della pubblicazione) | Fatta, su `main` (PR 19; run reale in `docs/run-reali-014.md`) |
 
 Dopo il lancio (numeri spostati per la 011, la 012 e la 014; la 013, registrazione domande, è stata anticipata prima della 010): 015 modulo `quality`, 016 esportazione CSV, 017 traduzioni e dati ISTAT, 018 Change Radar, 019 MCP App.
 

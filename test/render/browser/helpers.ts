@@ -33,7 +33,7 @@ let n = 0;
  */
 export async function openReport(
     html: string,
-    options: { width?: number; height?: number } = {},
+    options: { width?: number; height?: number; ready?: string } = {},
 ): Promise<OpenedReport> {
     const file = join(dir, `report-${++n}.html`);
     writeFileSync(file, html);
@@ -64,7 +64,7 @@ export async function openReport(
         void d.dismiss();
     });
     await page.goto(fileUrl);
-    await page.waitForSelector('.r-page');
+    await page.waitForSelector(options.ready ?? '.r-page');
     await page.waitForTimeout(150);
     return { page, requests, consoleErrors, dialogs, pageErrors, close: () => context.close() };
 }

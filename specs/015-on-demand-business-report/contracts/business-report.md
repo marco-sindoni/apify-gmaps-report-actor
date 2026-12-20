@@ -5,7 +5,7 @@ npx tsx scripts/business-report.ts [--from AAAA-MM] [--to AAAA-MM] [--insights e
     [--file records.json] [--exclude-days AAAA-MM-GG[,AAAA-MM-GG..AAAA-MM-GG]] [--out cartella]
 ```
 
-Dal cloud: `NODE_USE_ENV_PROXY=1` davanti. Serve `APIFY_TOKEN` (dell'operatore) tranne con `--file` e con le letture dell'actor disattivate dai test.
+Dal cloud: `NODE_USE_ENV_PROXY=1` davanti. Serve sempre `APIFY_TOKEN` (dell'operatore): `--file` sostituisce solo la telemetria online, statistiche e consumi si leggono comunque. L'opzione `--insights` arriva con T019–T020.
 
 ## Comportamento
 

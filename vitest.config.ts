@@ -7,7 +7,7 @@ export default defineConfig({
                 test: {
                     name: 'node',
                     include: ['test/**/*.test.ts'],
-                    exclude: ['test/render/browser/**'],
+                    exclude: ['test/render/browser/**', 'test/scripts/browser/**'],
                     environment: 'node',
                     globalSetup: ['test/render/global-setup.ts'],
                 },
@@ -15,7 +15,7 @@ export default defineConfig({
             {
                 test: {
                     name: 'browser',
-                    include: ['test/render/browser/**/*.test.ts'],
+                    include: ['test/render/browser/**/*.test.ts', 'test/scripts/browser/**/*.test.ts'],
                     environment: 'node',
                     globalSetup: ['test/render/global-setup.ts'],
                     testTimeout: 30_000,

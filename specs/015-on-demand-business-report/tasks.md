@@ -2,7 +2,7 @@
 
 **Input**: documenti in `specs/015-on-demand-business-report/` (spec, plan, research, data-model, contracts/business-report.md, quickstart)
 
-**Status**: Bozza, in attesa dell'ok di Marco
+**Status**: Approvato (2026-12-20); implementato tranne T019–T021 (export di Insights, in attesa di un file di esempio di Marco); prova reale fatta il 2026-12-20
 
 **Tests**: richiesti (spec SC-003, SC-004 e SC-006, costituzione IV). Nessun test usa la rete: il client Apify è sempre simulato. Le uniche letture vere su Apify sono quelle di T030 (gratuite, sotto 0,001 $).
 
@@ -10,16 +10,16 @@
 
 ## Phase 1: Setup
 
-- [ ] T001 Esportare da `scripts/telemetry-report.ts` le funzioni da riusare (`readFromApify`, `recordsOfPeriod`, `monthsBetween`, `count`) senza cambiarne il comportamento; i test esistenti in `test/scripts/telemetry-report.test.ts` restano verdi
-- [ ] T002 [P] Creare `scripts/business-report/` e `test/scripts/business-report/`; aggiungere `test/scripts/browser/**/*.test.ts` al progetto `browser` ed escluderlo dal progetto `node` in `vitest.config.ts`
-- [ ] T003 [P] Fixture `test/fixtures/business-report/actor.json`, `usage.json` e `limits.json` ricavate dalle risposte reali del 2026-12-20, togliendo ID, email e nomi utente; un `actor-with-run-stats.json` con `publicActorRunStats30Days` per il caso futuro
+- [x] T001 Esportare da `scripts/telemetry-report.ts` le funzioni da riusare (`readFromApify`, `recordsOfPeriod`, `monthsBetween`, `count`) senza cambiarne il comportamento; i test esistenti in `test/scripts/telemetry-report.test.ts` restano verdi
+- [x] T002 [P] Creare `scripts/business-report/` e `test/scripts/business-report/`; aggiungere `test/scripts/browser/**/*.test.ts` al progetto `browser` ed escluderlo dal progetto `node` in `vitest.config.ts`
+- [x] T003 [P] Fixture `test/fixtures/business-report/actor.json`, `usage.json` e `limits.json` ricavate dalle risposte reali del 2026-12-20, togliendo ID, email e nomi utente; un `actor-with-run-stats.json` con `publicActorRunStats30Days` per il caso futuro
 
 ## Phase 2: Foundational (blocca tutte le storie)
 
-- [ ] T004 [P] `scripts/business-report/args.ts`: `parseReportArgs(argv, now)` per data-model.md `ReportArgs.from`, `ReportArgs.to`, `ReportArgs.insightsFile`, `ReportArgs.telemetryFile`, `ReportArgs.excludeDays` (giorni singoli e intervalli `a..b`, fuori periodo = errore), `ReportArgs.outDir`
-- [ ] T005 [P] Test in `test/scripts/business-report/args.test.ts`: default mese corrente, `--to` prima di `--from`, giorni esclusi singoli, intervalli e fuori periodo, cartella di uscita predefinita
-- [ ] T006 `scripts/business-report/sources.ts`: schemi Zod per data-model.md `ActorSnapshot.stats` (con `publicActorRunStats30Days` facoltativo), `ActorSnapshot.pricing` (voce PAY_PER_EVENT attiva, prezzi per fascia, `apifyMarginPercentage`) e `AccountUsage` (ciclo, totale dopo sconto, servizi, `maxMonthlyUsageUsd`); `loadSources(client, args)` che legge actor, consumi, limiti e telemetria del periodo e del periodo precedente (con `readFromApify`; con `--file` niente telemetria online); errore chiaro se manca il token o l'actor non si legge (contracts/business-report.md, codice d'uscita 2)
-- [ ] T007 [P] Test in `test/scripts/business-report/sources.test.ts` con client simulato e le fixture di T003: parsing corretto, campi sconosciuti ignorati, mese di telemetria assente non è un errore, token rifiutato → errore
+- [x] T004 [P] `scripts/business-report/args.ts`: `parseReportArgs(argv, now)` per data-model.md `ReportArgs.from`, `ReportArgs.to`, `ReportArgs.insightsFile`, `ReportArgs.telemetryFile`, `ReportArgs.excludeDays` (giorni singoli e intervalli `a..b`, fuori periodo = errore), `ReportArgs.outDir`
+- [x] T005 [P] Test in `test/scripts/business-report/args.test.ts`: default mese corrente, `--to` prima di `--from`, giorni esclusi singoli, intervalli e fuori periodo, cartella di uscita predefinita
+- [x] T006 `scripts/business-report/sources.ts`: schemi Zod per data-model.md `ActorSnapshot.stats` (con `publicActorRunStats30Days` facoltativo), `ActorSnapshot.pricing` (voce PAY_PER_EVENT attiva, prezzi per fascia, `apifyMarginPercentage`) e `AccountUsage` (ciclo, totale dopo sconto, servizi, `maxMonthlyUsageUsd`); `loadSources(client, args)` che legge actor, consumi, limiti e telemetria del periodo e del periodo precedente (con `readFromApify`; con `--file` niente telemetria online); errore chiaro se manca il token o l'actor non si legge (contracts/business-report.md, codice d'uscita 2)
+- [x] T007 [P] Test in `test/scripts/business-report/sources.test.ts` con client simulato e le fixture di T003: parsing corretto, campi sconosciuti ignorati, mese di telemetria assente non è un errore, token rifiutato → errore
 
 **Checkpoint**: dati di partenza letti e validati; `npm run check` verde.
 
@@ -29,14 +29,14 @@
 
 **Independent Test**: con fixture e record finti, la pagina ha tutte le sezioni, ognuna con la fonte; in Chromium a 390 × 844 non scorre in orizzontale e i numeri chiave stanno nella prima schermata.
 
-- [ ] T008 [US1] `scripts/business-report/metrics.ts`: `buildReportData(sources, args)` per data-model.md `ReportData` (sezioni `headline`, `store`, `runs`, `costs`, `questions`, `meta`) e le Regole (run del cliente, quota riuscite senza divisione per zero, ultime 200 domande con totale); giorni esclusi e run dell'operatore contati a parte (FR-008, FR-010)
-- [ ] T009 [P] [US1] Test in `test/scripts/business-report/metrics.test.ts` su `test/fixtures/telemetry-records.json` e record costruiti: conteggi di esiti, motivi, moduli, lingue, impaginazione, attività medie e costo LLM medio e massimo calcolati a mano; periodo senza run dei clienti; giorni esclusi
-- [ ] T010 [US1] `scripts/business-report/html.ts`: `renderReportHtml(data)`, documento autonomo come da contracts/business-report.md (nessuno script, CSS in `<style>`, `lang="it"`, viewport, tema scuro con `prefers-color-scheme`, tabelle in contenitori con scorrimento proprio, barre in CSS, numeri `it-IT`), sezioni nell'ordine di FR-004 con la riga "Fonte", escape di ogni stringa, note sui limiti dei dati
-- [ ] T011 [P] [US1] `scripts/business-report/markdown.ts`: `renderReportMarkdown(data)` con titolo, 4–6 righe di numeri chiave e le note principali (contracts/business-report.md)
-- [ ] T012 [P] [US1] Test in `test/scripts/business-report/html.test.ts`: tutte le sezioni presenti in ordine con la fonte; nessun `<script>` né URL esterni; sotto 300 KB con 2.000 record; nessun dato vietato (FR-012: token finto, ID di run e dataset nei dati di prova non compaiono)
-- [ ] T013 [P] [US1] Test in `test/scripts/business-report/markdown.test.ts`: righe attese su un caso con run e uno senza
-- [ ] T014 [US1] `scripts/business-report.ts`: CLI che unisce argomenti, `loadSources`, `buildReportData`, i due render e la scrittura dei file; stampa i percorsi; codici d'uscita 0/1/2 (contracts/business-report.md)
-- [ ] T015 [US1] Test browser in `test/scripts/browser/business-report.test.ts`: pagina generata dalle fixture, viewport 390 × 844, `scrollWidth <= clientWidth`, i numeri chiave sono visibili senza scorrere (SC-003)
+- [x] T008 [US1] `scripts/business-report/metrics.ts`: `buildReportData(sources, args)` per data-model.md `ReportData` (sezioni `headline`, `store`, `runs`, `costs`, `questions`, `meta`) e le Regole (run del cliente, quota riuscite senza divisione per zero, ultime 200 domande con totale); giorni esclusi e run dell'operatore contati a parte (FR-008, FR-010)
+- [x] T009 [P] [US1] Test in `test/scripts/business-report/metrics.test.ts` su `test/fixtures/telemetry-records.json` e record costruiti: conteggi di esiti, motivi, moduli, lingue, impaginazione, attività medie e costo LLM medio e massimo calcolati a mano; periodo senza run dei clienti; giorni esclusi
+- [x] T010 [US1] `scripts/business-report/html.ts`: `renderReportHtml(data)`, documento autonomo come da contracts/business-report.md (nessuno script, CSS in `<style>`, `lang="it"`, viewport, tema scuro con `prefers-color-scheme`, tabelle in contenitori con scorrimento proprio, barre in CSS, numeri `it-IT`), sezioni nell'ordine di FR-004 con la riga "Fonte", escape di ogni stringa, note sui limiti dei dati
+- [x] T011 [P] [US1] `scripts/business-report/markdown.ts`: `renderReportMarkdown(data)` con titolo, 4–6 righe di numeri chiave e le note principali (contracts/business-report.md)
+- [x] T012 [P] [US1] Test in `test/scripts/business-report/html.test.ts`: tutte le sezioni presenti in ordine con la fonte; nessun `<script>` né URL esterni; sotto 300 KB con 2.000 record; nessun dato vietato (FR-012: token finto, ID di run e dataset nei dati di prova non compaiono)
+- [x] T013 [P] [US1] Test in `test/scripts/business-report/markdown.test.ts`: righe attese su un caso con run e uno senza
+- [x] T014 [US1] `scripts/business-report.ts`: CLI che unisce argomenti, `loadSources`, `buildReportData`, i due render e la scrittura dei file; stampa i percorsi; codici d'uscita 0/1/2 (contracts/business-report.md)
+- [x] T015 [US1] Test browser in `test/scripts/browser/business-report.test.ts`: pagina generata dalle fixture, viewport 390 × 844, `scrollWidth <= clientWidth`, i numeri chiave sono visibili senza scorrere (SC-003)
 
 **Checkpoint**: report completo tranne i ricavi; MVP utilizzabile.
 
@@ -46,9 +46,9 @@
 
 **Independent Test**: l'esempio della spec (3 report, 139 attività) dà 0,3124–0,428 $ lordi e 0,2499–0,3424 $ per Marco; con l'export di esempio compaiono i valori esatti.
 
-- [ ] T016 [P] [US2] `scripts/business-report/revenue.ts`: `estimateRevenue(records, pricing)` per data-model.md `RevenueEstimate` (eventi da `charged` delle run dei clienti, fascia più economica e più cara, quota = 1 − `apifyMarginPercentage`, nessun arrotondamento nei valori); eventi senza prezzo contati e segnalati in nota
-- [ ] T017 [US2] Collegare la stima a `buildReportData` (`revenue`, ricavo nei numeri chiave) e alla pagina e al riepilogo, sempre etichettata come stima con i limiti di research R3
-- [ ] T018 [P] [US2] Test in `test/scripts/business-report/revenue.test.ts`: esempio della spec, nessun evento, evento sconosciuto, margine diverso da 0,2
+- [x] T016 [P] [US2] `scripts/business-report/revenue.ts`: `estimateRevenue(records, pricing)` per data-model.md `RevenueEstimate` (eventi da `charged` delle run dei clienti, fascia più economica e più cara, quota = 1 − `apifyMarginPercentage`, nessun arrotondamento nei valori); eventi senza prezzo contati e segnalati in nota
+- [x] T017 [US2] Collegare la stima a `buildReportData` (`revenue`, ricavo nei numeri chiave) e alla pagina e al riepilogo, sempre etichettata come stima con i limiti di research R3
+- [x] T018 [P] [US2] Test in `test/scripts/business-report/revenue.test.ts`: esempio della spec, nessun evento, evento sconosciuto, margine diverso da 0,2
 - [ ] T019 [US2] **Bloccato finché Marco non fornisce un export** da Development > Insights > Analytics: salvarlo senza dati personali in `test/fixtures/business-report/insights-export.json`; `scripts/business-report/insights.ts`: `parseInsightsExport(json, period)` con schema Zod ricavato dal file per data-model.md `InsightsFigures` (compreso `InsightsFigures.periodMatches`)
 - [ ] T020 [US2] Collegare l'export (`--insights`) a `buildReportData` e alla pagina: valori esatti al posto della stima, stima come confronto; export di altro periodo o non riconosciuto → stima e nota con il motivo (FR-007)
 - [ ] T021 [P] [US2] Test in `test/scripts/business-report/insights.test.ts`: file di esempio riconosciuto, periodo diverso, formato sconosciuto, JSON non valido
@@ -59,21 +59,21 @@
 
 **Goal**: le tabelle della telemetria nella pagina coincidono con il riepilogo markdown della 013 e il testo ostile resta testo.
 
-- [ ] T022 [P] [US3] Test in `test/scripts/business-report/parity.test.ts`: sugli stessi record, esiti, motivi, moduli, lingue e impaginazione della pagina coincidono con quelli di `summaryMarkdown` della 013
-- [ ] T023 [P] [US3] Test in `test/scripts/business-report/html.test.ts`: una domanda con `<script>`, `<img onerror>`, `"` e istruzioni compare come testo e non aggiunge elementi alla pagina (SC-006); il numero di run dell'operatore escluse è indicato
+- [x] T022 [P] [US3] Test in `test/scripts/business-report/parity.test.ts`: sugli stessi record, esiti, motivi, moduli, lingue e impaginazione della pagina coincidono con quelli di `summaryMarkdown` della 013
+- [x] T023 [P] [US3] Test in `test/scripts/business-report/html.test.ts`: una domanda con `<script>`, `<img onerror>`, `"` e istruzioni compare come testo e non aggiunge elementi alla pagina (SC-006); il numero di run dell'operatore escluse è indicato
 
 ## Phase 6: User Story 4 - Confronto con il periodo precedente (P3)
 
-- [ ] T024 [US4] In `metrics.ts`: variazioni di run dei clienti, quota riuscite e ricavo stimato rispetto al periodo precedente della stessa durata (data-model.md, Regole); senza record precedenti, `null` e "nessun confronto" nella pagina
-- [ ] T025 [P] [US4] Test in `test/scripts/business-report/metrics.test.ts`: novembre contro dicembre calcolato a mano; periodo di due mesi contro i due precedenti; nessun periodo precedente
+- [x] T024 [US4] In `metrics.ts`: variazioni di run dei clienti, quota riuscite e ricavo stimato rispetto al periodo precedente della stessa durata (data-model.md, Regole); senza record precedenti, `null` e "nessun confronto" nella pagina
+- [x] T025 [P] [US4] Test in `test/scripts/business-report/metrics.test.ts`: novembre contro dicembre calcolato a mano; periodo di due mesi contro i due precedenti; nessun periodo precedente
 
 ## Phase 7: Polish e documenti
 
-- [ ] T026 [P] `docs/sviluppo.md`: sezione "Report sull'andamento a richiesta" con il comando, l'export di Insights, il costo (research R2) e la procedura per i thread (eseguire dal cloud, pubblicare `report.html` come artifact privato, rispondere con link e riepilogo)
-- [ ] T027 [P] `CLAUDE.md`: riga del comando nella sezione Commands
-- [ ] T028 [P] `docs/requisiti.md`: nuovo requisito L6 "Report sull'andamento a richiesta" che rimanda a `specs/015-on-demand-business-report/`
-- [ ] T029 [P] `docs/stato-progetto.md`: riga 015 e numeri delle spec dopo il lancio spostati di uno (`quality` diventa 016, e così via)
-- [ ] T030 Prova reale dal cloud (gratuita, solo letture): `NODE_USE_ENV_PROXY=1 npx tsx scripts/business-report.ts --from 2026-12 --exclude-days 2026-12-20`; controllare la pagina sul viewport da telefono e pubblicarla come artifact privato per Marco
+- [x] T026 [P] `docs/sviluppo.md`: sezione "Report sull'andamento a richiesta" con il comando, l'export di Insights, il costo (research R2) e la procedura per i thread (eseguire dal cloud, pubblicare `report.html` come artifact privato, rispondere con link e riepilogo)
+- [x] T027 [P] `CLAUDE.md`: riga del comando nella sezione Commands
+- [x] T028 [P] `docs/requisiti.md`: nuovo requisito L6 "Report sull'andamento a richiesta" che rimanda a `specs/015-on-demand-business-report/`
+- [x] T029 [P] `docs/stato-progetto.md`: riga 015 e numeri delle spec dopo il lancio spostati di uno (`quality` diventa 016, e così via)
+- [x] T030 Prova reale dal cloud (gratuita, solo letture): `NODE_USE_ENV_PROXY=1 npx tsx scripts/business-report.ts --from 2026-12 --exclude-days 2026-12-20`; controllare la pagina sul viewport da telefono e pubblicarla come artifact privato per Marco
 - [ ] T031 `npm run check` verde, commit, PR verso `main` con i file allegati in chat; merge solo con l'ok di Marco
 
 ## Dependencies & Execution Order

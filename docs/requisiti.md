@@ -81,7 +81,7 @@ Priorità: **MVP** = necessario al primo lancio · **Dopo** = successivo al lanc
 |---|---|---|---|
 | M1 | Pay per event: evento `report` + evento `place-analyzed` per attività analizzata; con nessun modulo eseguito solo `report` (decisione di Marco, 2026-12-18). Il limite di spesa dell'utente riduce `maxPlaces` o ferma la run prima dell'acquisizione e, in modalità autonoma, copre anche lo scraper, lanciato con un limite suo (spec 010). Gli eventi automatici `apify-actor-start` e `apify-default-dataset-item` vanno tolti nella console (scatterebbero prima della validazione o per il riepilogo) | Fatto (006, 010) | MVP |
 | M2 | Addebito solo dopo il salvataggio di report, dettaglio e riepilogo; nessun doppio addebito se la piattaforma riavvia la run | Fatto (006) | MVP |
-| M3 | Prezzi calibrati sui costi reali misurati (scraper, LLM, calcolo). Livello "medio" scelto da Marco il 2026-12-19: `report` 0,05/0,05/0,04/0,03 $ e `place-analyzed` 0,002/0,002/0,0018/0,0016 $ (FREE/BRONZE/SILVER/GOLD, alzato da Marco il 2026-12-20); 100 attività in modalità autonoma ≈ 0,65 $ per un cliente gratuito, scraper compreso. Calcolo in `docs/prezzi.md`, listino in `scripts/pricing/prices.ts`. Da confermare con la verifica dell'addebito (T4) | Deciso (010), da verificare dopo la pubblicazione | MVP |
+| M3 | Prezzi calibrati sui costi reali misurati (scraper, LLM, calcolo). Livello "medio" scelto da Marco il 2026-12-19: `report` 0,05/0,05/0,04/0,03 $ e `place-analyzed` 0,002/0,002/0,0018/0,0016 $ (FREE/BRONZE/SILVER/GOLD, alzato da Marco il 2026-12-20); 100 attività in modalità autonoma ≈ 0,65 $ per un cliente gratuito, scraper compreso. Calcolo in `docs/prezzi.md`, listino in `scripts/pricing/prices.ts`. Confermato dalla verifica dell'addebito (T4, 2026-12-20) | Fatto (010) | MVP |
 | M4 | README con costo totale stimato (scraping + report) e nota privacy | Fatto (010): README dello Store in inglese con tabella generata dei costi e sezione Privacy | MVP |
 
 ## 6. Test
@@ -91,7 +91,7 @@ Priorità: **MVP** = necessario al primo lancio · **Dopo** = successivo al lanc
 | T1 | Fixture JSON della run di prova (`test/fixtures/milano-ristoranti-farmacie.json`) | Fatto | MVP |
 | T2 | Test unitari: parser orari, schema di validazione, moduli di analisi (questi ultimi con la spec 003) | Fatto | MVP |
 | T3 | Test end-to-end locali con LLM simulato e confronto dell'output | Proposto | MVP |
-| T4 | Run reali con verifica della fatturazione (chi paga cosa) da un conto diverso da quello del gestore, dopo la pubblicazione | Voci attese pronte in `docs/verifica-addebito.md` (010); prova dopo la pubblicazione | MVP |
+| T4 | Run reali con verifica della fatturazione (chi paga cosa) da un conto diverso da quello del gestore, dopo la pubblicazione | Fatto il 2026-12-20 (`docs/verifica-addebito.md`): eventi, scraper e LLM addebitati al cliente; dati sbagliati senza addebito; nulla al gestore. LLM per i clienti gratuiti 10 volte più caro del previsto (a carico loro), README corretto | MVP |
 | T5 | Verifica del report nell'iframe della console e del link pubblico | Fatto (006): link pubblico e scheda Output verificati (Marco, 2026-12-18) | MVP |
 | T6 | Seconda fixture in inglese e una con dataset non compatibile (fixture inglese sintetica: da sostituire con una run reale prima della spec 002) | Fatto | MVP |
 

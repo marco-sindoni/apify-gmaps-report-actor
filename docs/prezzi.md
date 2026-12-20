@@ -7,7 +7,7 @@ Calcolo del prezzo di vendita dai costi misurati (spec 010, requisiti M1–M3). 
 - **Eventi dell'actor** (`report`, `place-analyzed`): li paga il cliente. Il gestore riceve l'80%, Apify trattiene il 20%.
 - **Calcolo e storage della nostra run**: li paga il gestore, sottratti dall'incasso. Contano solo i clienti con piano a pagamento. Per i clienti con piano gratuito il gestore non incassa e Apify copre l'uso della piattaforma.
 - **Registrazione anonima della run** (spec 013): la paga il gestore, meno di 0,0001 $ per run.
-- **Scraper compass** (solo modalità autonoma) e **LLM** (proxy OpenRouter di Apify): si assume che li paghi il cliente, perché la run figlia e le chiamate usano il suo token. **Da verificare dopo la pubblicazione** (`docs/verifica-addebito.md`). Se fossero a carico del gestore, questi prezzi vanno rifatti.
+- **Scraper compass** (solo modalità autonoma) e **LLM** (proxy OpenRouter di Apify): li paga il cliente, sul suo conto: **verificato il 2026-12-20** da un secondo conto (`docs/verifica-addebito.md`). L'LLM passa dall'actor `apify/openrouter`, che conta il costo reale dei token in unità da 0,00001 $ ma sul piano gratuito fa pagare 0,0001 $ per unità (10 volte), più 0,001 $ di avvio: per un cliente gratuito l'LLM costa circa 0,02–0,034 $ a report, per un cliente pagante circa 0,003 $. Le tabelle usano la tariffa gratuita per il livello FREE.
 
 Fonti: documentazione di Apify sul pay per event (`apify/apify-docs`, `sources/platform/actors/monetizing/`), letta il 2026-12-19; listino pubblico dello scraper dall'API dello Store, letto lo stesso giorno; costi delle run reali in `docs/run-reali*.md`.
 
@@ -40,9 +40,9 @@ Listino approvato il 2026-12-20; prezzi dello scraper letti il 2026-12-19.
 
 | Livello | Attività | Eventi  | Scraper | LLM     | Totale cliente (ricerca) | Totale cliente (dataset) | Netto gestore (ricerca) | Netto gestore (dataset) |
 | ------- | -------- | ------- | ------- | ------- | ------------------------ | ------------------------ | ----------------------- | ----------------------- |
-| FREE    | 10       | 0,070 $ | 0,040 $ | 0,003 $ | 0,113 $                  | 0,073 $                  | — (piano gratuito)      | — (piano gratuito)      |
-| FREE    | 100      | 0,250 $ | 0,400 $ | 0,003 $ | 0,653 $                  | 0,253 $                  | — (piano gratuito)      | — (piano gratuito)      |
-| FREE    | 1000     | 2,050 $ | 4,000 $ | 0,003 $ | 6,053 $                  | 2,053 $                  | — (piano gratuito)      | — (piano gratuito)      |
+| FREE    | 10       | 0,070 $ | 0,040 $ | 0,034 $ | 0,144 $                  | 0,104 $                  | — (piano gratuito)      | — (piano gratuito)      |
+| FREE    | 100      | 0,250 $ | 0,400 $ | 0,034 $ | 0,684 $                  | 0,284 $                  | — (piano gratuito)      | — (piano gratuito)      |
+| FREE    | 1000     | 2,050 $ | 4,000 $ | 0,034 $ | 6,084 $                  | 2,084 $                  | — (piano gratuito)      | — (piano gratuito)      |
 | BRONZE  | 10       | 0,070 $ | 0,030 $ | 0,003 $ | 0,103 $                  | 0,073 $                  | 0,055 $                 | 0,055 $                 |
 | BRONZE  | 100      | 0,250 $ | 0,300 $ | 0,003 $ | 0,553 $                  | 0,253 $                  | 0,199 $                 | 0,199 $                 |
 | BRONZE  | 1000     | 2,050 $ | 3,000 $ | 0,003 $ | 5,053 $                  | 2,053 $                  | 1,638 $                 | 1,639 $                 |

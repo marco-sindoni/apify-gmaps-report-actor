@@ -15,11 +15,11 @@ import {
 describe('pricing tables (spec 010 SC-001, SC-002)', () => {
     it('matches hand-computed totals for 100 places on the free plan', () => {
         const search = costEstimate(100, 'search', 'FREE');
-        // 0.05 + 100 × 0.002 = 0.25 events; 100 × 0.004 = 0.40 scraper; 0.0033 LLM.
+        // 0.05 + 100 × 0.002 = 0.25 events; 100 × 0.004 = 0.40 scraper; LLM 10 × 0.0033 + 0.001 start (free-plan rate).
         expect(search.eventsUsd).toBeCloseTo(0.25, 6);
         expect(search.scraperUsd).toBeCloseTo(0.4, 6);
-        expect(search.customerTotalUsd).toBeCloseTo(0.6533, 6);
-        expect(costEstimate(100, 'dataset', 'FREE').customerTotalUsd).toBeCloseTo(0.2533, 6);
+        expect(search.customerTotalUsd).toBeCloseTo(0.684, 6);
+        expect(costEstimate(100, 'dataset', 'FREE').customerTotalUsd).toBeCloseTo(0.284, 6);
     });
 
     it('matches hand-computed developer margins', () => {

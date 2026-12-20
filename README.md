@@ -64,14 +64,14 @@ You pay per report and per analyzed place. With a new search you also pay Google
 
 | Places | Report events | Google Maps Scraper (new search only) | AI     | Total, new search | Total, your own dataset |
 | ------ | ------------- | ------------------------------------- | ------ | ----------------- | ----------------------- |
-| 10     | $0.060        | $0.040                                | $0.003 | $0.103            | $0.063                  |
-| 100    | $0.150        | $0.400                                | $0.003 | $0.553            | $0.153                  |
-| 1,000  | $1.050        | $4.000                                | $0.003 | $5.053            | $1.053                  |
+| 10     | $0.070        | $0.040                                | $0.003 | $0.113            | $0.073                  |
+| 100    | $0.250        | $0.400                                | $0.003 | $0.653            | $0.253                  |
+| 1,000  | $2.050        | $4.000                                | $0.003 | $6.053            | $2.053                  |
 
-Prices on the Apify free plan. Paid plans get Store discounts: report $0.03–$0.05, $0.0006–$0.0010 per place, scraper $0.0015–$0.0030 per place. Scraper prices as listed by its developer on 2026-12-19; AI cost is the highest measured on real runs.
+Prices on the Apify free plan. Paid plans get Store discounts: report $0.03–$0.05, $0.0016–$0.0020 per place, scraper $0.0015–$0.0030 per place. Scraper prices as listed by its developer on 2026-12-19; AI cost is the highest measured on real runs.
 <!-- pricing:end -->
 
-**Maximum cost per run**: if you set one, it covers everything: the scraper run, the report and the AI. When it is not enough for the places you asked for, the Actor searches fewer places and the report says so; when it does not cover even 10 places, the run stops before scraping, without charges, and tells you the minimum to set. With a new search the minimum is about $0.57, because Google Maps Scraper only starts with a maximum cost of at least $0.50 for its own run; with your own dataset it is $0.06.
+**Maximum cost per run**: if you set one, it covers everything: the scraper run, the report and the AI. When it is not enough for the places you asked for, the Actor searches fewer places and the report says so; when it does not cover even 10 places, the run stops before scraping, without charges, and tells you the minimum to set. With a new search the minimum is about $0.58, because Google Maps Scraper only starts with a maximum cost of at least $0.50 for its own run; with your own dataset it is $0.07.
 
 Rejected, closed and duplicate places are never charged, and nothing is charged if the report cannot be saved.
 

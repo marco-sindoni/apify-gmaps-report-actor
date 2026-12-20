@@ -12,9 +12,9 @@
 | Evento | Titolo | Descrizione | FREE | BRONZE | SILVER | GOLD |
 |---|---|---|---|---|---|---|
 | `report` (una volta per run) | Report generated | One interactive report saved to your key-value store, with the summary in your dataset. Charged only after the report is saved. | 0,05 | 0,05 | 0,04 | 0,03 |
-| `place-analyzed` (principale) | Place analyzed | Each place analyzed in the report. Not charged for rejected, closed or duplicate places. | 0,001 | 0,001 | 0,0008 | 0,0006 |
+| `place-analyzed` (principale) | Place analyzed | Each place analyzed in the report. Not charged for rejected, closed or duplicate places. | 0,002 | 0,002 | 0,0018 | 0,0016 |
 
-Eventi automatici `apify-actor-start` e `apify-default-dataset-item`: tolti. Store discounts: attivi. Importo minimo del limite: 0,06 $. Costi della piattaforma: a carico del gestore.
+Eventi automatici `apify-actor-start` e `apify-default-dataset-item`: tolti. Store discounts: attivi. Importo minimo del limite: 0,07 $. Costi della piattaforma: a carico del gestore.
 
 ## Variabili d'ambiente dell'actor pubblico
 

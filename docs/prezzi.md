@@ -25,42 +25,42 @@ Memoria massima misurata: 189 MB; durata 5–13 s.
 
 ## Prezzi e tabelle
 
-Livello "medio", scelto da Marco il 2026-12-19. "Netto gestore" = 80% degli eventi meno calcolo e registrazione anonima. Sul livello FREE il gestore non incassa e non paga nulla.
+Livello "medio", scelto da Marco il 2026-12-19; il 2026-12-20, configurando la console, Marco ha alzato `place-analyzed` a 0,002/0,002/0,0018/0,0016 $. "Netto gestore" = 80% degli eventi meno calcolo e registrazione anonima. Sul livello FREE il gestore non incassa e non paga nulla.
 
 <!-- pricing:start -->
 
-Listino approvato il 2026-12-19; prezzi dello scraper letti il 2026-12-19.
+Listino approvato il 2026-12-20; prezzi dello scraper letti il 2026-12-19.
 
 | Livello | `report` | `place-analyzed` | Scraper per attività |
 | ------- | -------- | ---------------- | -------------------- |
-| FREE    | 0,05 $   | 0,0010 $         | 0,0040 $             |
-| BRONZE  | 0,05 $   | 0,0010 $         | 0,0030 $             |
-| SILVER  | 0,04 $   | 0,0008 $         | 0,0020 $             |
-| GOLD    | 0,03 $   | 0,0006 $         | 0,0015 $             |
+| FREE    | 0,05 $   | 0,0020 $         | 0,0040 $             |
+| BRONZE  | 0,05 $   | 0,0020 $         | 0,0030 $             |
+| SILVER  | 0,04 $   | 0,0018 $         | 0,0020 $             |
+| GOLD    | 0,03 $   | 0,0016 $         | 0,0015 $             |
 
 | Livello | Attività | Eventi  | Scraper | LLM     | Totale cliente (ricerca) | Totale cliente (dataset) | Netto gestore (ricerca) | Netto gestore (dataset) |
 | ------- | -------- | ------- | ------- | ------- | ------------------------ | ------------------------ | ----------------------- | ----------------------- |
-| FREE    | 10       | 0,060 $ | 0,040 $ | 0,003 $ | 0,103 $                  | 0,063 $                  | — (piano gratuito)      | — (piano gratuito)      |
-| FREE    | 100      | 0,150 $ | 0,400 $ | 0,003 $ | 0,553 $                  | 0,153 $                  | — (piano gratuito)      | — (piano gratuito)      |
-| FREE    | 1000     | 1,050 $ | 4,000 $ | 0,003 $ | 5,053 $                  | 1,053 $                  | — (piano gratuito)      | — (piano gratuito)      |
-| BRONZE  | 10       | 0,060 $ | 0,030 $ | 0,003 $ | 0,093 $                  | 0,063 $                  | 0,047 $                 | 0,047 $                 |
-| BRONZE  | 100      | 0,150 $ | 0,300 $ | 0,003 $ | 0,453 $                  | 0,153 $                  | 0,119 $                 | 0,119 $                 |
-| BRONZE  | 1000     | 1,050 $ | 3,000 $ | 0,003 $ | 4,053 $                  | 1,053 $                  | 0,839 $                 | 0,839 $                 |
-| SILVER  | 10       | 0,048 $ | 0,020 $ | 0,003 $ | 0,071 $                  | 0,051 $                  | 0,037 $                 | 0,038 $                 |
-| SILVER  | 100      | 0,120 $ | 0,200 $ | 0,003 $ | 0,323 $                  | 0,123 $                  | 0,095 $                 | 0,095 $                 |
-| SILVER  | 1000     | 0,840 $ | 2,000 $ | 0,003 $ | 2,843 $                  | 0,843 $                  | 0,671 $                 | 0,671 $                 |
-| GOLD    | 10       | 0,036 $ | 0,015 $ | 0,003 $ | 0,054 $                  | 0,039 $                  | 0,027 $                 | 0,028 $                 |
-| GOLD    | 100      | 0,090 $ | 0,150 $ | 0,003 $ | 0,243 $                  | 0,093 $                  | 0,071 $                 | 0,071 $                 |
-| GOLD    | 1000     | 0,630 $ | 1,500 $ | 0,003 $ | 2,133 $                  | 0,633 $                  | 0,503 $                 | 0,503 $                 |
+| FREE    | 10       | 0,070 $ | 0,040 $ | 0,003 $ | 0,113 $                  | 0,073 $                  | — (piano gratuito)      | — (piano gratuito)      |
+| FREE    | 100      | 0,250 $ | 0,400 $ | 0,003 $ | 0,653 $                  | 0,253 $                  | — (piano gratuito)      | — (piano gratuito)      |
+| FREE    | 1000     | 2,050 $ | 4,000 $ | 0,003 $ | 6,053 $                  | 2,053 $                  | — (piano gratuito)      | — (piano gratuito)      |
+| BRONZE  | 10       | 0,070 $ | 0,030 $ | 0,003 $ | 0,103 $                  | 0,073 $                  | 0,055 $                 | 0,055 $                 |
+| BRONZE  | 100      | 0,250 $ | 0,300 $ | 0,003 $ | 0,553 $                  | 0,253 $                  | 0,199 $                 | 0,199 $                 |
+| BRONZE  | 1000     | 2,050 $ | 3,000 $ | 0,003 $ | 5,053 $                  | 2,053 $                  | 1,638 $                 | 1,639 $                 |
+| SILVER  | 10       | 0,058 $ | 0,020 $ | 0,003 $ | 0,081 $                  | 0,061 $                  | 0,045 $                 | 0,046 $                 |
+| SILVER  | 100      | 0,220 $ | 0,200 $ | 0,003 $ | 0,423 $                  | 0,223 $                  | 0,175 $                 | 0,175 $                 |
+| SILVER  | 1000     | 1,840 $ | 2,000 $ | 0,003 $ | 3,843 $                  | 1,843 $                  | 1,471 $                 | 1,471 $                 |
+| GOLD    | 10       | 0,046 $ | 0,015 $ | 0,003 $ | 0,064 $                  | 0,049 $                  | 0,035 $                 | 0,036 $                 |
+| GOLD    | 100      | 0,190 $ | 0,150 $ | 0,003 $ | 0,343 $                  | 0,193 $                  | 0,151 $                 | 0,151 $                 |
+| GOLD    | 1000     | 1,630 $ | 1,500 $ | 0,003 $ | 3,133 $                  | 1,633 $                  | 1,303 $                 | 1,303 $                 |
 
 <!-- pricing:end -->
 
-Verifica del margine (FR-003, test `test/scripts/pricing.test.ts`): con il costo di calcolo misurato moltiplicato per tre il netto resta positivo in tutte le combinazioni; il caso peggiore è GOLD con 10 attività in modalità autonoma (0,8 × 0,036 − 3 × 0,0014 − 0,0001 = circa 0,024 $).
+Verifica del margine (FR-003, test `test/scripts/pricing.test.ts`): con il costo di calcolo misurato moltiplicato per tre il netto resta positivo in tutte le combinazioni; il caso peggiore è GOLD con 10 attività in modalità autonoma (0,8 × 0,046 − 3 × 0,0014 − 0,0001 = circa 0,032 $).
 
 ## Scelte
 
 - **Eventi automatici tolti** (`apify-actor-start`, `apify-default-dataset-item`): scatterebbero prima della validazione o per il riepilogo, contro il principio II. L'evento di avvio regalerebbe i primi 5 secondi di calcolo, cioè circa metà del calcolo misurato: meno di 0,0007 $ per run a cui si rinuncia.
-- **Importo minimo del limite di spesa**: 0,06 $, cioè un report da 10 attività al livello FREE. In modalità autonoma il limite deve coprire anche lo scraper, che rifiuta di partire con un limite sotto 0,50 $ (`minimalMaxTotalChargeUsd`, provato il 2026-12-19): il minimo per una ricerca nuova è quindi circa 0,57 $ (0,05 + 10 × 0,001 + 0,50 + 0,005 per l'LLM), e il messaggio di errore lo dice.
+- **Importo minimo del limite di spesa**: 0,07 $, cioè un report da 10 attività al livello FREE. In modalità autonoma il limite deve coprire anche lo scraper, che rifiuta di partire con un limite sotto 0,50 $ (`minimalMaxTotalChargeUsd`, provato il 2026-12-19): il minimo per una ricerca nuova è quindi circa 0,58 $ (0,05 + 10 × 0,002 + 0,50 + 0,005 per l'LLM), e il messaggio di errore lo dice.
 - **Costi della piattaforma a carico del gestore**, non passati ai clienti: passarli sarebbe meno trasparente e abbasserebbe il punteggio di qualità nello Store, e sono già trascurabili.
 - **Sconti dello Store attivi**: prezzi più bassi per SILVER e GOLD, come fa lo scraper.
 
@@ -72,10 +72,10 @@ Ridurre un prezzo o togliere un evento ha effetto subito. Aumentare un prezzo, a
 
 | Actor                                                        | Cosa fa                                | Prezzo per 100 attività          | Rispetto al nostro report                                                                                  |
 | ------------------------------------------------------------ | -------------------------------------- | -------------------------------- | ---------------------------------------------------------------------------------------------------------- |
-| `compass/crawler-google-places` (Google Maps Scraper)        | dati grezzi delle attività             | 0,40 $                           | è la nostra fonte: noi aggiungiamo analisi, report e risposte alla domanda, a 0,15 $                       |
+| `compass/crawler-google-places` (Google Maps Scraper)        | dati grezzi delle attività             | 0,40 $                           | è la nostra fonte: noi aggiungiamo analisi, report e risposte alla domanda, a 0,25 $                       |
 | Add-on "competitor analysis" dello stesso scraper            | analisi dei concorrenti di un'attività | 2,50 $ (0,025 $ per concorrente) | analisi più profonda per attività (recensioni); il nostro report guarda l'area e i lead, non le recensioni |
 | `lukaskrivka/google-maps-with-contact-details`               | attività con contatti                  | 0,50 $                           | dati per il contatto, nessuna analisi né priorità                                                          |
 | `blackfalcondata/google-maps-no-website-leads-scraper`       | attività senza sito                    | 0,36 $                           | una sola lacuna, senza punteggio; il modulo `leads` ne combina cinque con la domanda                       |
 | `memo23/immobilienscout24-scraper`, evento "market-analysis" | analisi di mercato immobiliare         | 0,15 $ per analisi               | stesso ordine di prezzo per un'analisi, in un altro settore                                                |
 
-Il nostro prezzo (0,15 $ per 100 attività al livello FREE) costa meno della metà dello scraper che il cliente paga già in modalità autonoma, e un sedicesimo dell'add-on di analisi dei concorrenti.
+Il nostro prezzo (0,25 $ per 100 attività al livello FREE) costa poco più della metà dello scraper che il cliente paga già in modalità autonoma, e un decimo dell'add-on di analisi dei concorrenti.

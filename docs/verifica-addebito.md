@@ -24,13 +24,13 @@ Prezzi del livello FREE (conto di prova gratuito).
 | Run | Conto | Voce | Atteso | Osservato | ID della run | Esito |
 |---|---|---|---|---|---|---|
 | A | prova | evento `report` del nostro actor | 1 × 0,05 $ | | | |
-| A | prova | evento `place-analyzed` | = attività analizzate (≤ 20) × 0,001 $ | | | |
+| A | prova | evento `place-analyzed` | = attività analizzate (≤ 20) × 0,002 $ | | | |
 | A | prova | run figlia di `compass/crawler-google-places`, eventi `place-scraped` | ≈ 20 × 0,004 $, con il limite della run figlia ≤ quota calcolata | | | |
 | A | prova | uso di `apify/openrouter` | ≈ 0,002–0,004 $ | | | |
 | A | gestore | utilizzo della piattaforma della nostra run | ≈ 0,0014 $ (Apify lo copre per i clienti gratuiti: può non comparire) | | | |
 | A | gestore | record anonimo (dataset `gmaps-report-telemetry-AAAA-MM`) | 1 record, `operatorRun: false`, `charged` uguale agli eventi del conto di prova | | | |
 | B | prova | evento `report` | 1 × 0,05 $ | | | |
-| B | prova | evento `place-analyzed` | = attività analizzate (≤ 100) × 0,001 $ | | | |
+| B | prova | evento `place-analyzed` | = attività analizzate (≤ 100) × 0,002 $ | | | |
 | B | prova | scraper | nessuna run figlia | | | |
 | B | prova | uso di `apify/openrouter` | ≈ 0,002–0,004 $ | | | |
 | B | gestore | record anonimo | 1 record, `operatorRun: false`, eventi uguali | | | |

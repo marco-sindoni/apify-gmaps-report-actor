@@ -22,10 +22,10 @@ Console → Settings → Billing / Payouts: dati di fatturazione e del pagamento
     | Evento | Titolo | Descrizione | FREE | BRONZE | SILVER | GOLD |
     |---|---|---|---|---|---|---|
     | `report` | Report generated | One interactive report saved to your key-value store, with the summary in your dataset. Charged only after the report is saved. | 0,05 | 0,05 | 0,04 | 0,03 |
-    | `place-analyzed` | Place analyzed | Each place analyzed in the report. Not charged for rejected, closed or duplicate places. | 0,001 | 0,001 | 0,0008 | 0,0006 |
+    | `place-analyzed` | Place analyzed | Each place analyzed in the report. Not charged for rejected, closed or duplicate places. | 0,002 | 0,002 | 0,0018 | 0,0016 |
 
     `report` è un evento "una volta per run".
-5. **Summary → Advanced options**: costi della piattaforma **a carico dello sviluppatore** (non "Users absorb platform costs"); importo minimo del costo massimo per run **0,06 $**.
+5. **Summary → Advanced options**: costi della piattaforma **a carico dello sviluppatore** (non "Users absorb platform costs"); importo minimo del costo massimo per run **0,07 $**.
 
 ## 3. Variabili d'ambiente dell'actor pubblico (Actor → Source → Environment variables)
 

@@ -137,6 +137,7 @@ description: 'Task list for 010 – Monetizzazione e lancio'
 
 - **T032** (fatto il 2026-12-19 con l'ok di Marco, circa 0,002 $ di run più l'LLM): store con nome `gmaps-report-examples` sul conto di Marco, leggibile da chiunque abbia il link (`ANYONE_WITH_ID_CAN_READ`); il controllo dei link è stato fatto senza token. Lo script `scripts/publish-examples.ts` prima ricostruisce l'actor privato dal branch. Nel report di Milano resta il difetto noto del titolo "Le prime 5 zone" sopra una tabella di 12 zone (testo dell'LLM, già annotato nella 007).
 
+- **Prezzo di `place-analyzed` alzato** (2026-12-20, decisione di Marco mentre configurava la monetizzazione nella console): 0,002 / 0,002 / 0,0018 / 0,0016 $ (FREE/BRONZE/SILVER/GOLD) invece di 0,001 / 0,001 / 0,0008 / 0,0006 $; `report` invariato. Aggiornati listino, tabelle generate, README, descrizioni dell'input, minimo del limite (0,07 $; con una ricerca nuova circa 0,58 $) e documenti di lancio. Il codice legge i prezzi dalla piattaforma: nessuna modifica alla logica.
 ## Dependencies & Execution Order
 
 - Phase 1 → Phase 2 → Phase 3 (US2) e Phase 4 (US1) in parallelo.

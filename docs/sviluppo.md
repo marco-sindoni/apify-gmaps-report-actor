@@ -37,6 +37,16 @@ Accesa solo con le variabili d'ambiente dell'actor; senza, nessuna scrittura. Un
 
 Cancellazione dopo 6 mesi: actor privato `actors/telemetry-cleanup` (con lo stesso token segreto), avviato da una pianificazione mensile. Lettura: `npx tsx scripts/telemetry-report.ts --from AAAA-MM`.
 
+## Report sull'andamento a richiesta (spec 015)
+
+```bash
+NODE_USE_ENV_PROXY=1 npx tsx scripts/business-report.ts --from AAAA-MM [--to AAAA-MM] [--exclude-days AAAA-MM-GG[,AAAA-MM-GG..AAAA-MM-GG]]
+```
+
+Legge in sola lettura, con `APIFY_TOKEN` del gestore, le statistiche e i prezzi dell'actor pubblico, i consumi del ciclo dell'account e la telemetria del periodo e di quello precedente; scrive `report.html` (pagina in italiano per il telefono, senza script) e `riepilogo.md` in `out/business-report/<da>_<a>/`. `--file records.json` usa record salvati al posto della telemetria online. Niente LLM; costa solo le letture dei dataset (circa 0,0004 $ ogni 1.000 record, sotto 0,001 $ per report). I ricavi sono una stima dagli eventi addebitati (intervallo tra fascia più economica e più cara); i valori esatti stanno in console, Development > Insights > Analytics, che non ha API. `--exclude-days` toglie dai conteggi i giorni di prova fatti da un secondo account.
+
+Quando Marco lo chiede in chat, il thread: esegue il comando dal cloud; copia `report.html` in `/mnt/project-files/` come `index.html` (lo strumento degli artifact legge solo da lì) e lo pubblica come artifact privato (non come file allegato: sul telefono Android l'HTML allegato si vede come codice); risponde con il link e le righe di `riepilogo.md`.
+
 ## Prezzi
 
 Listino di riferimento in `scripts/pricing/prices.ts`; dopo un cambio di prezzo nella console aggiornare il file e rigenerare le tabelle di `docs/prezzi.md` e `README.md` con `npx tsx scripts/pricing/build-tables.ts` (un test controlla che siano aggiornate). Passi di pubblicazione in `docs/lancio.md`.

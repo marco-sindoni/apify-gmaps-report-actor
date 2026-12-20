@@ -70,7 +70,7 @@ export function recordsOfPeriod(items: readonly unknown[], from: string, to: str
     return { records, invalid };
 }
 
-const count = <T>(items: readonly T[], key: (item: T) => string | null | undefined): [string, number][] => {
+export const count = <T>(items: readonly T[], key: (item: T) => string | null | undefined): [string, number][] => {
     const map = new Map<string, number>();
     for (const item of items) {
         const k = key(item);
@@ -180,7 +180,11 @@ export function summaryMarkdown(all: readonly TelemetryRecord[], from: string, t
     return lines.join('\n');
 }
 
-async function readFromApify(client: ApifyClient, prefix: string, months: readonly string[]): Promise<unknown[]> {
+export async function readFromApify(
+    client: ApifyClient,
+    prefix: string,
+    months: readonly string[],
+): Promise<unknown[]> {
     const items: unknown[] = [];
     for (const month of months) {
         const name = `${prefix}-${month}`;

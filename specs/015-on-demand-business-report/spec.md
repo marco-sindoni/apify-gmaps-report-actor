@@ -4,7 +4,7 @@
 
 **Created**: 2026-12-20
 
-**Status**: Draft
+**Status**: Approved (2026-12-20)
 
 **Input**: User description: "Riesci a prepararmi un report da Insights? Ci sono le API? Mi piacerebbe avere un report implementato e potertelo chiedere a richiesta. Fammi capire se ci sono costi." Scelta di Marco (2026-12-20): piccola spec con uno script e una pagina.
 
@@ -122,7 +122,7 @@ Accanto ai numeri chiave il report mostra la variazione rispetto al periodo prec
 ### Measurable Outcomes
 
 - **SC-001**: Da quando Marco chiede il report in chat a quando riceve il link passano meno di 5 minuti.
-- **SC-002**: Generare il report costa 0 $ su Apify (solo letture gratuite) e 0 $ di LLM.
+- **SC-002**: Generare il report non usa LLM e costa su Apify meno di 0,001 $ (solo letture; vedi research R2 del piano).
 - **SC-003**: Su un telefono la pagina non ha scorrimento orizzontale e i numeri chiave stanno nella prima schermata.
 - **SC-004**: Ogni numero del report coincide con il calcolo a mano sugli stessi dati di prova, e ogni sezione dichiara la sua fonte.
 - **SC-005**: Con l'export di Insights, ricavi e profitto mostrati coincidono con quelli della console per lo stesso periodo.

@@ -2,7 +2,7 @@
 
 **Input**: documenti in `specs/014-free-map-openfreemap/` (spec, plan, research, data-model, contracts/basemap.md, quickstart)
 
-**Status**: Approvato (2026-12-20); implementato (T001–T039), PR aperta; T040 (run reale) in attesa dell'ok di Marco
+**Status**: Approvato (2026-12-20); implementato (T001–T039), PR aperta; T040 run reale fatta il 2026-12-20 (docs/run-reali-014.md)
 
 **Tests**: richiesti (spec FR-013, SC-003, SC-006, SC-007; costituzione IV). Nessun test usa la rete: le tessere vere sono salvate nel repository. Le uniche azioni a pagamento sono T003 (run temporanea su Apify per le tessere, < 0,01 $, ok di Marco del 2026-12-20) e T040 (run reale con 2 domande, < 0,02 $, serve un nuovo ok).
 
@@ -89,7 +89,7 @@
 
 - [x] T038 `npm run check` completo verde
 - [x] T039 Anteprime di Milano (italiano) e New York (inglese) con `--map-fixtures`, pubblicate come artifact per il telefono di Marco (SC-005)
-- [ ] T040 Run reale su Apify con 2 domande (una con lead, una con zone), < 0,02 $, **solo con un nuovo ok di Marco**: sfondo scaricato davvero da OpenFreeMap dentro Apify (SC-001); risultati in `docs/run-reali-014.md`
+- [x] T040 Run reale su Apify con 2 domande (una con lead, una con zone), < 0,02 $, **solo con un nuovo ok di Marco**: sfondo scaricato davvero da OpenFreeMap dentro Apify (SC-001); risultati in `docs/run-reali-014.md`
 - [ ] T041 PR verso `main` con riepilogo e anteprime allegate; merge solo con l'ok di Marco
 
 ## Dipendenze

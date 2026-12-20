@@ -38,7 +38,7 @@ Console → Settings → Billing / Payouts: dati di fatturazione e del pagamento
 Controlli:
 
 - `REPORT_LAYOUT_DIAGNOSTICS` **non** deve esserci (spec 012: salverebbe le risposte scartate nello store del cliente).
-- Le variabili della mappa (`REPORT_MAP_TILES`, `GEOAPIFY_API_KEY`, `REPORT_MAP_USAGE_TOKEN`, `REPORT_MAP_DAILY_CREDITS`) **non** devono esserci finché Geoapify non conferma la licenza (`docs/geoapify-richiesta.md`).
+- Mappa (spec 014): accesa senza variabili. `REPORT_MAP_TILES` assente (o `on`); se ci sono ancora `GEOAPIFY_API_KEY`, `REPORT_MAP_USAGE_TOKEN` o `REPORT_MAP_DAILY_CREDITS`, toglierle (vengono ignorate). Prima di pubblicare, mandare l'email a OpenFreeMap (`docs/openfreemap-uso.md`); se rispondessero di no, impostare `REPORT_MAP_TILES=off`.
 - La pianificazione `gmaps-report-telemetry-cleanup` (mensile, 03:00 Europe/Rome) è attiva.
 - Dopo aver cambiato le variabili, ricostruire l'actor.
 

@@ -14,18 +14,15 @@ async function milanReport(withTiles: boolean) {
 }
 
 describe('PlaceMap in the browser (US5)', () => {
-    it('shows the embedded tiles and the points inside the frame, with no request', async () => {
+    it('shows the drawn street map (one vector image) and the points inside the frame, with no request', async () => {
         const report = await milanReport(true);
         const r = await openReport(report.html);
         try {
             const map = r.page.locator('.r-map').first();
             await map.scrollIntoViewIfNeeded();
-            const tiles = await map.locator('svg image').count();
-            expect(tiles).toBeGreaterThan(0);
-            const hrefs = await map
-                .locator('svg image')
-                .evaluateAll((els) => els.map((e) => e.getAttribute('href') ?? ''));
-            expect(hrefs.every((h) => h.startsWith('data:image/png;base64,'))).toBe(true);
+            expect(await map.locator('svg image').count()).toBe(1);
+            const href = (await map.locator('svg image').getAttribute('href')) ?? '';
+            expect(href.startsWith('data:image/svg+xml;base64,')).toBe(true);
 
             const box = (await map.locator('svg').boundingBox())!;
             const points = await map.locator('.r-map-point circle').evaluateAll((els) =>
@@ -62,7 +59,9 @@ describe('PlaceMap in the browser (US5)', () => {
                     ),
                 ).not.toBe(hlFill);
             }
-            expect(await map.locator('.r-map-attribution').textContent()).toContain('OpenStreetMap');
+            expect(await map.locator('.r-map-attribution').textContent()).toBe(
+                'OpenFreeMap © OpenMapTiles · Dati da OpenStreetMap',
+            );
             expect(await map.locator('.r-map-attribution').isVisible()).toBe(true);
             expect(await map.textContent()).not.toContain('Mappa stradale non disponibile');
             expect(r.requests).toEqual([]);

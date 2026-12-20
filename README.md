@@ -96,9 +96,14 @@ To improve the service, each run saves one anonymous record in the developer's A
 
 How your data is used during the run:
 
+- The street map under the maps is drawn from [OpenFreeMap](https://openfreemap.org) tiles downloaded during the run: only the map area (tile numbers) is requested, never your places, your question or your account.
 - The AI receives only a description of the fields, aggregate numbers and the top rows of each analysis, never your whole dataset. Text scraped from Google Maps is treated as data, never as instructions.
 - Everything else stays in your run's storages, under your account and its retention.
 - The report page loads nothing from the internet: no trackers, no external scripts or fonts.
+
+## Map data
+
+Street maps: [OpenFreeMap](https://openfreemap.org) © [OpenMapTiles](https://www.openmaptiles.org/), data from [OpenStreetMap](https://www.openstreetmap.org/copyright) contributors.
 
 ## FAQ
 

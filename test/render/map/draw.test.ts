@@ -211,6 +211,7 @@ describe('hostile names (spec 014 US4, FR-010)', () => {
         for (const s of [svg, big]) {
             expect(wellFormed(s)).toBe(true);
             expect(s).not.toMatch(/<script|<img|<[^>]*\son[a-z]+=/i);
+            // eslint-disable-next-line no-control-regex
             expect(s).not.toMatch(/[\u0000-\u0008\u0007\u202E]/);
         }
         expect(big).toContain('&lt;script&gt;alert(1)&lt;/script&gt;');

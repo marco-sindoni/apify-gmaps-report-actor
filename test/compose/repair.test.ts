@@ -33,6 +33,22 @@ describe('repairLayout (spec 012, US1, contracts/layout-repair.md)', () => {
         expect(r.ok).toBe(true);
     });
 
+    it('map-kind: zones on a zone map with a numeric column, whatever the layout wrote', () => {
+        const program = (map: string) => `root = Stack([m])\n${ZONES}\nm = Card([${map}])`;
+        for (const [written, right] of [
+            ['PlaceMap(z, "Zone")', 'ZoneMap(z, "score", "Zone")'],
+            ['PlaceMap(z)', 'ZoneMap(z, "score")'],
+            ['ZoneMap(z, "label", "Zone")', 'ZoneMap(z, "score", "Zone")'],
+        ] as const) {
+            expect(valid(program(written))).toBe(false);
+            const r = repair(program(written));
+            expect(r.kinds).toEqual(['map-kind']);
+            expect(r.program).toBe(program(right));
+            expect(r.ok).toBe(true);
+        }
+        expect(repair(program('ZoneMap(z, "offer")')).kinds).toEqual([]);
+    });
+
     it('text-dropped: a TextContent with a number that matches nothing is removed from its array', () => {
         const program = `root = Stack([h, t])\nh = Card([CardHeader("Zone"), TextContent("Ci sono 987654 farmacie"), TextContent("Fine")])\n${ZONES}\n${TABLE}`;
         const r = repair(program);

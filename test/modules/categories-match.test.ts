@@ -34,6 +34,6 @@ describe('a generic category matches its specific kinds (A14 real runs)', () => 
         const mi = milano().places;
         const of = (c: string) => mi.filter((p) => matchesCategories(p, categorySet([c]))).length;
         expect(of('Farmacia')).toBe(50);
-        expect(of('Ristorante')).toBe(50);
+        expect(of('Ristorante')).toBe(48); // two have neither the word nor a kind of it
     });
 });

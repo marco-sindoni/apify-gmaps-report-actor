@@ -56,6 +56,7 @@ export const REPAIR_KINDS = [
     'query-defaults',
     'data-key-reference',
     'inline-query',
+    'map-kind',
 ] as const;
 export type RepairKind = (typeof REPAIR_KINDS)[number];
 

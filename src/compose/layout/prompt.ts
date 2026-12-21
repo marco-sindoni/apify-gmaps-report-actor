@@ -44,6 +44,7 @@ const RULES = [
     '- WRONG: Col("Zone", density.ranking.label)  RIGHT: zones = Query("get_report_data", {key: "density.ranking"}, []) and Col("Zone", zones.label)',
     '- WRONG: TextContent("Found " + m.leadCount), TextContent(@Count(q)), m.leadCount > m.placesAnalyzed ? a : b  RIGHT: TextContent("{{leads.metrics.leadCount}} leads found")',
     '- WRONG: Col("Name", @Each(q, "item", item.name)), @Sort(q, "score", "desc"), q[0].name  RIGHT: Col("Name", q.name)',
+    '- WRONG: Col("<searched category>", zones.places)  RIGHT: Col("<searched category>", zones.offer), Col("All places", zones.places). When the params of the run have no categories, nothing was searched: name no category, offer is just the places',
     '- WRONG: Query("get_report_data", {key: "leads.all"}, [{name: "Example"}])  RIGHT: Query("get_report_data", {key: "leads.all"}, [])',
 ].join('\n');
 

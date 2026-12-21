@@ -4,7 +4,8 @@ import { reportLocale } from '../../render/format.js';
 import { DATA_TOOL } from '../config.js';
 import type { RepairKind } from '../types.js';
 import { standardColumnLabel, standardModuleTitle } from './fallback.js';
-import { availableFields } from './fields.js';
+import { ZONE_BOUNDS_COLUMNS } from '../../modules/types.js';
+import { availableFields, columnFormat } from './fields.js';
 import { matchPlaceholder, numbersInText } from './numbers-in-text.js';
 import { DIGIT, extractPlaceholders, stripPlaceholders } from './placeholders.js';
 import {
@@ -232,6 +233,46 @@ function repairDataKeyReferences(s: Session, ctx: RepairContext): void {
     if (edits.length > 0) s.program = applyEdits(s.program, edits) + newStatements(added, ctx);
 }
 
+/**
+ * map-kind: zones drawn as places (or the other way round), or a zone map colored by a column that is not a number,
+ * get the right map for their table (A14 real runs).
+ */
+function repairMaps(s: Session, ctx: RepairContext): void {
+    const view = viewProgram(s.program);
+    const queries = queryStatements(s.program, view);
+    const edits: Edit[] = [];
+    for (const call of view.calls) {
+        if (call.name !== 'PlaceMap' && call.name !== 'ZoneMap') continue;
+        const rows = argText(s.program, call, 0) ?? '';
+        const key = queries.get(rows);
+        const fields = key ? availableFields(key, ctx.store, ctx.catalog) : undefined;
+        if (!key || fields?.kind !== 'table') continue;
+        const caption = argText(s.program, call, call.name === 'ZoneMap' ? 2 : 1);
+        const suffix = caption?.startsWith('"') ? `, ${caption}` : '';
+        let text: string;
+        if (ZONE_BOUNDS_COLUMNS.every((c) => fields.fields.includes(c))) {
+            const numeric = fields.fields.filter((f) => {
+                const format = columnFormat(key, f, ctx.store, ctx.catalog);
+                return format !== undefined && format !== 'coordinate';
+            });
+            const written = /^"([^"\\]+)"$/.exec(argText(s.program, call, 1) ?? '')?.[1];
+            if (call.name === 'ZoneMap' && written && numeric.includes(written)) continue;
+            const [runId, table] = key.split('.');
+            const declared = ctx.catalog
+                .declaration(ctx.store.composerPackage(runId!).module)
+                .tables.find((t) => t.name === table)?.zoneValue;
+            const value = declared ?? numeric[0];
+            if (!value) continue;
+            text = `ZoneMap(${rows}, ${quote(value)}${suffix})`;
+        } else if (call.name === 'ZoneMap' && fields.fields.includes('lat') && fields.fields.includes('lng')) {
+            text = `PlaceMap(${rows}${suffix})`;
+        } else continue;
+        edits.push({ start: call.start, end: call.end, text });
+        s.repairs.push({ kind: 'map-kind' });
+    }
+    if (edits.length > 0) s.program = applyEdits(s.program, edits);
+}
+
 /** Run ids whose data or placeholders a statement uses. */
 function statementRuns(program: string, view: ProgramView, index: number, ctx: RepairContext): Set<string> {
     const statement = view.statements[index];
@@ -350,6 +391,7 @@ export function repairLayout(program: string, ctx: RepairContext): RepairResult 
     repairOutsideText(s);
     repairQueries(s, ctx);
     repairDataKeyReferences(s, ctx);
+    repairMaps(s, ctx);
     repairDigits(s, ctx);
     return { program: s.program, repairs: s.repairs, changed: s.program !== program };
 }

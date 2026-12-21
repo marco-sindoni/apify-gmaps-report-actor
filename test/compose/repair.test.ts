@@ -66,6 +66,15 @@ describe('repairLayout (spec 012, US1, contracts/layout-repair.md)', () => {
         expect(r.ok).toBe(true);
     });
 
+    it('standard-title: the label of a figure is never dropped alone', () => {
+        const metric = catalog.declaration('density').headline![0]!.metric;
+        const program = `root = Stack([k, t])\nk = Stack([Card([TextContent("Con oltre 987654 luoghi", "small"), TextContent("{{density.metrics.${metric}}}", "large-heavy")])], "row")\n${ZONES}\n${TABLE}`;
+        const r = repair(program);
+        expect(r.kinds).toEqual(['standard-title']);
+        expect(r.program).toMatch(/TextContent\("[^"\d]+", "small"\), TextContent\("\{\{density/);
+        expect(r.ok).toBe(true);
+    });
+
     it('text-dropped: an optional subtitle with digits is emptied', () => {
         const program = `root = Stack([h, t])\nh = CardHeader("Zone", "Dati del 2026")\n${ZONES}\n${TABLE}`;
         const r = repair(program);

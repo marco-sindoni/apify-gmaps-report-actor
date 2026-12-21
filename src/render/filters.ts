@@ -113,6 +113,7 @@ const VALUES: Record<TextsLanguage, Record<string, Words>> = {
     },
 };
 
+const MAX_SHOWN_CATEGORIES = 6;
 const HIDDEN = new Set(['topK']);
 /** Shown even when equal to the default: it says what the table is. */
 const ALWAYS = new Set(['groupBy']);
@@ -134,6 +135,12 @@ export function pageFilters(runs: readonly ExecutedRun[], catalog: Catalog, loca
     const value = (name: string, v: unknown): string => {
         const words = VALUES[lang];
         switch (name) {
+            case 'categories':
+            case 'excludeCategories':
+                // A long list says little: the first ones and how many more.
+                if (Array.isArray(v) && v.length > MAX_SHOWN_CATEGORIES + 1)
+                    return `${v.slice(0, MAX_SHOWN_CATEGORIES).join(', ')}, … (+${v.length - MAX_SHOWN_CATEGORIES})`;
+                return list(v, String);
             case 'gaps':
                 return list(v, (x) => fixedLabel(lang, x) ?? String(x));
             case 'has':

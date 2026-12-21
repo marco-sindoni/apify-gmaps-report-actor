@@ -66,3 +66,21 @@ describe('web addresses in tables', () => {
         await r.close();
     });
 });
+
+describe('callout with the notes of a run', () => {
+    it.each([
+        ['leads.notes', 0],
+        ['hours.notes', 1],
+    ])('%s: %i callouts (none without notes)', async (key, expected) => {
+        const data = newYork();
+        const program = `root = Stack([h, c])\nh = CardHeader("Notes")\nc = Callout("info", "Notes", n.message)\nn = Query("get_report_data", {key: "${key}"}, [])`;
+        const composition = await composeWith(data, { layout: program });
+        expect(composition.origin.layout).toBe('llm');
+        const notes = composition.store.get(key) as unknown[];
+        expect(notes.length > 0 ? 1 : 0).toBe(expected);
+        const r = await openReport((await render(composition, metaFor(data))).html);
+        expect(await r.page.locator('.r-callout').count()).toBe(expected);
+        if (expected) expect(await r.page.innerText('.r-callout')).not.toContain('[object');
+        await r.close();
+    });
+});

@@ -67,6 +67,18 @@ describe('settings used, printed under the header (009 real runs)', () => {
         ]);
     });
 
+    it('shows the first categories of a long list and how many more', () => {
+        const categories = Array.from({ length: 30 }, (_, i) => `c${i}`);
+        const shown = (list: string[]) =>
+            pageFilters(
+                [{ runId: 'leads', module: 'leads', source: 'llm', params: { categories: list, topK: 10 } }],
+                catalog,
+                en,
+            )[0]?.items[0]?.value;
+        expect(shown(categories)).toBe('c0, c1, c2, c3, c4, c5, … (+24)');
+        expect(shown(categories.slice(0, 7))).toBe('c0, c1, c2, c3, c4, c5, c6');
+    });
+
     it('has the header texts in both languages', () => {
         for (const lang of ['en', 'it'] as const) {
             expect(PAGE_TEXT_KEYS).toContain('header.filters');

@@ -30,7 +30,7 @@ const RULES = [
     `1. Data only by reference: read tables, aggregates, metrics and params with Query("${DATA_TOOL}", {key: "<key>"}, []) using only keys of "dataKeys", then use fields of the result (e.g. q.name). Query defaults are always [] or {}. A data key is not a name: always read it with a Query first.`,
     '2. Never write a number, a digit or a number in words in any text: titles, subtitles, texts, callouts, labels and captions. Every number in a text is a placeholder {{<key>}} with a key of "placeholders", e.g. "{{leads.metrics.leadCount}} leads found"; days, hours, clock times and time bands too (never "after 22", "10 PM" or "Sun 8-10" in text): use placeholders such as "{{hours.metrics.topBand}}" or "from {{hours.metrics.windowStart}}", or words without numbers such as "late evening". Never copy names that contain digits into text: show them through Query data.',
     '3. No operators, conditions, @functions, $variables or number literals: only text, components, Query results and their fields. Lists are already sorted and cut by the analysis: show them as they are.',
-    '4. Write every text in the language given by "language", with no word in another language: titles, subtitles, texts, labels and captions, also the short ones. The keys and examples here are in English: translate them. Keep texts short and factual; answer the question with the data that exist.',
+    '4. Write every text in the language given by "language", with no word in another language: titles, subtitles, texts, labels and captions, also the short ones. The keys and examples here are in English: translate them. Keep texts short and factual; put a count after its label, so the text is right also when it is one ("Places left out: {{<key>}}"); answer the question with the data that exist.',
     '5. When a shown table has lat and lng, show it on a map too: PlaceMap(q) for places, ZoneMap(q, "<numeric column>") for zones. A card about where things are always holds a map.',
     '6. If a result is empty or has notes, say so in a Callout instead of showing empty tables or charts.',
     `7. The first line is root = Stack([...]). Use at most eighty statements. Answer with the program only: no text before or after it, no explanations and no code fence.`,
@@ -97,12 +97,15 @@ export function describeKeys(
             dataKeys.push({ key: `${id}.metrics.${m.name}`, type: 'metric', description: m.description });
             descriptions.set(`${id}.metrics.${m.name}`, m.description);
         }
-        dataKeys.push({
-            key: `${id}.notes`,
-            type: 'notes',
-            description: 'Notes of the run',
-            columns: ['code', 'message'],
-        });
+        // Offered only when there are some: an empty notes card says nothing (A14 real runs).
+        if (!isEmpty(store, `${id}.notes`)) {
+            dataKeys.push({
+                key: `${id}.notes`,
+                type: 'notes',
+                description: 'Notes of the run',
+                columns: ['code', 'message'],
+            });
+        }
         dataKeys.push({ key: `${id}.params`, type: 'params', description: 'Settings used for the run' });
         for (const [name, value] of Object.entries(run.params)) {
             // Tables show every row, not topK of them: a "Top 10" title over 15 rows would be wrong (A14).

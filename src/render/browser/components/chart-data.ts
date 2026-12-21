@@ -7,6 +7,26 @@ export const MAX_BARS = 15;
 export const MAX_SLICES = 7;
 export const BAR_ROW_PX = 28;
 
+/** Labels of the remainder rows of the analyses, in the report languages (FIXED_LABELS; a test keeps them equal). */
+export const REMAINDER_LABELS: ReadonlySet<string> = new Set([
+    'Other categories',
+    'Altre categorie',
+    'Others',
+    'Altri',
+]);
+
+/** Names of the days as the analyses write them, Monday first: a scale, never sorted by value. */
+const WEEKDAYS: readonly (readonly string[])[] = [
+    ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'],
+    ['lunedì', 'martedì', 'mercoledì', 'giovedì', 'venerdì', 'sabato', 'domenica'],
+];
+
+/** Position in the week of every label when they are all days, else undefined. */
+export function weekOrder(labels: readonly string[]): number[] | undefined {
+    const names = WEEKDAYS.find((week) => labels.length > 0 && labels.every((l) => week.includes(l)));
+    return names && labels.map((l) => names.indexOf(l));
+}
+
 export interface ChartSeries {
     category: string;
     values: (number | null)[];
@@ -24,19 +44,25 @@ const num = (v: unknown): number | null => (typeof v === 'number' && Number.isFi
 /**
  * One series: sorted by value, largest first, cut to `max` with the rest summed into "Other".
  * Several series: order kept, the rest summed per series.
+ * A label of `last` is a bucket of the data itself ("Other categories"): always after the real categories.
  */
 export function groupCategories(
     labels: readonly string[],
     series: readonly ChartSeries[],
     max: number,
     otherLabel: (count: number) => string,
+    last: ReadonlySet<string> = new Set(),
 ): ChartData {
     const n = labels.length;
     const clean = series.map((s) => ({ category: s.category, values: labels.map((_, i) => num(s.values[i])) }));
     let order = labels.map((_, i) => i);
-    if (clean.length === 1) {
+    const week = weekOrder(labels);
+    if (week) {
+        order.sort((a, b) => week[a]! - week[b]!);
+    } else if (clean.length === 1) {
         const v = clean[0]!.values;
-        order.sort((a, b) => (v[b] ?? -Infinity) - (v[a] ?? -Infinity) || a - b);
+        const bucket = (i: number) => (last.has(labels[i]!) ? 1 : 0);
+        order.sort((a, b) => bucket(a) - bucket(b) || (v[b] ?? -Infinity) - (v[a] ?? -Infinity) || a - b);
     }
     if (n <= max) {
         return {

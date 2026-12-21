@@ -38,7 +38,7 @@ describe('compose (US2, contracts/compose.md)', () => {
         expect(composition.language).toBe('it');
         expect(composition.runs.map((r) => r.runId)).toEqual(['leads']);
         expect(composition.layout).toEqual({
-            program: GOOD_LAYOUT,
+            program: `${GOOD_LAYOUT.replace('table])', 'table, mapView])')}\nmapView = Card([CardHeader("Mappa"), PlaceMap(q)])`,
             dataKeys: ['leads.all'],
             placeholders: ['leads.metrics.leadCount'],
         });

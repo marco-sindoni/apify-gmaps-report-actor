@@ -172,7 +172,7 @@ export function runHours(places: readonly Place[], params: HoursParams): ModuleR
 }
 
 const METRIC_INFO: Record<HoursMetric, { description: string; format: NumberFormat }> = {
-    placesAnalyzed: { description: 'Places analyzed', format: 'count' },
+    placesAnalyzed: { description: 'Places of every category; searched ones: offerPlaces', format: 'count' },
     offerPlaces: { description: 'Places of the searched categories (all when none is searched)', format: 'count' },
     placesWithHours: { description: 'Searched places with readable hours', format: 'count' },
     hoursMissing: { description: 'Places without hours or with unreadable days', format: 'count' },

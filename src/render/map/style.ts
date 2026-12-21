@@ -3,8 +3,8 @@
  * CartoDB basemaps), widths per road class, and what each level of detail keeps.
  */
 
-export type Detail = 1 | 2 | 3;
-export const DETAILS: readonly Detail[] = [1, 2, 3];
+export type Detail = 1 | 2 | 3 | 4;
+export const DETAILS: readonly Detail[] = [1, 2, 3, 4];
 
 export const COLORS = {
     land: 'rgb(242,243,240)',
@@ -38,9 +38,9 @@ export const ROADS: Record<string, RoadStyle> = {
     minor: { rank: 1, width: 2.2, casing: true, maxDetail: 1, labelMaxDetail: 1 },
     tertiary: { rank: 2, width: 3, casing: true, maxDetail: 2, labelMaxDetail: 2 },
     secondary: { rank: 3, width: 3.6, casing: true, maxDetail: 3, labelMaxDetail: 2 },
-    primary: { rank: 4, width: 4.2, casing: true, maxDetail: 3, labelMaxDetail: 3 },
-    trunk: { rank: 5, width: 4.8, casing: true, maxDetail: 3, labelMaxDetail: 3 },
-    motorway: { rank: 6, width: 5.2, casing: true, maxDetail: 3, labelMaxDetail: 3 },
+    primary: { rank: 4, width: 4.2, casing: true, maxDetail: 4, labelMaxDetail: 3 },
+    trunk: { rank: 5, width: 4.8, casing: true, maxDetail: 4, labelMaxDetail: 4 },
+    motorway: { rank: 6, width: 5.2, casing: true, maxDetail: 4, labelMaxDetail: 4 },
 };
 
 /** Road names of minor streets only when the map is close enough to read them. */
@@ -50,7 +50,7 @@ export const MINOR_LABEL_MIN_ZOOM = 15;
 export const roadWidth = (base: number, zoom: number): number => Math.max(0.6, base * 2 ** ((zoom - 14) * 0.55));
 
 export const WATERWAYS: Record<string, { width: number; maxDetail: Detail }> = {
-    river: { width: 1.6, maxDetail: 3 },
+    river: { width: 1.6, maxDetail: 4 },
     canal: { width: 1.3, maxDetail: 2 },
     stream: { width: 0.7, maxDetail: 1 },
 };
@@ -65,8 +65,8 @@ export const GREEN_FINE_DETAIL_SUBCLASSES = new Set(['garden', 'flowerbed', 'scr
 
 /** Place labels: size in display pixels and the coarsest detail that keeps them, in placing order. */
 export const PLACES: Record<string, { size: number; maxDetail: Detail; order: number; caps?: boolean }> = {
-    city: { size: 15, maxDetail: 3, order: 0 },
-    town: { size: 13.5, maxDetail: 3, order: 1 },
+    city: { size: 15, maxDetail: 4, order: 0 },
+    town: { size: 13.5, maxDetail: 4, order: 1 },
     village: { size: 12, maxDetail: 3, order: 2 },
     suburb: { size: 11.5, maxDetail: 3, order: 3, caps: true },
     quarter: { size: 11, maxDetail: 2, order: 4, caps: true },

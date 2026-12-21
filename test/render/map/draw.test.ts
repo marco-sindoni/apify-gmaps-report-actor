@@ -57,7 +57,7 @@ describe('drawBasemap on real OpenFreeMap tiles (spec 014 US1)', () => {
         ['New York, every place', NY_ALL, ['MANHATTAN', 'BROOKLYN', 'Hoboken']],
     ] as const)('%s: water, green, roads and names, under the cap at some detail', (_label, points, names) => {
         const { frame, tiles } = scene([...points]);
-        const drawing = ([1, 2, 3] as Detail[])
+        const drawing = ([1, 2, 3, 4] as Detail[])
             .map((d) => drawBasemap(tiles, frame, d))
             .find((d) => d.bytes <= MAX_SVG_BYTES);
         expect(drawing).toBeDefined();
@@ -78,9 +78,11 @@ describe('drawBasemap on real OpenFreeMap tiles (spec 014 US1)', () => {
 
     it('less detail is lighter, and detail 1 of the whole of Milan is over the cap (the reason for the levels)', () => {
         const { frame, tiles } = scene(MILAN_ALL);
-        const [d1, d2, d3] = ([1, 2, 3] as Detail[]).map((d) => drawBasemap(tiles, frame, d).bytes);
+        const [d1, d2, d3, d4] = ([1, 2, 3, 4] as Detail[]).map((d) => drawBasemap(tiles, frame, d).bytes);
         expect(d1).toBeGreaterThan(d2!);
         expect(d2).toBeGreaterThan(d3!);
+        // The coarsest level is much lighter: the last resort of wide areas (a real run lost its map without it).
+        expect(d4).toBeLessThan(d3! * 0.7);
         expect(d1).toBeGreaterThan(MAX_SVG_BYTES);
         expect(d2).toBeLessThanOrEqual(MAX_SVG_BYTES);
     });

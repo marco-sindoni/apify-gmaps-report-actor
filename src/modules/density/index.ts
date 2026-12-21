@@ -280,7 +280,7 @@ export function runDensity(places: readonly Place[], params: DensityParams, ctx:
 }
 
 const METRIC_INFO: Record<DensityMetric, { description: string; format: NumberFormat }> = {
-    placesAnalyzed: { description: 'Places analyzed', format: 'count' },
+    placesAnalyzed: { description: 'Places of every category; searched ones: offerPlaces', format: 'count' },
     isolatedExcluded: { description: 'Places far from all the others, left out of the zones', format: 'count' },
     offerPlaces: {
         description: 'Places of the searched categories (all places when none is searched)',
@@ -312,7 +312,7 @@ const coordinates = (['lat', 'lng', 'south', 'west', 'north', 'east'] as const).
 
 const zoneColumns = [
     { name: 'label', description: 'Zone name from postal code and neighborhood' },
-    { name: 'places', description: 'Places in the zone', format: 'count' as const },
+    { name: 'places', description: 'Places of every category in the zone', format: 'count' as const },
     { name: 'offer', description: 'Places of the searched categories', format: 'count' as const },
     { name: 'context', description: 'Other places', format: 'count' as const },
     { name: 'offerDensity', description: 'Searched places per square km', format: 'decimal' as const },
@@ -341,7 +341,8 @@ export const densityModule = defineModule<DensityParams>({
     tables: [
         {
             name: 'ranking',
-            description: 'Compared zones, most underserved first, with reasons',
+            description:
+                'Compared zones, most underserved first, with reasons. offer = searched places, places = every category',
             columns: [
                 { name: 'rank', description: 'Position, 1 = most underserved', format: 'count' },
                 { name: 'score', description: 'Underserved score 0-100', format: 'score' },
@@ -355,7 +356,7 @@ export const densityModule = defineModule<DensityParams>({
         },
         {
             name: 'zones',
-            description: 'Every zone with places, north to south',
+            description: 'Every zone with places, north to south. offer = searched places, places = every category',
             columns: [
                 ...zoneColumns,
                 { name: 'score', description: 'Underserved score 0-100, null if not compared', format: 'score' },

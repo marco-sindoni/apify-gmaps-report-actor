@@ -120,7 +120,7 @@ export const NOTE_TEXTS: Record<TextsLanguage, Record<UserNoteCode, string>> = {
     en: {
         'no-module-available': 'No analysis can run on this dataset.',
         'question-not-covered':
-            'Part of the question is not covered by the available analyses; the standard report is shown.',
+            'Part of the question is not covered by the available analyses; the report shows what the data can answer.',
         'category-not-found': 'A category in the question is not present in the data.',
         'module-unavailable': 'The analysis needed for the question cannot run on this dataset.',
         'selection-fallback': 'The question could not be turned into a valid analysis; the standard report is shown.',
@@ -138,7 +138,7 @@ export const NOTE_TEXTS: Record<TextsLanguage, Record<UserNoteCode, string>> = {
     it: {
         'no-module-available': 'Su questo dataset non si può eseguire nessuna analisi.',
         'question-not-covered':
-            'Una parte della domanda non è coperta dalle analisi disponibili; viene mostrato il report standard.',
+            'Una parte della domanda non è coperta dalle analisi disponibili; il report mostra ciò a cui i dati possono rispondere.',
         'category-not-found': 'Una categoria della domanda non è presente nei dati.',
         'module-unavailable': "L'analisi necessaria per la domanda non si può eseguire su questo dataset.",
         'selection-fallback':

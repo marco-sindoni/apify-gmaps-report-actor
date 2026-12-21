@@ -318,11 +318,17 @@ describe('call budget and caps (US5, SC-004)', () => {
             llm,
             logger: { info: (m, d) => lines.push([m, d]) },
         });
-        expect(lines.map(([m]) => m)).toEqual(['LLM call', 'LLM call', 'LLM call', 'Composition done']);
+        expect(lines.map(([m]) => m)).toEqual([
+            'Missing maps added',
+            'LLM call',
+            'LLM call',
+            'LLM call',
+            'Composition done',
+        ]);
         const text = JSON.stringify(lines);
         expect(text).not.toContain('farmacie senza sito');
         expect(text).not.toContain(mi.places[0]!.name);
-        expect(lines[1]![1]).toMatchObject({ step: 'params', module: 'leads' });
-        expect(lines[3]![1]).toMatchObject({ calls: 3, origin: { selection: 'llm', layout: 'llm' } });
+        expect(lines[2]![1]).toMatchObject({ step: 'params', module: 'leads' });
+        expect(lines[4]![1]).toMatchObject({ calls: 3, origin: { selection: 'llm', layout: 'llm' } });
     });
 });

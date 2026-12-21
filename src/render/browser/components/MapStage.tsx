@@ -2,7 +2,7 @@
  * Frame, zoom, drag and street background shared by PlaceMap and ZoneMap (spec 005 FR-023, spec 007 R7, spec 014).
  * The content is drawn by the caller in frame coordinates.
  */
-import { useMemo, useRef, useState, type PointerEvent, type ReactNode } from 'react';
+import { useLayoutEffect, useMemo, useRef, useState, type PointerEvent, type ReactNode } from 'react';
 import { fitZoom, pixelBounds, project, type Point } from '../../map/projection.js';
 import { useReport } from '../context.js';
 
@@ -53,8 +53,8 @@ export function toFrame(p: Point, frame: Frame): { x: number; y: number } {
 
 export interface StageView {
     frame: Frame;
-    /** Current zoom factor (1, 1.5, 2). */
-    factor: number;
+    /** Frame units per screen pixel: sizes multiplied by it look the same on a phone and on a desktop. */
+    unit: number;
     /** True while the pointer gesture is a drag, so a click at its end is not a selection. */
     dragging(): boolean;
 }
@@ -80,6 +80,18 @@ export function MapStage(props: {
     const cx = clamp(c.x, viewW, frame.width);
     const cy = clamp(c.y, viewH, frame.height);
     const viewBox = `${cx - viewW / 2} ${cy - viewH / 2} ${viewW} ${viewH}`;
+
+    const [width, setWidth] = useState(0);
+    useLayoutEffect(() => {
+        const svg = svgRef.current;
+        if (!svg) return;
+        const measure = () => setWidth(svg.getBoundingClientRect().width);
+        measure();
+        const observer = new ResizeObserver(measure);
+        observer.observe(svg);
+        return () => observer.disconnect();
+    }, []);
+    const unit = width > 0 ? viewW / width : 1 / factor;
 
     const scale = () => {
         const rect = svgRef.current?.getBoundingClientRect();
@@ -127,7 +139,7 @@ export function MapStage(props: {
                             height={basemap.height}
                         />
                     ) : null}
-                    {props.draw({ frame, factor, dragging: () => drag.current?.moved ?? false })}
+                    {props.draw({ frame, unit, dragging: () => drag.current?.moved ?? false })}
                 </svg>
                 <div className="r-map-controls">
                     <button

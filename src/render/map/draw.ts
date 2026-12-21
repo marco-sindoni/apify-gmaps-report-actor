@@ -84,11 +84,11 @@ class PathGroup {
     }
 }
 
-/** Draws the frame at a level of detail (1 = everything, 3 = only the main features). */
+/** Draws the frame at a level of detail (1 = everything, 4 = only the main roads, water and cities of a wide area). */
 export function drawBasemap(tiles: readonly DecodedTile[], frame: MapFrame, detail: Detail): BasemapDrawing {
     const scale = frameScale(frame.width);
-    const tolerance = 0.4 * scale;
-    const minArea = [0, 4, 16, 64][detail]! * scale * scale;
+    const tolerance = (detail === 4 ? 0.8 : 0.4) * scale;
+    const minArea = [0, 4, 16, 64, 256][detail]! * scale * scale;
     const view: Rect = { minX: 0, minY: 0, maxX: frame.width, maxY: frame.height };
     const lineClip: Rect = {
         minX: -8 * scale,

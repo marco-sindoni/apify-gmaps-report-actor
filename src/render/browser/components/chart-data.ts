@@ -15,6 +15,18 @@ export const REMAINDER_LABELS: ReadonlySet<string> = new Set([
     'Altri',
 ]);
 
+/** Names of the days as the analyses write them, Monday first: a scale, never sorted by value. */
+const WEEKDAYS: readonly (readonly string[])[] = [
+    ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'],
+    ['lunedì', 'martedì', 'mercoledì', 'giovedì', 'venerdì', 'sabato', 'domenica'],
+];
+
+/** Position in the week of every label when they are all days, else undefined. */
+export function weekOrder(labels: readonly string[]): number[] | undefined {
+    const names = WEEKDAYS.find((week) => labels.length > 0 && labels.every((l) => week.includes(l)));
+    return names && labels.map((l) => names.indexOf(l));
+}
+
 export interface ChartSeries {
     category: string;
     values: (number | null)[];
@@ -44,7 +56,10 @@ export function groupCategories(
     const n = labels.length;
     const clean = series.map((s) => ({ category: s.category, values: labels.map((_, i) => num(s.values[i])) }));
     let order = labels.map((_, i) => i);
-    if (clean.length === 1) {
+    const week = weekOrder(labels);
+    if (week) {
+        order.sort((a, b) => week[a]! - week[b]!);
+    } else if (clean.length === 1) {
         const v = clean[0]!.values;
         const bucket = (i: number) => (last.has(labels[i]!) ? 1 : 0);
         order.sort((a, b) => bucket(a) - bucket(b) || (v[b] ?? -Infinity) - (v[a] ?? -Infinity) || a - b);

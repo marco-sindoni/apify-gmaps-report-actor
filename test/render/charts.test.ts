@@ -7,6 +7,8 @@ import {
 } from '../../src/render/browser/components/chart-data.js';
 import { FIXED_LABELS } from '../../src/render/labels.js';
 
+const formatWeekdayLong = (day: number, locale: string) =>
+    new Intl.DateTimeFormat(locale, { weekday: 'long', timeZone: 'UTC' }).format(Date.UTC(2024, 0, 1 + day));
 const other = (n: number) => `Other (${n})`;
 
 describe('groupCategories (research R4, FR-019)', () => {
@@ -41,6 +43,14 @@ describe('groupCategories (research R4, FR-019)', () => {
                 REMAINDER_LABELS,
             );
             expect(g.labels).toEqual(['b', 'a', label]);
+        }
+    });
+    it('keeps the days in the order of the week, in every language', () => {
+        for (const locale of ['en-US', 'it-IT']) {
+            const days = [2, 0, 6, 5].map((day) => formatWeekdayLong(day, locale));
+            const g = groupCategories(days, [{ category: '', values: [9, 1, 2, 4] }], MAX_BARS, other);
+            expect(g.labels).toEqual([days[1], days[0], days[3], days[2]]);
+            expect(g.series[0]!.values).toEqual([1, 9, 4, 2]);
         }
     });
     it('cuts pies to seven slices including Other', () => {

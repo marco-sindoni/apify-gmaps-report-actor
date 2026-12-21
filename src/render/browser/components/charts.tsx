@@ -2,7 +2,15 @@ import type { ComponentRenderProps } from '@openuidev/react-lang';
 import { formatNumber } from '../../format.js';
 import { fillText } from '../../texts.js';
 import { asArray, textOf, useReport } from '../context.js';
-import { BAR_ROW_PX, groupCategories, MAX_BARS, MAX_SLICES, REMAINDER_LABELS, type ChartSeries } from './chart-data.js';
+import {
+    BAR_ROW_PX,
+    groupCategories,
+    MAX_BARS,
+    MAX_SLICES,
+    REMAINDER_LABELS,
+    weekOrder,
+    type ChartSeries,
+} from './chart-data.js';
 
 /** Categorical palette, readable on white and distinct for common colour blindness. */
 export const PALETTE = ['#2563eb', '#ea580c', '#059669', '#9333ea', '#dc2626', '#0891b2', '#ca8a04', '#64748b'];
@@ -112,6 +120,7 @@ export function BarChart(args: ComponentRenderProps<BarProps & { height?: number
     const data = useChart(props.labels, props.series, MAX_BARS);
     if (data.labels.length > 8) return <HorizontalBarChart {...(args as ComponentRenderProps<BarProps>)} />;
     if (data.labels.length === 0 || data.series.length === 0) return <p className="r-empty">{texts['chart.empty']}</p>;
+    const days = weekOrder(data.labels) !== undefined; // short names fit under the bars on phones
     const stacked = props.variant === 'stacked';
     const totals = data.labels.map((_, i) => data.series.reduce((s, ser) => s + (ser.values[i] ?? 0), 0));
     const max = Math.max(1e-9, ...(stacked ? totals : data.series.flatMap((s) => s.values.map((v) => v ?? 0))));
@@ -140,7 +149,7 @@ export function BarChart(args: ComponentRenderProps<BarProps & { height?: number
                             ))}
                         </span>
                         <span className="r-vbar-label" title={label}>
-                            {label}
+                            {days ? label.slice(0, 3) : label}
                         </span>
                     </div>
                 ))}

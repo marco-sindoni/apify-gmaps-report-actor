@@ -4,7 +4,7 @@ import type { Place } from '../data/types.js';
 /** Category filter shared by the modules (leads, density): same schema, so structured output gets one. */
 export const CategoriesParamSchema = z
     .array(z.string().trim().min(1).max(80))
-    .max(10)
+    .max(40)
     .default([])
     .describe('Only places with one of these categories (primary or additional, case-insensitive); empty = all');
 

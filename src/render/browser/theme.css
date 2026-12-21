@@ -254,6 +254,16 @@ a {
     top: 0;
     background: var(--r-card-bg);
 }
+.r-table td {
+    vertical-align: top;
+}
+.r-table td.r-long {
+    white-space: normal;
+    min-width: 200px;
+    max-width: 380px;
+    line-height: 1.4;
+    overflow-wrap: anywhere;
+}
 .r-table th button {
     font: inherit;
     font-weight: 600;
@@ -667,5 +677,41 @@ a {
     .r-table th,
     .r-table td {
         white-space: normal;
+    }
+}
+/* Phones: narrower wrapping columns, with the first one (the name) always in sight while the table scrolls. */
+@media screen and (max-width: 600px) {
+    .r-table th,
+    .r-table td {
+        white-space: normal;
+        max-width: 150px;
+        padding: 6px;
+        overflow-wrap: break-word;
+        vertical-align: top;
+    }
+    .r-table td.r-num,
+    .r-table td.r-link {
+        white-space: nowrap;
+    }
+    .r-table td.r-long {
+        min-width: 200px;
+        max-width: 240px;
+    }
+    .r-table th button {
+        text-align: inherit;
+    }
+    .r-hbar-label {
+        white-space: normal;
+        overflow-wrap: break-word;
+    }
+    .r-table th.r-name,
+    .r-table td.r-name {
+        position: sticky;
+        left: 0;
+        min-width: 110px;
+        max-width: 150px;
+        z-index: 1;
+        background: var(--r-card-bg);
+        box-shadow: 1px 0 0 var(--r-border);
     }
 }

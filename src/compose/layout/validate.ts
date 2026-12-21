@@ -51,7 +51,11 @@ export function validateLayout(
     rawProgram: string,
     store: ResultStore,
     catalog: Catalog = defaultCatalog(),
-    options: { language?: string } = {},
+    options: {
+        language?: string;
+        /** Layouts written or completed by our code: no size limits (they bound the LLM's answers). */
+        standard?: boolean;
+    } = {},
 ): LayoutValidation {
     const program = normalizeProgram(rawProgram);
     const errors: LayoutError[] = [];
@@ -61,7 +65,7 @@ export function validateLayout(
     const push = (code: LayoutError['code'], message: string, statementId?: string, kind?: ExpressionKind) =>
         errors.push({ code, message, ...(statementId ? { statementId } : {}), ...(kind ? { kind } : {}) });
 
-    if (program.length > COMPOSE_CONFIG.MAX_PROGRAM_CHARS) {
+    if (!options.standard && program.length > COMPOSE_CONFIG.MAX_PROGRAM_CHARS) {
         push('too-large', `The program is too long: keep it under ${COMPOSE_CONFIG.MAX_PROGRAM_CHARS} characters.`);
     }
 
@@ -70,7 +74,7 @@ export function validateLayout(
     if (meta.incomplete) {
         push('truncated', 'The program is incomplete (cut off or unbalanced): write a complete, shorter program.');
     }
-    if (meta.statementCount > COMPOSE_CONFIG.MAX_STATEMENTS) {
+    if (!options.standard && meta.statementCount > COMPOSE_CONFIG.MAX_STATEMENTS) {
         push(
             'too-large',
             `The program has ${meta.statementCount} statements: use at most ${COMPOSE_CONFIG.MAX_STATEMENTS}.`,

@@ -76,9 +76,9 @@ export function PlaceMap({ props }: ComponentRenderProps<{ rows: unknown; captio
         <MapStage
             frame={frame}
             ariaLabel={props.caption ?? ''}
-            draw={({ factor, dragging }) => {
-                const r = 6 / factor;
-                return cluster(points, CLUSTER_PX / factor).map((cl, i) => {
+            draw={({ unit, dragging }) => {
+                const r = 6 * unit;
+                return cluster(points, CLUSTER_PX * unit).map((cl, i) => {
                     const hl = cl.points.some((p) => p.highlighted);
                     const many = cl.points.length > 1;
                     return (
@@ -92,7 +92,7 @@ export function PlaceMap({ props }: ComponentRenderProps<{ rows: unknown; captio
                             <title>{cl.points.map((p) => p.name).join(', ')}</title>
                             <circle cx={cl.x} cy={cl.y} r={many ? r * 1.8 : r} />
                             {many ? (
-                                <text x={cl.x} y={cl.y} dy="0.35em" textAnchor="middle" fontSize={11 / factor}>
+                                <text x={cl.x} y={cl.y} dy="0.35em" textAnchor="middle" fontSize={11 * unit}>
                                     {String(cl.points.length)}
                                 </text>
                             ) : null}

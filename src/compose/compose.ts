@@ -7,6 +7,7 @@ import { CallBudget, type CallLogger } from './budget.js';
 import { COMPOSE_CONFIG } from './config.js';
 import { correctionMessages, layoutHints } from './correction.js';
 import { buildFallbackLayout } from './layout/fallback.js';
+import { addMissingMaps } from './layout/maps.js';
 import { buildLayoutContext, describeKeys, layoutMessages } from './layout/prompt.js';
 import { repairLayout } from './layout/repair.js';
 import { salvageLayout } from './layout/salvage.js';
@@ -91,12 +92,21 @@ async function composeLayout(
     };
     const fallback = (notes: UserNote[]): LayoutOutcome => {
         const program = buildFallbackLayout(runs, store, catalog, language);
-        const checked = validateLayout(program, store, catalog);
+        const checked = validateLayout(program, store, catalog, { standard: true });
         // The fallback is valid by construction (tested); a failure here is a bug.
         if (!checked.ok) throw new Error(`Fallback layout is invalid: ${checked.errors.map(formatError).join(' ')}`);
         return { layout: toLayout(checked), origin: 'fallback', notes };
     };
     if (runs.length === 0) return fallback([]);
+
+    // A valid layout may still leave the map out (A14): code adds it, and the result must pass the validation too.
+    const accepted = (v: { program: string; dataKeys: string[]; placeholders: string[] }) => {
+        const withMaps = addMissingMaps(v.program, runs, store, catalog, language);
+        if (withMaps.added === 0) return toLayout(v);
+        const check = validateLayout(withMaps.program, store, catalog, { language, standard: true });
+        logger.info('Missing maps added', { maps: withMaps.added, kept: check.ok });
+        return toLayout(check.ok ? check : v);
+    };
 
     const sizes = [undefined, ...COMPOSE_CONFIG.SELECTION_REDUCTION];
     const candidates = sizes.map((topK) =>
@@ -114,7 +124,7 @@ async function composeLayout(
     const firstCheck = validateLayout(first.content, store, catalog, { language });
     if (firstCheck.ok) {
         budget.accept(first.index);
-        return { layout: toLayout(firstCheck), origin: 'llm', notes: [] };
+        return { layout: accepted(firstCheck), origin: 'llm', notes: [] };
     }
     logRejected(1, first.content, firstCheck.errors);
 
@@ -148,7 +158,7 @@ async function composeLayout(
     const firstRepair = tryRepair(1, first.content);
     if (firstRepair.check?.ok) {
         budget.accept(first.index);
-        return { layout: toLayout(firstRepair.check), origin: 'llm-repaired', notes: [], repairs: repairsOf() };
+        return { layout: accepted(firstRepair.check), origin: 'llm-repaired', notes: [], repairs: repairsOf() };
     }
     // The correction sees the repaired program and only the errors left, when the repairs left fewer to fix.
     const better =
@@ -171,14 +181,14 @@ async function composeLayout(
     const secondCheck = validateLayout(second.content, store, catalog, { language });
     if (secondCheck.ok) {
         budget.accept(second.index);
-        return { layout: toLayout(secondCheck), origin: 'llm-corrected', notes: [] };
+        return { layout: accepted(secondCheck), origin: 'llm-corrected', notes: [] };
     }
     logRejected(2, second.content, secondCheck.errors);
     const secondRepair = tryRepair(2, second.content);
     if (secondRepair.check?.ok) {
         budget.accept(second.index);
         return {
-            layout: toLayout(secondRepair.check),
+            layout: accepted(secondRepair.check),
             origin: 'llm-corrected-repaired',
             notes: [],
             repairs: repairsOf(),
@@ -200,7 +210,7 @@ async function composeLayout(
         if (check.ok) {
             budget.accept(second.index);
             return {
-                layout: toLayout(check),
+                layout: accepted(check),
                 origin: 'llm-partial',
                 notes: [],
                 repairs: repairsOf(salvaged.droppedStatements),

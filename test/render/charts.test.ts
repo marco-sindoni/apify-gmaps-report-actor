@@ -1,5 +1,11 @@
 import { describe, expect, it } from 'vitest';
-import { groupCategories, MAX_BARS, MAX_SLICES } from '../../src/render/browser/components/chart-data.js';
+import {
+    groupCategories,
+    MAX_BARS,
+    MAX_SLICES,
+    REMAINDER_LABELS,
+} from '../../src/render/browser/components/chart-data.js';
+import { FIXED_LABELS } from '../../src/render/labels.js';
 
 const other = (n: number) => `Other (${n})`;
 
@@ -18,6 +24,24 @@ describe('groupCategories (research R4, FR-019)', () => {
     it('keeps small charts as they are, sorted', () => {
         const g = groupCategories(['a', 'b', 'c'], [{ category: 'x', values: [1, 3, 2] }], MAX_BARS, other);
         expect(g).toEqual({ labels: ['b', 'c', 'a'], series: [{ category: 'x', values: [3, 2, 1] }], otherCount: 0 });
+    });
+    it('keeps the remainder row of the data after the real categories, in every language', () => {
+        for (const label of [
+            FIXED_LABELS.en.other,
+            FIXED_LABELS.it.other,
+            FIXED_LABELS.en.others,
+            FIXED_LABELS.it.others,
+        ]) {
+            expect(REMAINDER_LABELS.has(label)).toBe(true);
+            const g = groupCategories(
+                [label, 'a', 'b'],
+                [{ category: '', values: [9, 1, 2] }],
+                15,
+                other,
+                REMAINDER_LABELS,
+            );
+            expect(g.labels).toEqual(['b', 'a', label]);
+        }
     });
     it('cuts pies to seven slices including Other', () => {
         const labels = Array.from({ length: 10 }, (_, i) => `s${i}`);

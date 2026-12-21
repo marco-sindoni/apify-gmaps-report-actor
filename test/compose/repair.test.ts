@@ -25,11 +25,11 @@ const repair = (program: string, language = 'it') => {
 
 describe('repairLayout (spec 012, US1, contracts/layout-repair.md)', () => {
     it('digits-to-placeholder: a number equal to one offered placeholder only', () => {
-        const program = `root = Stack([h, t])\nh = CardHeader("Le 7 zone più scoperte")\n${ZONES}\n${TABLE}`;
+        const program = `root = Stack([h, t])\nh = CardHeader("Le 37 zone con attività")\n${ZONES}\n${TABLE}`;
         expect(valid(program)).toBe(false);
         const r = repair(program);
         expect(r.kinds).toEqual(['digits-to-placeholder']);
-        expect(r.program).toContain('CardHeader("Le {{density.params.topK}} zone più scoperte")');
+        expect(r.program).toContain('CardHeader("Le {{density.metrics.zonesWithPlaces}} zone con attività")');
         expect(r.ok).toBe(true);
     });
 

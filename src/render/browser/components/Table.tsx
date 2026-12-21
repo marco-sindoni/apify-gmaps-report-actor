@@ -18,6 +18,16 @@ interface Column {
     format?: NumberFormat;
 }
 
+/** Longer texts wrap in a wider cell instead of being cut. */
+const LONG_TEXT = 36;
+
+/** A web address without scheme, "www." and tracking parameters; the link itself keeps the full address. */
+export const shownUrl = (url: string): string =>
+    url
+        .replace(/^https?:\/\/(www\.)?/i, '')
+        .replace(/[?#].*$/, '')
+        .replace(/\/$/, '');
+
 const isMissing = (v: unknown) => v === null || v === undefined || v === '' || (typeof v === 'number' && !isFinite(v));
 
 /** Sort on the raw value; missing values always last (FR-020). */
@@ -36,8 +46,7 @@ function Cell({ value, column }: { value: unknown; column: Column }): ReactNode 
     if (typeof value === 'boolean') return value ? '✓' : '';
     const text = textOf(value);
     const href = typeof value === 'string' ? safeHref(value) : undefined;
-    if (href)
-        return <ExternalLink href={href}>{text.replace(/^https?:\/\/(www\.)?/i, '').replace(/\/$/, '')}</ExternalLink>;
+    if (href) return <ExternalLink href={href}>{shownUrl(text)}</ExternalLink>;
     return text;
 }
 
@@ -72,6 +81,8 @@ export function Table({ props }: ComponentRenderProps<{ columns: ColNode[] }>) {
 
     if (columns.length === 0 || rowCount === 0) return <p className="r-empty">{texts['table.empty']}</p>;
 
+    // The first text column (the name) stays in sight on phones while the table scrolls.
+    const nameColumn = columns.findIndex((c) => !c.numeric);
     const pages = Math.ceil(rowCount / PAGE_SIZE);
     const current = Math.min(page, pages - 1);
     const visible = order.slice(current * PAGE_SIZE, (current + 1) * PAGE_SIZE);
@@ -92,7 +103,7 @@ export function Table({ props }: ComponentRenderProps<{ columns: ColNode[] }>) {
                             {columns.map((c, i) => (
                                 <th
                                     key={i}
-                                    className={c.numeric ? 'r-num' : undefined}
+                                    className={c.numeric ? 'r-num' : i === nameColumn ? 'r-name' : undefined}
                                     aria-sort={sort?.col === i ? (sort.dir === 1 ? 'ascending' : 'descending') : 'none'}
                                 >
                                     <button
@@ -114,12 +125,13 @@ export function Table({ props }: ComponentRenderProps<{ columns: ColNode[] }>) {
                             <tr key={row}>
                                 {columns.map((c, i) => {
                                     const value = c.data[row];
+                                    const text = c.numeric ? '' : textOf(value);
+                                    const link = safeHref(text) !== undefined;
+                                    const long = text.length > LONG_TEXT && !link;
+                                    const kind = c.numeric ? 'r-num' : link ? 'r-link' : long ? 'r-long' : '';
+                                    const cellClass = `${kind}${i === nameColumn ? ' r-name' : ''}`.trim() || undefined;
                                     return (
-                                        <td
-                                            key={i}
-                                            className={c.numeric ? 'r-num' : undefined}
-                                            title={c.numeric ? undefined : textOf(value) || undefined}
-                                        >
+                                        <td key={i} className={cellClass} title={text || undefined}>
                                             <Cell value={value} column={c} />
                                         </td>
                                     );

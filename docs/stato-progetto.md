@@ -48,13 +48,13 @@ Actor Apify "Google Maps Market Report": dai dati del Google Maps Scraper (compa
 | 012 | Meno impaginazioni standard: diagnosi, esempi nel prompt, riparazione nel codice (requisito A13; prima della 010) | Fatta, su `main` (PR 15) |
 | 013 | Registrazione anonima delle domande e degli esiti (requisito L3; anticipata prima della 010, decisione di Marco del 2026-12-19) | Fatta, su `main` (PR 16; prova reale in `docs/run-reali-013.md`) |
 | 014 | Mappa gratuita: sfondo disegnato dalle tessere vettoriali di OpenFreeMap al posto di Geoapify (decisione di Marco del 2026-12-20, prima della pubblicazione) | Fatta, su `main` (PR 19; run reale in `docs/run-reali-014.md`) |
-| 015 | Report sull'andamento dell'actor a richiesta (requisito L6; decisione di Marco del 2026-12-20, dopo la pubblicazione) | In revisione (PR 23) |
+| 015 | Report sull'andamento dell'actor a richiesta (requisito L6; decisione di Marco del 2026-12-20, dopo la pubblicazione) | Fatta, su `main` (PR 23); i ricavi esatti aspettano un export di Insights |
 
 Dopo il lancio (numeri spostati per la 011, la 012, la 014 e la 015; la 013, registrazione domande, è stata anticipata prima della 010): 016 modulo `quality`, 017 esportazione CSV, 018 traduzioni e dati ISTAT, 019 Change Radar, 020 MCP App.
 
 ## In sospeso
 
-- **Difetti di impaginazione del report dei lead** (requisito A14, 2026-12-20): grafico a torta vuoto ("No data") e report senza mappa in 2 run su 3 della domanda d'esempio di New York. Programmi in `test/fixtures/layout-defects/`. Da sistemare dopo il lancio.
+- **Difetti di impaginazione del report dei lead** (requisito A14): corretti il 2026-12-21, senza una spec dedicata su richiesta di Marco ("Correggi tutto e non chiedermi conferme").
 
 - **Meno impaginazioni di riserva** (requisito A13): spec 012 fatta, su `main` (PR 15). Prova finale del 2026-12-19: 20 su 20 impaginazioni dell'LLM alla prima risposta (17 accettate, 3 riparate nel codice), nessuna correzione e nessuna riserva (prima: 12% riserva, 33% correzione). Ogni testo del report nella sua lingua (controllo nel codice); report in italiano o inglese, inglese per le altre lingue (`docs/run-reali-012.md`).
 - **Prima della pubblicazione (lancio, 010)**: ricontrollare che la sezione Privacy del README corrisponda a quello che registra la telemetria (spec 013 FR-013) e che sull'actor pubblico ci siano `REPORT_TELEMETRY=on` e il token segreto. Controllare che la variabile `REPORT_LAYOUT_DIAGNOSTICS` NON sia impostata sull'actor pubblico (spec 012). Se accesa salva le risposte di impaginazione scartate nello store della run; `scripts/real-runs.ts --layout-diagnostics` la toglie da sola a fine prova.

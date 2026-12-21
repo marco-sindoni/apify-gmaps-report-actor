@@ -2,7 +2,7 @@ import type { ComponentRenderProps } from '@openuidev/react-lang';
 import { formatNumber } from '../../format.js';
 import { fillText } from '../../texts.js';
 import { asArray, textOf, useReport } from '../context.js';
-import { BAR_ROW_PX, groupCategories, MAX_BARS, MAX_SLICES, type ChartSeries } from './chart-data.js';
+import { BAR_ROW_PX, groupCategories, MAX_BARS, MAX_SLICES, REMAINDER_LABELS, type ChartSeries } from './chart-data.js';
 
 /** Categorical palette, readable on white and distinct for common colour blindness. */
 export const PALETTE = ['#2563eb', '#ea580c', '#059669', '#9333ea', '#dc2626', '#0891b2', '#ca8a04', '#64748b'];
@@ -25,7 +25,19 @@ function useChart(labelsRaw: unknown, seriesRaw: unknown, max: number) {
     const { texts } = useReport();
     const labels = asArray(labelsRaw).map((l) => textOf(l));
     const series = readSeries(seriesRaw);
-    return groupCategories(labels, series, max, (count) => fillText(texts['chart.other'], { count: String(count) }));
+    return groupCategories(
+        labels,
+        series,
+        max,
+        (count) => fillText(texts['chart.other'], { count: String(count) }),
+        REMAINDER_LABELS,
+    );
+}
+
+/** Values drawn next to the bars: short when they are large ("18M"), the full number stays in the tooltip. */
+function shortValue(value: number | null | undefined, numberLocale: string): string {
+    if (typeof value !== 'number' || Math.abs(value) < 100_000) return formatNumber(value, undefined, numberLocale);
+    return new Intl.NumberFormat(numberLocale, { notation: 'compact', maximumFractionDigits: 1 }).format(value);
 }
 
 function Legend({ series }: { series: ChartSeries[] }) {
@@ -81,7 +93,9 @@ export function HorizontalBarChart({ props }: ComponentRenderProps<BarProps>) {
                             ))}
                         </span>
                         <span className="r-hbar-value">
-                            {data.series.map((s) => formatNumber(s.values[i], undefined, numberLocale)).join(' · ')}
+                            {data.series.length === 1
+                                ? formatNumber(data.series[0]!.values[i], undefined, numberLocale)
+                                : data.series.map((s) => shortValue(s.values[i], numberLocale)).join(' · ')}
                         </span>
                     </div>
                 ))}
@@ -109,10 +123,8 @@ export function BarChart(args: ComponentRenderProps<BarProps & { height?: number
                     <div className="r-vbar-col" key={i}>
                         <span className="r-vbar-value">
                             {stacked
-                                ? formatNumber(totals[i], undefined, numberLocale)
-                                : data.series
-                                      .map((s) => formatNumber(s.values[i], undefined, numberLocale))
-                                      .join(' · ')}
+                                ? shortValue(totals[i], numberLocale)
+                                : data.series.map((s) => shortValue(s.values[i], numberLocale)).join(' · ')}
                         </span>
                         <span className={`r-vbar-track${stacked ? ' r-stacked' : ''}`}>
                             {data.series.map((s, k) => (
@@ -141,11 +153,7 @@ export function BarChart(args: ComponentRenderProps<BarProps & { height?: number
 
 export function PieChart({ props }: ComponentRenderProps<{ labels: unknown; values: unknown; variant?: string }>) {
     const { texts, numberLocale } = useReport();
-    const data = useChart(
-        props.labels,
-        [{ category: '', values: asArray(props.values) as (number | null)[] }],
-        MAX_SLICES,
-    );
+    const data = useChart(props.labels, [{ props: { category: '', values: props.values } }], MAX_SLICES);
     const values = (data.series[0]?.values ?? []).map((v) => Math.max(0, v ?? 0));
     const total = values.reduce((a, b) => a + b, 0);
     if (data.labels.length === 0 || total <= 0) return <p className="r-empty">{texts['chart.empty']}</p>;

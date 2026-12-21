@@ -18,6 +18,8 @@ interface Column {
     format?: NumberFormat;
 }
 
+const PHONE = /^\+?[\d\s()./-]{6,20}$/;
+
 /** Longer texts wrap in a wider cell instead of being cut. */
 const LONG_TEXT = 36;
 
@@ -126,7 +128,8 @@ export function Table({ props }: ComponentRenderProps<{ columns: ColNode[] }>) {
                                 {columns.map((c, i) => {
                                     const value = c.data[row];
                                     const text = c.numeric ? '' : textOf(value);
-                                    const link = safeHref(text) !== undefined;
+                                    // Web addresses and phone numbers stay on one line.
+                                    const link = safeHref(text) !== undefined || PHONE.test(text);
                                     const long = text.length > LONG_TEXT && !link;
                                     const kind = c.numeric ? 'r-num' : link ? 'r-link' : long ? 'r-long' : '';
                                     const cellClass = `${kind}${i === nameColumn ? ' r-name' : ''}`.trim() || undefined;

@@ -44,7 +44,8 @@ describe('filters (US2, FR-001, research R2)', () => {
     const all = [pizza, pharmacy, sushi];
 
     it('categories in and out, primary or additional, case-insensitive', () => {
-        expect(ids(run(all, { categories: ['restaurant'] }).matched)).toEqual(['pizza']);
+        expect(ids(run(all, { categories: ['restaurant'] }).matched)).toEqual(['pizza', 'sushi']);
+        expect(ids(run(all, { categories: ['Pizza restaurant'] }).matched)).toEqual(['pizza']);
         expect(ids(run(all, { excludeCategories: ['FARMACIA'] }).matched)).toEqual(['pizza', 'sushi']);
     });
 

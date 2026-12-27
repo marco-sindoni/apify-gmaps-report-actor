@@ -1,0 +1,144 @@
+{
+  "name": "meta-ads-competitor-report",
+  "isPublic": true,
+  "stats": {
+    "totalBuilds": 16,
+    "totalRuns": 68,
+    "totalUsers": 1,
+    "totalUsers7Days": 0,
+    "totalUsers30Days": 0,
+    "totalUsers90Days": 0,
+    "lastRunStartedAt": "2026-12-21T23:27:02.100Z",
+    "actorReviewCount": 0,
+    "actorReviewRating": 0,
+    "bookmarkCount": 0
+  },
+  "pricingInfos": [
+    {
+      "pricingModel": "PAY_PER_EVENT",
+      "pricingPerEvent": {
+        "actorChargeEvents": {
+          "ad-analyzed": {
+            "eventTitle": "Ad analyzed",
+            "eventDescription": "Each ad analyzed in the report. Not charged for political, duplicate or unreadable ads.",
+            "eventTieredPricingUsd": {
+              "FREE": {
+                "tieredEventPriceUsd": 0.002
+              },
+              "BRONZE": {
+                "tieredEventPriceUsd": 0.002
+              },
+              "SILVER": {
+                "tieredEventPriceUsd": 0.0018
+              },
+              "GOLD": {
+                "tieredEventPriceUsd": 0.0016
+              },
+              "PLATINUM": {
+                "tieredEventPriceUsd": 0.0016
+              },
+              "DIAMOND": {
+                "tieredEventPriceUsd": 0.0016
+              }
+            },
+            "isPrimaryEvent": true,
+            "isOneTimeEvent": false
+          },
+          "report": {
+            "eventTitle": "Report generated",
+            "eventDescription": "One interactive report saved to your key-value store, with the summary in your dataset. Charged only after the report is saved.",
+            "eventTieredPricingUsd": {
+              "FREE": {
+                "tieredEventPriceUsd": 0.1
+              },
+              "BRONZE": {
+                "tieredEventPriceUsd": 0.1
+              },
+              "SILVER": {
+                "tieredEventPriceUsd": 0.08
+              },
+              "GOLD": {
+                "tieredEventPriceUsd": 0.06
+              },
+              "PLATINUM": {
+                "tieredEventPriceUsd": 0.06
+              },
+              "DIAMOND": {
+                "tieredEventPriceUsd": 0.06
+              }
+            },
+            "isPrimaryEvent": false,
+            "isOneTimeEvent": true
+          }
+        }
+      },
+      "minimalMaxTotalChargeUsd": 0.12,
+      "apifyMarginPercentage": 0.2,
+      "createdAt": "2026-12-21T22:20:07.850Z",
+      "startedAt": "2026-12-21T22:20:07.564Z"
+    },
+    {
+      "pricingModel": "PAY_PER_EVENT",
+      "pricingPerEvent": {
+        "actorChargeEvents": {
+          "ad-analyzed": {
+            "eventTitle": "Ad analyzed",
+            "eventDescription": "Each ad analyzed in the report. Not charged for political, duplicate or unreadable ads.",
+            "eventTieredPricingUsd": {
+              "FREE": {
+                "tieredEventPriceUsd": 0.004
+              },
+              "BRONZE": {
+                "tieredEventPriceUsd": 0.004
+              },
+              "SILVER": {
+                "tieredEventPriceUsd": 0.0036
+              },
+              "GOLD": {
+                "tieredEventPriceUsd": 0.0032
+              },
+              "PLATINUM": {
+                "tieredEventPriceUsd": 0.0032
+              },
+              "DIAMOND": {
+                "tieredEventPriceUsd": 0.0032
+              }
+            },
+            "isPrimaryEvent": true,
+            "isOneTimeEvent": false
+          },
+          "report": {
+            "eventTitle": "Report generated",
+            "eventDescription": "One interactive report saved to your key-value store, with the summary in your dataset. Charged only after the report is saved.",
+            "eventTieredPricingUsd": {
+              "FREE": {
+                "tieredEventPriceUsd": 0.2
+              },
+              "BRONZE": {
+                "tieredEventPriceUsd": 0.2
+              },
+              "SILVER": {
+                "tieredEventPriceUsd": 0.17
+              },
+              "GOLD": {
+                "tieredEventPriceUsd": 0.14
+              },
+              "PLATINUM": {
+                "tieredEventPriceUsd": 0.14
+              },
+              "DIAMOND": {
+                "tieredEventPriceUsd": 0.14
+              }
+            },
+            "isPrimaryEvent": false,
+            "isOneTimeEvent": true
+          }
+        }
+      },
+      "minimalMaxTotalChargeUsd": 0.24,
+      "apifyMarginPercentage": 0.2,
+      "createdAt": "2026-12-21T22:28:55.950Z",
+      "startedAt": "2026-12-21T22:28:55.906Z"
+    }
+  ]
+}

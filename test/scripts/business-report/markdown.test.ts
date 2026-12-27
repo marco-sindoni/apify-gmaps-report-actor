@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { renderReportMarkdown } from '../../../scripts/business-report/markdown.js';
-import { fakeReader, reportFor } from './helpers.js';
+import { fakeReader, gmapsReportFor as reportFor, reportFor as fullReportFor } from './helpers.js';
 
 describe('business report summary (spec 015 FR-003)', () => {
     it('lists the key numbers with the previous period', async () => {
@@ -22,5 +22,14 @@ describe('business report summary (spec 015 FR-003)', () => {
 
     it('never holds customer questions', async () => {
         expect(renderReportMarkdown(await reportFor(['--from', '2027-01']))).not.toContain('hair salons');
+    });
+
+    it('gives the totals and one block per actor', async () => {
+        const md = renderReportMarkdown(await fullReportFor(['--from', '2027-01']));
+        expect(md).toContain('Totale:');
+        expect(md).toContain('Google Maps Market Report:');
+        expect(md).toContain('Meta Ads Competitor Report:');
+        expect(md).toContain('- Run dei clienti: 10 (periodo precedente: 10)');
+        expect(md).toContain('- Run dei clienti: 0');
     });
 });

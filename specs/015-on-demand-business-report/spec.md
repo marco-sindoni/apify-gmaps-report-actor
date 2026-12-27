@@ -107,6 +107,7 @@ Accanto ai numeri chiave il report mostra la variazione rispetto al periodo prec
 - **FR-010**: Il comando accetta un intervallo di date da escludere (es. i giorni dei test di addebito) e lo indica nella pagina.
 - **FR-011**: Quando esiste la telemetria del periodo precedente della stessa durata, i numeri chiave mostrano la variazione rispetto a quel periodo.
 - **FR-012**: La pagina non contiene token, ID di run, dataset o storage dei clienti, link alle loro risorse né dati delle attività.
+- **FR-014** (aggiunta del 2026-12-27, richiesta di Marco): il report copre tutti gli actor pubblici dell'operatore, oggi Google Maps Market Report e Meta Ads Competitor Report. Numeri chiave in alto come totale di tutti gli actor, poi le sezioni di FR-004 per ciascun actor con i suoi numeri chiave, la sua telemetria (`meta-ads-report-telemetry-AAAA-MM` per Meta Ads) e i suoi prezzi; consumi dell'account una volta sola, perché sono dell'account. Si può limitare il report a un actor.
 - **FR-013**: Su richiesta in chat Claude esegue il comando dal cloud, pubblica la pagina come **artifact privato** e risponde con il link e un riepilogo di poche righe; la procedura è scritta nella documentazione per sviluppatori in modo che qualunque nuovo thread la possa seguire.
 
 ### Key Entities

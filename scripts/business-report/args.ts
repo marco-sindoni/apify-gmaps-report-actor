@@ -11,7 +11,12 @@ export interface ReportArgs {
     /** Days (YYYY-MM-DD) left out of the customer counts, e.g. the operator's billing tests. */
     excludeDays: string[];
     outDir: string;
+    /** Only this actor (ACTORS key); all of them when absent. */
+    actor?: string;
 }
+
+/** Keys of ACTORS in sources.ts, kept here to validate the argument without a cycle. */
+export const ACTOR_KEYS = ['gmaps', 'meta-ads'] as const;
 
 const MONTH = /^\d{4}-(0[1-9]|1[0-2])$/;
 const DAY = /^\d{4}-(0[1-9]|1[0-2])-(0[1-9]|[12]\d|3[01])$/;
@@ -64,6 +69,11 @@ export function parseReportArgs(argv: readonly string[], now: Date = new Date())
     const insightsFile = value('--insights');
     const telemetryFile = value('--file');
     const exclude = value('--exclude-days');
+    const actor = value('--actor');
+    if (actor && !(ACTOR_KEYS as readonly string[]).includes(actor)) {
+        throw new Error(`--actor must be one of ${ACTOR_KEYS.join(', ')}`);
+    }
+    if (telemetryFile && !actor) throw new Error('--file needs --actor: the records belong to one actor');
     return {
         from,
         to,
@@ -71,6 +81,7 @@ export function parseReportArgs(argv: readonly string[], now: Date = new Date())
         ...(telemetryFile ? { telemetryFile } : {}),
         excludeDays: exclude ? parseExcludeDays(exclude, from, to) : [],
         outDir: value('--out') ?? join('out', 'business-report', `${from}_${to}`),
+        ...(actor ? { actor } : {}),
     };
 }
 

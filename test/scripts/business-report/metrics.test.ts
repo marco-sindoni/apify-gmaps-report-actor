@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { fakeReader, reportFor } from './helpers.js';
+import { fakeReader, gmapsReportFor as reportFor, metaTelemetryItems, reportFor as fullReportFor } from './helpers.js';
 
 describe('business report numbers (spec 015 FR-004, FR-005, FR-008, FR-010, FR-011)', () => {
     it('counts the customer runs of January 2027 as computed by hand', async () => {
@@ -13,10 +13,10 @@ describe('business report numbers (spec 015 FR-004, FR-005, FR-008, FR-010, FR-0
             ['failed', 1],
             ['rejected', 1],
         ]);
-        expect(r.avgPlacesAnalyzed).toBeCloseTo(655 / 8, 10);
+        expect(r.avgAnalyzed).toBeCloseTo(655 / 8, 10);
         expect(d.headline.successRate).toBeCloseTo(0.8, 10);
-        expect(d.costs.llmAvgUsd).toBeCloseTo(0.0025, 10);
-        expect(d.costs.llmMaxUsd).toBeCloseTo(0.005, 10);
+        expect(d.llm.avgUsd).toBeCloseTo(0.0025, 10);
+        expect(d.llm.maxUsd).toBeCloseTo(0.005, 10);
         expect(d.revenue?.events).toEqual({ report: 8, 'place-analyzed': 655 });
         expect(d.revenue?.grossMinUsd).toBeCloseTo(1.288, 10);
         expect(d.revenue?.grossMaxUsd).toBeCloseTo(1.71, 10);
@@ -34,8 +34,8 @@ describe('business report numbers (spec 015 FR-004, FR-005, FR-008, FR-010, FR-0
         const d = await reportFor(['--from', '2027-05']);
         expect(d.runs?.customerRuns).toBe(0);
         expect(d.headline.successRate).toBeNull();
-        expect(d.costs.llmAvgUsd).toBeNull();
-        expect(d.runs?.avgPlacesAnalyzed).toBeNull();
+        expect(d.llm.avgUsd).toBeNull();
+        expect(d.runs?.avgAnalyzed).toBeNull();
         expect(d.revenue?.grossMaxUsd).toBe(0);
     });
 
@@ -64,6 +64,27 @@ describe('business report numbers (spec 015 FR-004, FR-005, FR-008, FR-010, FR-0
         expect(d.runs).toBeNull();
         expect(d.headline.customerRuns).toBeNull();
         expect(d.headline.users30Days).toBe(0);
-        expect(d.meta.notes.join(' ')).toContain('Telemetria non disponibile');
+        expect(d.notes.join(' ')).toContain('Telemetria non disponibile');
+    });
+
+    it('adds up the actors in the totals and keeps each one apart (FR-014)', async () => {
+        const metaCustomer = metaTelemetryItems().map((i) => ({
+            ...i,
+            operatorRun: false,
+            finishedAt: '2027-01-10T10:00:00.000Z',
+        }));
+        const d = await fullReportFor(['--from', '2027-01'], fakeReader({ metaItems: metaCustomer }));
+        const [gmaps, meta] = d.actors;
+        expect(gmaps?.headline.customerRuns).toBe(10);
+        expect(meta?.headline.customerRuns).toBe(3);
+        expect(meta?.runs?.avgAnalyzed).toBeCloseTo((20 + 90 + 60) / 3, 10);
+        expect(meta?.revenue?.events).toEqual({ report: 3, 'ad-analyzed': 170 });
+        expect(meta?.revenue?.grossMaxUsd).toBeCloseTo(3 * 0.2 + 170 * 0.004, 10);
+        expect(d.headline.customerRuns).toBe(13);
+        expect(d.headline.successRate).toBeCloseTo(11 / 13, 10);
+        expect(d.headline.revenue?.grossMaxUsd).toBeCloseTo(1.71 + 1.28, 10);
+        // Meta has no customer runs in December, Google Maps has 10: the totals compare 13 with 10.
+        expect(d.headline.comparison?.customerRuns).toEqual({ previous: 10, current: 13 });
+        expect(meta?.headline.comparison).toBeNull();
     });
 });

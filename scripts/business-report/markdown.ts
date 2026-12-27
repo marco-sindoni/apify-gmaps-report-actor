@@ -3,36 +3,51 @@
  * the chat reply. Customer text never appears here.
  */
 import { int, pct, periodName, usd, usdRange } from './html.js';
-import type { ReportData } from './metrics.js';
+import type { Headline, ReportData } from './metrics.js';
 
-export function renderReportMarkdown(data: ReportData): string {
-    const h = data.headline;
+function headlineLines(h: Headline, prefix: string): string[] {
     const cmp = h.comparison;
     const vs = (current: string, previous: string) => (cmp ? `${current} (periodo precedente: ${previous})` : current);
-    const lines = [`# Andamento ${periodName(data.meta.from, data.meta.to)}`, ''];
-    lines.push(`- Utenti negli ultimi 30 giorni: ${int(h.users30Days)} (totali ${int(data.store.totalUsers)})`);
+    const lines = [`${prefix}Utenti negli ultimi 30 giorni: ${int(h.users30Days)}`];
     if (h.customerRuns === null) {
-        lines.push('- Run dei clienti: telemetria non disponibile');
+        lines.push(`${prefix}Run dei clienti: telemetria non disponibile`);
     } else {
         lines.push(
-            `- Run dei clienti: ${vs(int(h.customerRuns), int(cmp?.customerRuns.previous ?? 0))}, riuscite ${vs(pct(h.successRate), pct(cmp?.successRate.previous ?? null))}`,
+            `${prefix}Run dei clienti: ${vs(int(h.customerRuns), int(cmp?.customerRuns.previous ?? 0))}, riuscite ${vs(pct(h.successRate), pct(cmp?.successRate.previous ?? null))}`,
         );
     }
     if (h.revenue) {
         lines.push(
-            `- Ricavo stimato: ${usdRange(h.revenue.grossMinUsd, h.revenue.grossMaxUsd)} lordi, per te ${usdRange(h.revenue.netMinUsd, h.revenue.netMaxUsd)}`,
+            `${prefix}Ricavo stimato: ${usdRange(h.revenue.grossMinUsd, h.revenue.grossMaxUsd)} lordi, per te ${usdRange(h.revenue.netMinUsd, h.revenue.netMaxUsd)}`,
         );
     }
-    if (data.costs.llmAvgUsd !== null) lines.push(`- Costo IA medio per run: ${usd(data.costs.llmAvgUsd)}`);
-    const u = data.costs.usage;
+    return lines;
+}
+
+export function renderReportMarkdown(data: ReportData): string {
+    const lines = [`# Andamento ${periodName(data.meta.from, data.meta.to)}`, ''];
+    const many = data.actors.length > 1;
+    if (many) lines.push('Totale:', '', ...headlineLines(data.headline, '- '), '');
+    for (const a of data.actors) {
+        if (many) lines.push(`${a.config.title}:`, '');
+        lines.push(
+            ...headlineLines(a.headline, '- ').map((l, i) =>
+                i === 0 ? `${l} (totali ${int(a.store.totalUsers)}, run totali ${int(a.store.totalRuns)})` : l,
+            ),
+        );
+        if (a.llm.avgUsd !== null) lines.push(`- Costo IA medio per run: ${usd(a.llm.avgUsd)}`);
+        if (many) lines.push('');
+    }
+    const u = data.usage;
     if (u) {
         lines.push(
             `- Spesa del tuo account nel ciclo: ${usd(u.totalUsd)}${u.maxMonthlyUsageUsd ? ` su ${usd(u.maxMonthlyUsageUsd)} di limite` : ''}`,
         );
     }
-    if (!cmp) lines.push('- Nessun confronto con il periodo precedente');
+    if (!data.headline.comparison) lines.push('- Nessun confronto con il periodo precedente');
     const notes = [
         ...data.meta.notes,
+        ...data.actors.flatMap((a) => a.notes.map((n) => (many ? `${a.config.title}: ${n}` : n))),
         ...(data.meta.excludeDays.length ? [`Giorni esclusi: ${data.meta.excludeDays.join(', ')}.`] : []),
     ];
     if (notes.length) lines.push('', `Note: ${notes.join(' ')}`);

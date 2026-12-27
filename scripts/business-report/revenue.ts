@@ -3,8 +3,7 @@
  * RevenueEstimate). The tier of a customer is not recorded, so the estimate is a range between the cheapest and
  * the most expensive tier. Values are never rounded here.
  */
-import type { TelemetryRecord } from '../../src/telemetry/index.js';
-import type { Pricing } from './sources.js';
+import type { Pricing, UsageRecord } from './sources.js';
 
 export interface RevenueEstimate {
     events: Record<string, number>;
@@ -19,13 +18,13 @@ export interface RevenueEstimate {
     unpricedEvents: string[];
 }
 
-export function chargedEvents(records: readonly TelemetryRecord[]): Record<string, number> {
+export function chargedEvents(records: readonly Pick<UsageRecord, 'charged'>[]): Record<string, number> {
     const events: Record<string, number> = {};
     for (const r of records) for (const [e, n] of Object.entries(r.charged)) events[e] = (events[e] ?? 0) + n;
     return events;
 }
 
-export function estimateRevenue(records: readonly TelemetryRecord[], pricing: Pricing): RevenueEstimate {
+export function estimateRevenue(records: readonly Pick<UsageRecord, 'charged'>[], pricing: Pricing): RevenueEstimate {
     const events = chargedEvents(records);
     const tierNames = [...new Set(Object.values(pricing.events).flatMap((e) => Object.keys(e.tiers)))];
     const priceIn = (event: string, tier: string) => {

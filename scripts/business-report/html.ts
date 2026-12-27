@@ -2,7 +2,7 @@
  * The business report page (spec 015 FR-003, FR-004, FR-009, FR-012, contracts/business-report.md, research R5):
  * one self-contained Italian HTML document for a phone. No script, no external resource, every string escaped.
  */
-import type { Delta, ReportData } from './metrics.js';
+import type { ActorReport, Delta, Headline, ReportData } from './metrics.js';
 
 const escapeHtml = (text: string) =>
     text
@@ -102,7 +102,7 @@ function kv(rows: readonly [string, string][]): string {
 }
 
 const section = (id: string, title: string, source: string, body: string) =>
-    `<section id="${id}"><h2>${e(title)}</h2>${body}<p class="source">Fonte: ${e(source)}</p></section>`;
+    `<section id="${id}"><h3 class="st">${e(title)}</h3>${body}<p class="source">Fonte: ${e(source)}</p></section>`;
 
 const CSS = `
 :root{color-scheme:light dark;--bg:#f6f7f9;--card:#fff;--text:#1b1f24;--muted:#5d6670;--line:#e2e5e9;--accent:#2f6fde;--track:#e8edf5}
@@ -113,7 +113,8 @@ const CSS = `
 body{margin:0;background:var(--bg);color:var(--text);font:16px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;overflow-wrap:anywhere}
 main{max-width:760px;margin:0 auto;padding:16px 14px 40px}
 h1{font-size:1.35rem;margin:0 0 4px}
-h2{font-size:1.1rem;margin:0 0 10px}
+h2{font-size:1.2rem;margin:22px 0 10px}
+.st{font-size:1.05rem;margin:0 0 10px;color:var(--text)}
 h3{font-size:.95rem;margin:14px 0 6px;color:var(--muted)}
 .sub{color:var(--muted);font-size:.9rem;margin:0 0 14px}
 section{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px;margin:0 0 14px}
@@ -138,13 +139,12 @@ section{background:var(--card);border:1px solid var(--line);border-radius:12px;p
 ul.notes{margin:0;padding-left:18px}
 `;
 
-export function renderReportHtml(data: ReportData): string {
-    const h = data.headline;
-    const period = periodName(data.meta.from, data.meta.to);
+type Pair = [string, string];
+
+function tilesOf(h: Headline): string {
     const cmp = h.comparison;
     const rev = h.revenue;
-
-    const tiles = [
+    return [
         tile('Utenti (30 giorni)', int(h.users30Days)),
         tile(
             'Run dei clienti',
@@ -158,14 +158,15 @@ export function renderReportHtml(data: ReportData): string {
             cmp ? delta(cmp.revenueMaxUsd, (n) => usd(n)) : '',
         ),
     ].join('');
-    const noComparison = cmp
-        ? ''
-        : `<p class="muted">Nessun confronto: nessuna run dei clienti in ${e(periodName(data.meta.previousFrom, data.meta.previousTo))}.</p>`;
+}
 
-    const s = data.store;
+function actorSections(a: ActorReport, data: ReportData): string {
+    const k = a.config.key;
+    const unit = a.config.unit;
+    const s = a.store;
     const runStats = s.publicActorRunStats30Days;
     const store = section(
-        'store',
+        `${k}-store`,
         'Statistiche dello Store',
         'API di Apify (statistiche dell’actor), al momento della generazione',
         kv([
@@ -197,25 +198,29 @@ export function renderReportHtml(data: ReportData): string {
                 : '<p class="muted">Non ancora disponibile: Apify lo calcola solo sulle run di altri utenti.</p>'),
     );
 
-    const r = data.runs;
+    const r = a.runs;
     const runs = section(
-        'run',
+        `${k}-run`,
         'Run dei clienti',
-        'telemetria anonima dell’actor (spec 013)',
+        'telemetria anonima dell’actor',
         r
             ? kv([
                   ['Run dei clienti', int(r.customerRuns)],
                   ['Run tue escluse', int(r.operatorRunsExcluded)],
                   ...(data.meta.excludeDays.length
-                      ? ([[`Run nei giorni esclusi`, int(r.excludedDayRuns)]] as [string, string][])
+                      ? ([['Run nei giorni esclusi', int(r.excludedDayRuns)]] as Pair[])
                       : []),
-                  ['Attività analizzate in media', r.avgPlacesAnalyzed === null ? '—' : int(r.avgPlacesAnalyzed)],
-                  ...(r.invalidRecords
-                      ? ([['Record non validi ignorati', int(r.invalidRecords)]] as [string, string][])
-                      : []),
+                  [
+                      `${unit[0]?.toUpperCase()}${unit.slice(1)} analizzati in media`.replace(
+                          'attività analizzati',
+                          'attività analizzate',
+                      ),
+                      r.avgAnalyzed === null ? '—' : int(r.avgAnalyzed),
+                  ],
+                  ...(r.invalidRecords ? ([['Record non validi ignorati', int(r.invalidRecords)]] as Pair[]) : []),
               ]) +
                   '<h3>Esiti</h3>' +
-                  bars(r.outcomes, r.customerRuns, (k) => OUTCOMES[k] ?? k) +
+                  bars(r.outcomes, r.customerRuns, (x) => OUTCOMES[x] ?? x) +
                   '<h3>Motivi di rifiuto e di errore</h3>' +
                   bars(r.reasons, r.customerRuns) +
                   '<h3>Run per giorno</h3>' +
@@ -225,17 +230,18 @@ export function renderReportHtml(data: ReportData): string {
                   '<h3>Lingue</h3>' +
                   bars(r.languages, r.customerRuns) +
                   '<h3>Impaginazione dei report</h3>' +
-                  bars(r.layout, r.delivered, (k) => LAYOUTS[k] ?? k)
+                  bars(r.layout, r.delivered, (x) => LAYOUTS[x] ?? x)
             : '<p class="muted">Dati non disponibili.</p>',
     );
 
+    const rev = a.revenue;
     const revenue = section(
-        'ricavi',
+        `${k}-ricavi`,
         'Ricavi',
         'stima dagli eventi addebitati (telemetria) × prezzi attuali dell’actor',
         rev
             ? kv([
-                  ...Object.entries(rev.events).map(([k, n]): [string, string] => [`Eventi ${k}`, int(n)]),
+                  ...Object.entries(rev.events).map(([ev, n]): Pair => [`Eventi ${ev}`, int(n)]),
                   ['Ricavo lordo stimato', usdRange(rev.grossMinUsd, rev.grossMaxUsd)],
                   ['Tua quota', pct(rev.operatorShare)],
                   ['Ricavo stimato per te', usdRange(rev.netMinUsd, rev.netMaxUsd)],
@@ -244,34 +250,19 @@ export function renderReportHtml(data: ReportData): string {
             : '<p class="muted">Nessuna stima disponibile.</p>',
     );
 
-    const c = data.costs;
-    const u = c.usage;
     const costs = section(
-        'costi',
-        'Costi',
-        'telemetria (IA per run dei clienti) e API di Apify (consumi del tuo account)',
+        `${k}-costi`,
+        'Costo dell’IA',
+        'telemetria (run dei clienti)',
         kv([
-            ['Costo IA medio per run', usd(c.llmAvgUsd)],
-            ['Costo IA massimo per run', usd(c.llmMaxUsd)],
-        ]) +
-            (u
-                ? `<h3>Il tuo account, ciclo ${e(romeDate(u.cycleStart))} – ${e(romeDate(u.cycleEnd))}</h3>` +
-                  kv([
-                      ['Spesa del ciclo', usd(u.totalUsd)],
-                      ['Limite mensile', u.maxMonthlyUsageUsd === null ? '—' : usd(u.maxMonthlyUsageUsd)],
-                  ]) +
-                  (u.maxMonthlyUsageUsd
-                      ? bars([['Usato del limite', u.totalUsd]], u.maxMonthlyUsageUsd, undefined, usd)
-                      : '') +
-                  '<h3>Voci principali</h3>' +
-                  kv(u.services.slice(0, 5).map(([k, v]): [string, string] => [SERVICES[k] ?? k, usd(v)])) +
-                  '<p class="muted">Comprende le tue prove e gli actor di supporto: non è il costo per cliente.</p>'
-                : '<p class="muted">Consumi non disponibili.</p>'),
+            ['Medio per run', usd(a.llm.avgUsd)],
+            ['Massimo per run', usd(a.llm.maxUsd)],
+        ]),
     );
 
-    const q = data.questions;
+    const q = a.questions;
     const questions = section(
-        'domande',
+        `${k}-domande`,
         'Domande dei clienti',
         'telemetria; testo dei clienti oscurato, mostrato come dato',
         q && q.rows.length
@@ -285,6 +276,40 @@ export function renderReportHtml(data: ReportData): string {
                       )
                       .join('')
             : '<p class="muted">Nessuna domanda nel periodo.</p>',
+    );
+
+    const notes = a.notes.length
+        ? `<ul class="notes actor-notes">${a.notes.map((n) => `<li>${e(n)}</li>`).join('')}</ul>`
+        : '';
+    const own = data.actors.length > 1 ? `<div class="tiles" id="${k}-numeri">${tilesOf(a.headline)}</div>` : '';
+    return `<div class="actor" id="${k}"><h2>${e(a.config.title)}</h2>${own}${notes}${store}${runs}${revenue}${costs}${questions}</div>`;
+}
+
+export function renderReportHtml(data: ReportData): string {
+    const period = periodName(data.meta.from, data.meta.to);
+    const noComparison = data.headline.comparison
+        ? ''
+        : `<p class="muted">Nessun confronto: nessuna run dei clienti in ${e(periodName(data.meta.previousFrom, data.meta.previousTo))}.</p>`;
+    const names = data.actors.map((a) => a.config.title);
+
+    const u = data.usage;
+    const account = section(
+        'account',
+        'Il tuo account Apify',
+        'API di Apify (consumi del ciclo), per tutti gli actor',
+        u
+            ? `<p class="muted">Ciclo ${e(romeDate(u.cycleStart))} – ${e(romeDate(u.cycleEnd))}</p>` +
+                  kv([
+                      ['Spesa del ciclo', usd(u.totalUsd)],
+                      ['Limite mensile', u.maxMonthlyUsageUsd === null ? '—' : usd(u.maxMonthlyUsageUsd)],
+                  ]) +
+                  (u.maxMonthlyUsageUsd
+                      ? bars([['Usato del limite', u.totalUsd]], u.maxMonthlyUsageUsd, undefined, usd)
+                      : '') +
+                  '<h3>Voci principali</h3>' +
+                  kv(u.services.slice(0, 5).map(([k, v]): Pair => [SERVICES[k] ?? k, usd(v)])) +
+                  '<p class="muted">Comprende le tue prove e gli actor di supporto: non è il costo per cliente.</p>'
+            : '<p class="muted">Consumi non disponibili.</p>',
     );
 
     const notes = [
@@ -306,19 +331,19 @@ export function renderReportHtml(data: ReportData): string {
         '<meta charset="utf-8">',
         '<meta name="viewport" content="width=device-width, initial-scale=1">',
         `<title>${e(`Andamento ${period}`)}</title>`,
-        '<meta name="claude:search" content="Report mensile sull’andamento di un actor Apify: utenti dello Store, run dei clienti, ricavi stimati, costi e domande. Pagina di sola lettura con numeri chiave in alto e barre orizzontali per sezione, pensata per il telefono.">',
+        '<meta name="claude:search" content="Report mensile sull’andamento degli actor Apify dell’operatore: utenti dello Store, run dei clienti, ricavi stimati, costi e domande. Pagina di sola lettura con numeri chiave in alto e barre orizzontali per sezione, pensata per il telefono.">',
         `<style>${CSS}</style>`,
         '</head>',
         '<body><main>',
-        `<h1>Andamento dell’actor · ${e(period)}</h1>`,
-        `<p class="sub">Google Maps Market Report · generato il ${e(romeTime(data.meta.generatedAt))}</p>`,
-        `<div class="tiles" id="numeri-chiave">${tiles}</div>`,
+        `<h1>Andamento degli actor · ${e(period)}</h1>`,
+        `<p class="sub">${e(names.join(' + '))} · generato il ${e(romeTime(data.meta.generatedAt))}</p>`,
+        `<div class="tiles" id="numeri-chiave">${tilesOf(data.headline)}</div>`,
+        data.actors.length > 1
+            ? '<p class="muted">Totali di tutti gli actor; il dettaglio di ciascuno è sotto.</p>'
+            : '',
         noComparison,
-        store,
-        runs,
-        revenue,
-        costs,
-        questions,
+        ...data.actors.map((a) => actorSections(a, data)),
+        account,
         limits,
         '</main></body>',
         '</html>',

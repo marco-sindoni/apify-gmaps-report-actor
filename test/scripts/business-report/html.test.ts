@@ -2,7 +2,21 @@ import { describe, expect, it } from 'vitest';
 import { renderReportHtml } from '../../../scripts/business-report/html.js';
 import { fakeReader, reportFor, telemetryItems } from './helpers.js';
 
-const SECTIONS = ['numeri-chiave', 'store', 'run', 'ricavi', 'costi', 'domande', 'fonti'];
+const SECTIONS = [
+    'numeri-chiave',
+    'gmaps-store',
+    'gmaps-run',
+    'gmaps-ricavi',
+    'gmaps-costi',
+    'gmaps-domande',
+    'meta-ads-store',
+    'meta-ads-run',
+    'meta-ads-ricavi',
+    'meta-ads-costi',
+    'meta-ads-domande',
+    'account',
+    'fonti',
+];
 
 describe('business report page (spec 015 FR-003, FR-004, FR-009, FR-012, contracts/business-report.md)', () => {
     it('has every section in order, each but the key numbers with its source', async () => {
@@ -13,11 +27,13 @@ describe('business report page (spec 015 FR-003, FR-004, FR-009, FR-012, contrac
         expect(html.match(/<p class="source">Fonte: /g)).toHaveLength(SECTIONS.length - 1);
         expect(html).toContain('<html lang="it">');
         expect(html).toContain('name="viewport"');
-        expect(html).toContain('Andamento dell’actor · gennaio 2027');
+        expect(html).toContain('Andamento degli actor · gennaio 2027');
+        expect(html).toContain('<h2>Google Maps Market Report</h2>');
+        expect(html).toContain('<h2>Meta Ads Competitor Report</h2>');
     });
 
     it('shows the numbers in Italian format with the comparison', async () => {
-        const html = renderReportHtml(await reportFor(['--from', '2027-01']));
+        const html = renderReportHtml(await reportFor(['--from', '2027-01', '--actor', 'gmaps']));
         expect(html).toContain('1,03 $ – 1,37 $'); // 1.288 × 0.8 – 1.71 × 0.8
         expect(html).toContain('80%');
         expect(html).toContain('sul periodo precedente');
@@ -47,7 +63,7 @@ describe('business report page (spec 015 FR-003, FR-004, FR-009, FR-012, contrac
     });
 
     it('says how many operator runs were left out', async () => {
-        const html = renderReportHtml(await reportFor(['--from', '2027-01']));
+        const html = renderReportHtml(await reportFor(['--from', '2027-01', '--actor', 'gmaps']));
         expect(html).toMatch(/Run tue escluse<\/dt><dd>1</);
     });
 
@@ -66,7 +82,9 @@ describe('business report page (spec 015 FR-003, FR-004, FR-009, FR-012, contrac
             finishedAt: `2027-01-${String((n % 28) + 1).padStart(2, '0')}T10:00:00.000Z`,
             question: `Domanda numero ${n} ${'x'.repeat(200)}`,
         }));
-        const html = renderReportHtml(await reportFor(['--from', '2027-01'], fakeReader({ items })));
+        const html = renderReportHtml(
+            await reportFor(['--from', '2027-01', '--actor', 'gmaps'], fakeReader({ items })),
+        );
         expect(Buffer.byteLength(html)).toBeLessThan(300_000);
         expect(html).toContain('Le ultime 200 di 2000.'); // it-IT groups only from 5 digits
         expect(html.match(/class="q"/g)).toHaveLength(200);

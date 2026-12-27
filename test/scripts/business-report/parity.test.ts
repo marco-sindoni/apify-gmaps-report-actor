@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { summaryMarkdown, recordsOfPeriod } from '../../../scripts/telemetry-report.js';
-import { reportFor, telemetryItems } from './helpers.js';
+import { gmapsReportFor as reportFor, telemetryItems } from './helpers.js';
 
 const pct = (n: number, total: number) => (total === 0 ? '0%' : `${Math.round((n / total) * 100)}%`);
 

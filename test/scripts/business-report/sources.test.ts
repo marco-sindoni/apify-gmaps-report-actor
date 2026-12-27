@@ -1,7 +1,22 @@
 import { describe, expect, it } from 'vitest';
 import { parseReportArgs } from '../../../scripts/business-report/args.js';
-import { loadSources, parseActor, parseUsage, SourceError } from '../../../scripts/business-report/sources.js';
-import { actorJson, actorWithRunStats, fakeReader, limitsJson, NOW, usageJson } from './helpers.js';
+import {
+    loadSources,
+    parseActor,
+    parseUsage,
+    SourceError,
+    usageRecordsOfPeriod,
+} from '../../../scripts/business-report/sources.js';
+import {
+    actorJson,
+    actorWithRunStats,
+    fakeReader,
+    limitsJson,
+    metaActorJson,
+    metaTelemetryItems,
+    NOW,
+    usageJson,
+} from './helpers.js';
 
 describe('business report sources (spec 015 FR-002, research R1)', () => {
     it('reads the real actor answer: stats and the active pay-per-event price', () => {
@@ -45,15 +60,48 @@ describe('business report sources (spec 015 FR-002, research R1)', () => {
         expect(usage.cycleStart).toBe('2026-12-13T00:00:00.000Z');
     });
 
-    it('reads the telemetry of the period and of the previous one; a missing month is not an error', async () => {
+    it('reads each actor and its own telemetry datasets, for the period and the previous one', async () => {
         const reader = fakeReader();
-        const args = parseReportArgs(['--from', '2027-01'], NOW);
-        const sources = await loadSources(reader, args, NOW);
-        expect(reader.monthsAsked).toEqual([['2026-12', '2027-01']]);
-        expect(sources.records).toHaveLength(11);
-        expect(sources.previousRecords).toHaveLength(11);
+        const sources = await loadSources(reader, parseReportArgs(['--from', '2027-01'], NOW), NOW);
+        expect(reader.asked).toEqual([
+            ['gmaps-report-telemetry', ['2026-12', '2027-01']],
+            ['meta-ads-report-telemetry', ['2026-12', '2027-01']],
+        ]);
+        expect(sources.actors.map((a) => a.config.key)).toEqual(['gmaps', 'meta-ads']);
+        expect(sources.actors[0]?.records).toHaveLength(11);
+        expect(sources.actors[0]?.previousRecords).toHaveLength(11);
+        expect(sources.actors[1]?.records).toEqual([]);
+        expect(sources.actors[1]?.previousRecords).toHaveLength(3);
         const early = await loadSources(fakeReader(), parseReportArgs(['--from', '2026-12'], NOW), NOW);
-        expect(early.previousRecords).toEqual([]);
+        expect(early.actors[0]?.previousRecords).toEqual([]);
+    });
+
+    it('reads only one actor with --actor', async () => {
+        const reader = fakeReader();
+        const sources = await loadSources(
+            reader,
+            parseReportArgs(['--from', '2027-01', '--actor', 'meta-ads'], NOW),
+            NOW,
+        );
+        expect(sources.actors.map((a) => a.config.key)).toEqual(['meta-ads']);
+        expect(reader.asked.map((a) => a[0])).toEqual(['meta-ads-report-telemetry']);
+    });
+
+    it('reads the Meta Ads records: ads as the analyzed unit, operator runs marked', () => {
+        const { records, invalid } = usageRecordsOfPeriod(metaTelemetryItems(), '2026-12', '2026-12');
+        expect(invalid).toBe(0);
+        expect(records.map((r) => [r.analyzed, r.operatorRun, r.charged])).toEqual([
+            [20, true, { report: 1, 'ad-analyzed': 20 }],
+            [90, true, { report: 1, 'ad-analyzed': 90 }],
+            [60, true, { report: 1, 'ad-analyzed': 60 }],
+        ]);
+        expect(records[0]?.modules).toEqual(['longevity', 'messaging']);
+    });
+
+    it('uses the latest price already started (Meta Ads raised its prices at launch)', () => {
+        const pricing = parseActor(metaActorJson(), NOW).pricing;
+        expect(pricing?.events.report?.tiers.FREE).toBe(0.2);
+        expect(pricing?.events['ad-analyzed']?.tiers.FREE).toBe(0.004);
     });
 
     it('stops with a source error when the actor cannot be read', async () => {
@@ -66,7 +114,8 @@ describe('business report sources (spec 015 FR-002, research R1)', () => {
         const args = parseReportArgs(['--from', '2027-01'], NOW);
         const sources = await loadSources(fakeReader({ failUsage: true, failTelemetry: true }), args, NOW);
         expect(sources.usage).toBeNull();
-        expect(sources.records).toBeNull();
-        expect(sources.notes).toHaveLength(2);
+        expect(sources.actors.every((a) => a.records === null)).toBe(true);
+        expect(sources.notes).toHaveLength(1);
+        expect(sources.actors[0]?.notes).toHaveLength(1);
     });
 });

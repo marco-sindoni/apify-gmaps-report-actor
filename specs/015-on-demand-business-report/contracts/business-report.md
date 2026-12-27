@@ -2,14 +2,15 @@
 
 ```text
 npx tsx scripts/business-report.ts [--from AAAA-MM] [--to AAAA-MM] [--insights export.json]
-    [--file records.json] [--exclude-days AAAA-MM-GG[,AAAA-MM-GG..AAAA-MM-GG]] [--out cartella]
+    [--actor gmaps|meta-ads] [--file records.json] [--exclude-days AAAA-MM-GG[,AAAA-MM-GG..AAAA-MM-GG]] [--out cartella]
 ```
 
 Dal cloud: `NODE_USE_ENV_PROXY=1` davanti. Serve sempre `APIFY_TOKEN` (dell'operatore): `--file` sostituisce solo la telemetria online, statistiche e consumi si leggono comunque. L'opzione `--insights` arriva con T019–T020.
 
 ## Comportamento
 
-- Solo letture: `GET /v2/acts/appgrove~google-maps-market-report`, `GET /v2/users/me/usage/monthly`, `GET /v2/users/me/limits`, elementi dei dataset `gmaps-report-telemetry-AAAA-MM` del periodo e del periodo precedente. Un dataset del mese assente non è un errore.
+- Per ogni actor (tutti, o solo quello di `--actor`; `--file` vale solo con `--actor`): `GET /v2/acts/appgrove~google-maps-market-report` e `GET /v2/acts/appgrove~meta-ads-competitor-report`, dataset `gmaps-report-telemetry-AAAA-MM` e `meta-ads-report-telemetry-AAAA-MM`.
+- Solo letture: `GET /v2/users/me/usage/monthly`, `GET /v2/users/me/limits`, elementi dei dataset `gmaps-report-telemetry-AAAA-MM` del periodo e del periodo precedente. Un dataset del mese assente non è un errore.
 - Scrive `report.html` e `riepilogo.md` nella cartella di uscita e stampa i due percorsi.
 - Codici d'uscita: 0 report scritto (anche con export ignorato o telemetria assente, con note nella pagina); 1 argomenti non validi; 2 token mancante o rifiutato, o actor non leggibile (nessun file scritto).
 

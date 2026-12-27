@@ -16,7 +16,20 @@ describe('business report arguments (spec 015, data-model.md ReportArgs)', () =>
     it('reads every option', () => {
         expect(
             parseReportArgs(
-                ['--from', '2026-12', '--to', '2027-01', '--insights', 'i.json', '--file', 'r.json', '--out', 'x'],
+                [
+                    '--from',
+                    '2026-12',
+                    '--to',
+                    '2027-01',
+                    '--insights',
+                    'i.json',
+                    '--file',
+                    'r.json',
+                    '--out',
+                    'x',
+                    '--actor',
+                    'gmaps',
+                ],
                 now,
             ),
         ).toEqual({
@@ -26,6 +39,7 @@ describe('business report arguments (spec 015, data-model.md ReportArgs)', () =>
             telemetryFile: 'r.json',
             excludeDays: [],
             outDir: 'x',
+            actor: 'gmaps',
         });
     });
 
@@ -49,6 +63,12 @@ describe('business report arguments (spec 015, data-model.md ReportArgs)', () =>
         expect(() => parseReportArgs(['--from', '2026-12', '--exclude-days', '2026-12-05..2026-12-01'], now)).toThrow(
             'ends before',
         );
+    });
+
+    it('reads --actor and wants it with --file', () => {
+        expect(parseReportArgs(['--actor', 'meta-ads'], now).actor).toBe('meta-ads');
+        expect(() => parseReportArgs(['--actor', 'tiktok'], now)).toThrow('--actor');
+        expect(() => parseReportArgs(['--file', 'r.json'], now)).toThrow('--file needs --actor');
     });
 
     it('computes the previous period of the same length across the new year', () => {

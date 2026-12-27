@@ -1,0 +1,400 @@
+[{
+  "formatVersion": 1,
+  "actorVersion": "0.1.13",
+  "finishedAt": "2026-12-21T22:32:17.676Z",
+  "durationMs": 28671,
+  "timingsMs": {
+    "input": 47,
+    "acquire": 20528,
+    "validate": 213,
+    "compose": 6590,
+    "render": 117,
+    "deliver": 1093
+  },
+  "outcome": "delivered",
+  "stage": "done",
+  "code": null,
+  "errorName": null,
+  "operatorRun": true,
+  "question": "Which ads keep running the longest, and what do they offer?",
+  "language": "en",
+  "source": {
+    "mode": "advertisers",
+    "pages": 1
+  },
+  "ads": {
+    "requested": 20,
+    "analyzed": 20,
+    "rowsRead": 20,
+    "invalid": 0,
+    "political": 0,
+    "scraperErrors": 0,
+    "duplicates": 0,
+    "overLimit": 0
+  },
+  "activeStatus": "active",
+  "limitReduced": null,
+  "modules": [
+    {
+      "module": "longevity",
+      "source": "llm",
+      "params": {
+        "advertisers": 0,
+        "minDays": 0,
+        "topK": 10
+      }
+    },
+    {
+      "module": "messaging",
+      "source": "llm",
+      "params": {
+        "advertisers": 0,
+        "topK": 10
+      }
+    }
+  ],
+  "refusedModules": [],
+  "uncoveredParts": [],
+  "selection": "llm",
+  "layout": "llm",
+  "layoutRejections": [],
+  "notes": [],
+  "llm": {
+    "calls": [
+      {
+        "step": "select",
+        "attempt": 1,
+        "model": "anthropic/claude-haiku-5.5",
+        "inputTokens": 2097,
+        "outputTokens": 76,
+        "cost": 0.0002477,
+        "costEstimated": false,
+        "durationMs": 3016,
+        "outcome": "accepted",
+        "finishReason": "stop"
+      },
+      {
+        "step": "params",
+        "module": "longevity",
+        "attempt": 1,
+        "model": "anthropic/claude-haiku-5.5",
+        "inputTokens": 1629,
+        "outputTokens": 8,
+        "cost": 0.0001669,
+        "costEstimated": false,
+        "durationMs": 670,
+        "outcome": "accepted",
+        "finishReason": "stop"
+      },
+      {
+        "step": "params",
+        "module": "messaging",
+        "attempt": 1,
+        "model": "anthropic/claude-haiku-5.5",
+        "inputTokens": 1984,
+        "outputTokens": 8,
+        "cost": 0.0002024,
+        "costEstimated": false,
+        "durationMs": 769,
+        "outcome": "accepted",
+        "finishReason": "stop"
+      },
+      {
+        "step": "layout",
+        "attempt": 1,
+        "model": "anthropic/claude-haiku-5.5",
+        "inputTokens": 9310,
+        "outputTokens": 726,
+        "cost": 0.001294,
+        "costEstimated": false,
+        "durationMs": 2755,
+        "outcome": "accepted",
+        "finishReason": "stop"
+      }
+    ],
+    "totalCost": 0.001911,
+    "totalInputTokens": 15020,
+    "totalOutputTokens": 818
+  },
+  "charged": {
+    "report": 1,
+    "ad-analyzed": 20
+  },
+  "reportBytes": 819016,
+  "truncated": false
+},
+{
+  "formatVersion": 1,
+  "actorVersion": "0.1.14",
+  "finishedAt": "2026-12-21T23:26:58.249Z",
+  "durationMs": 54953,
+  "timingsMs": {
+    "input": 58,
+    "acquire": 42498,
+    "validate": 508,
+    "compose": 10592,
+    "render": 201,
+    "deliver": 1058
+  },
+  "outcome": "delivered",
+  "stage": "done",
+  "code": null,
+  "errorName": null,
+  "operatorRun": true,
+  "question": "Compare these activewear brands: who keeps ads running the longest, and which offers does each one use?",
+  "language": "en",
+  "source": {
+    "mode": "advertisers",
+    "pages": 3
+  },
+  "ads": {
+    "requested": 90,
+    "analyzed": 90,
+    "rowsRead": 90,
+    "invalid": 0,
+    "political": 0,
+    "scraperErrors": 0,
+    "duplicates": 0,
+    "overLimit": 0
+  },
+  "activeStatus": "active",
+  "limitReduced": null,
+  "modules": [
+    {
+      "module": "longevity",
+      "source": "llm",
+      "params": {
+        "advertisers": 3,
+        "minDays": 0,
+        "topK": 10
+      }
+    },
+    {
+      "module": "messaging",
+      "source": "llm",
+      "params": {
+        "advertisers": 3,
+        "topK": 25
+      }
+    }
+  ],
+  "refusedModules": [],
+  "uncoveredParts": [],
+  "selection": "llm",
+  "layout": "llm-corrected-repaired",
+  "layoutRejections": [
+    {
+      "attempt": 1,
+      "codes": [
+        "digits-in-text"
+      ]
+    },
+    {
+      "attempt": 2,
+      "codes": [
+        "truncated",
+        "missing-root"
+      ]
+    }
+  ],
+  "notes": [],
+  "llm": {
+    "calls": [
+      {
+        "step": "select",
+        "attempt": 1,
+        "model": "anthropic/claude-haiku-5.5",
+        "inputTokens": 2157,
+        "outputTokens": 173,
+        "cost": 0.0003022,
+        "costEstimated": false,
+        "durationMs": 3105,
+        "outcome": "accepted",
+        "finishReason": "stop"
+      },
+      {
+        "step": "params",
+        "module": "longevity",
+        "attempt": 1,
+        "model": "anthropic/claude-haiku-5.5",
+        "inputTokens": 1786,
+        "outputTokens": 27,
+        "cost": 0.0001921,
+        "costEstimated": false,
+        "durationMs": 685,
+        "outcome": "accepted",
+        "finishReason": "stop"
+      },
+      {
+        "step": "params",
+        "module": "messaging",
+        "attempt": 1,
+        "model": "anthropic/claude-haiku-5.5",
+        "inputTokens": 2141,
+        "outputTokens": 32,
+        "cost": 0.0002301,
+        "costEstimated": false,
+        "durationMs": 528,
+        "outcome": "accepted",
+        "finishReason": "stop"
+      },
+      {
+        "step": "layout",
+        "attempt": 1,
+        "model": "anthropic/claude-haiku-5.5",
+        "inputTokens": 10154,
+        "outputTokens": 891,
+        "cost": 0.0014609,
+        "costEstimated": false,
+        "durationMs": 3290,
+        "outcome": "rejected",
+        "finishReason": "stop"
+      },
+      {
+        "step": "layout",
+        "attempt": 2,
+        "model": "anthropic/claude-haiku-5.5",
+        "inputTokens": 11232,
+        "outputTokens": 923,
+        "cost": 0.0015847,
+        "costEstimated": false,
+        "durationMs": 3165,
+        "outcome": "accepted",
+        "finishReason": "stop"
+      }
+    ],
+    "totalCost": 0.0037700000000000003,
+    "totalInputTokens": 27470,
+    "totalOutputTokens": 2046
+  },
+  "charged": {
+    "report": 1,
+    "ad-analyzed": 90
+  },
+  "reportBytes": 813166,
+  "truncated": false
+},
+{
+  "formatVersion": 1,
+  "actorVersion": "0.1.14",
+  "finishedAt": "2026-12-21T23:27:11.923Z",
+  "durationMs": 8176,
+  "timingsMs": {
+    "input": 8,
+    "acquire": 223,
+    "validate": 36,
+    "compose": 7402,
+    "render": 48,
+    "deliver": 413
+  },
+  "outcome": "delivered",
+  "stage": "done",
+  "code": null,
+  "errorName": null,
+  "operatorRun": true,
+  "question": "Quali sconti e offerte promuovono i marchi di materassi, e a chi?",
+  "language": "it",
+  "source": {
+    "mode": "dataset"
+  },
+  "ads": {
+    "requested": 1000,
+    "analyzed": 60,
+    "rowsRead": 60,
+    "invalid": 0,
+    "political": 0,
+    "scraperErrors": 0,
+    "duplicates": 0,
+    "overLimit": 0
+  },
+  "activeStatus": "active",
+  "limitReduced": null,
+  "modules": [
+    {
+      "module": "messaging",
+      "source": "llm",
+      "params": {
+        "advertisers": 0,
+        "offer": "percentDiscount",
+        "topK": 10
+      }
+    },
+    {
+      "module": "audience",
+      "source": "llm",
+      "params": {
+        "advertisers": 9,
+        "topK": 10
+      }
+    }
+  ],
+  "refusedModules": [],
+  "uncoveredParts": [],
+  "selection": "llm",
+  "layout": "llm",
+  "layoutRejections": [],
+  "notes": [],
+  "llm": {
+    "calls": [
+      {
+        "step": "select",
+        "attempt": 1,
+        "model": "anthropic/claude-haiku-5.5",
+        "inputTokens": 2573,
+        "outputTokens": 164,
+        "cost": 0.0003393,
+        "costEstimated": false,
+        "durationMs": 1270,
+        "outcome": "accepted",
+        "finishReason": "stop"
+      },
+      {
+        "step": "params",
+        "module": "messaging",
+        "attempt": 1,
+        "model": "anthropic/claude-haiku-5.5",
+        "inputTokens": 2548,
+        "outputTokens": 19,
+        "cost": 0.0002643,
+        "costEstimated": false,
+        "durationMs": 1302,
+        "outcome": "accepted",
+        "finishReason": "stop"
+      },
+      {
+        "step": "params",
+        "module": "audience",
+        "attempt": 1,
+        "model": "anthropic/claude-haiku-5.5",
+        "inputTokens": 2096,
+        "outputTokens": 88,
+        "cost": 0.0002536,
+        "costEstimated": false,
+        "durationMs": 976,
+        "outcome": "accepted",
+        "finishReason": "stop"
+      },
+      {
+        "step": "layout",
+        "attempt": 1,
+        "model": "anthropic/claude-haiku-5.5",
+        "inputTokens": 10074,
+        "outputTokens": 1310,
+        "cost": 0.0016624,
+        "costEstimated": false,
+        "durationMs": 4789,
+        "outcome": "accepted",
+        "finishReason": "stop"
+      }
+    ],
+    "totalCost": 0.0025196,
+    "totalInputTokens": 17291,
+    "totalOutputTokens": 1581
+  },
+  "charged": {
+    "report": 1,
+    "ad-analyzed": 60
+  },
+  "reportBytes": 826906,
+  "truncated": false
+}]

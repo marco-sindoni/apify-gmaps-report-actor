@@ -94,3 +94,14 @@ Dopo T006: T008 (metrics), T016 (revenue) e T011 (markdown, su ReportData finto)
 1. MVP = US1 + stima dei ricavi (T001–T018): Marco può già chiedere il report in chat.
 2. Poi US3 e US4 (solo test e confronto).
 3. L'export di Insights (T019–T021) appena Marco scarica un file di esempio.
+
+## Aggiunta del 2026-12-27: più actor (FR-014)
+
+Richiesta di Marco del 2026-12-27 ("modifichiamo il report per includere anche Meta Ads").
+
+- [x] T032 `scripts/business-report/sources.ts`: elenco `ACTORS` (chiave, ID, titolo, prefisso della telemetria, unità analizzata), lettura di ogni actor e della sua telemetria; record letti con uno schema largo comune (`UsageRecord`: `places` o `ads` come unità analizzata); prezzo attivo = l'ultimo già iniziato
+- [x] T033 `scripts/business-report/args.ts`: `--actor gmaps|meta-ads`; `--file` solo insieme a `--actor`
+- [x] T034 `metrics.ts`, `html.ts`, `markdown.ts`: totali di tutti gli actor in alto, poi una parte per actor con i suoi numeri chiave; consumi dell'account una volta
+- [x] T035 Test: fixture reali di Meta Ads (`test/fixtures/business-report/meta-actor.json`, `meta-telemetry.json`), somma dei totali, confronto, `--actor`, sezioni della pagina; `npm run check` verde
+- [x] T036 `docs/sviluppo.md`, CLAUDE.md, contratto; report vero su dicembre 2026 con i due actor
+
